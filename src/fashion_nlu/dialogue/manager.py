@@ -331,7 +331,7 @@ class DialogueManager:
         cats = [query.pop("category")] if "category" in query else COMPLEMENT.get(base_cat or "", ["shirt", "trousers", "shoes"])
         for cat in (cats[0] if isinstance(cats[0], list) else cats):
             q = dict(query, category=cat)
-            col = cons.get("color") or (base_item.color if base_item and base_item.color not in NEUTRAL else None)
+            col = cons.get("color")  # a coloured base gets neutral companions (sorted below), not the same colour
             if col:
                 q["color"] = col
             found = [i for i in self.search(q, k=N_RESULTS) if i != base]

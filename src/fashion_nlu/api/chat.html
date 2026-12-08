@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Fitting-room assistant (text demo)</title>
+<style>
+  :root { --surface:#ffffff; --panel:#f5f5f5; --text:#191919; --muted:#666666; --accent:#257de0; --line:#e6e6e6; }
+  @media (prefers-color-scheme: dark) { :root { --surface:#191919; --panel:#232323; --text:#efefef; --muted:#9c9c9c; --accent:#338ced; --line:#383838; } }
+  body { margin:0; font-family: system-ui, sans-serif; background:var(--surface); color:var(--text); }
+  main { max-width: 760px; margin: 0 auto; padding: 16px; display:flex; flex-direction:column; height:100vh; box-sizing:border-box; }
+  h1 { font-size: 18px; margin: 0 0 4px; }
+  p.note { color:var(--muted); font-size:13px; margin:0 0 12px; }
+  #log { flex:1; overflow:auto; border:1px solid var(--line); border-radius:8px; padding:12px; background:var(--panel); }
+  .msg { margin: 8px 0; line-height:1.4; }
+  .user { text-align:right; }
+  .user span { background:var(--accent); color:#fff; padding:6px 10px; border-radius:12px; display:inline-block; }
+  .bot span { background:var(--surface); border:1px solid var(--line); padding:6px 10px; border-radius:12px; display:inline-block; }
+  .meta { color:var(--muted); font-size:12px; margin-top:2px; }
+  form { display:flex; gap:8px; margin-top:12px; }
+  input { flex:1; padding:10px; border-radius:8px; border:1px solid var(--line); background:var(--surface); color:var(--text); font-size:15px; }
+  button { padding:10px 14px; border-radius:8px; border:1px solid var(--line); background:var(--surface); color:var(--text); cursor:pointer; }
+  button.primary { background:var(--accent); color:#fff; border-color:var(--accent); }
+</style>
+</head>
+<body>
+<main>
+  <h1>Fitting-room assistant: text demo</h1>
+  <p class="note">Research prototype. Synthetic catalog. Nothing you type is stored after the session ends. Try-on previews are not a guaranteed fit.</p>
+  <div id="log" aria-live="polite"></div>
+  <form id="f">
+    <input id="t" autocomplete="off" placeholder="e.g. show me black shirts under 800 pounds" aria-label="Your message">
+    <button class="primary" type="submit">Send</button>
+    <button type="button" id="undo" title="Undo the last step (if I misunderstood)">Undo</button>
+    <button type="button" id="reset">Reset</button>
+  </form>
+</main>
+<script>
+const sid = "web" + Math.random().toString(36).slice(2, 10);
+const log = document.getElementById("log");
+function add(cls, text, meta) {
+  const d = document.createElement("div"); d.className = "msg " + cls;
+  const s = document.createElement("span"); s.textContent = text; d.appendChild(s);
+  if (meta) { const m = document.createElement("div"); m.className = "meta"; m.textContent = meta; d.appendChild(m); }
+  log.appendChild(d); log.scrollTop = log.scrollHeight;
+}
+async function post(path, body) {
+  const r = await fetch(path, {method:"POST", headers:{"Content-Type":"application/json"}, body: JSON.stringify(body)});
+  return r.json();
+}
+document.getElementById("f").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const t = document.getElementById("t"); const text = t.value.trim(); if (!text) return;
+  add("user", text); t.value = "";
+  const r = await post("/dialogue/turn", {text, session_id: sid});
+  const slots = r.nlu.slots.map(s => `${s.label}=${s.value ?? s.text}`).join(", ");
+  add("bot", r.reply, `intent ${r.nlu.intent} (${r.nlu.confidence.toFixed(2)})${slots ? " · " + slots : ""} · action ${r.action.kind}`);
+});
+document.getElementById("undo").onclick = async () => { const r = await post("/dialogue/undo", {session_id: sid}); add("bot", r.reply); };
+document.getElementById("reset").onclick = async () => { await post("/dialogue/reset", {session_id: sid}); log.innerHTML = ""; };
+add("bot", "Hi! Ask me for clothes, then say things like 'try the second one', 'in red', 'something cheaper', or 'what goes with it?'.");
+</script>
+</body>
+</html>

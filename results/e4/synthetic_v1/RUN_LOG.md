@@ -1,2 +1,3 @@
 - 2026-12-08T22:06:06+02:00: first E4 attempt crashed in E2a (unparseable predicted position -> pydantic error) after printing GOLD_NLU and E1 lines; no results written. Fixed in frame_from (unparseable position -> UNRESOLVED) and re-run below.
 - 2026-12-08T22:06:12: `e4_context_synthetic_v1` models ['GOLD_NLU', 'E1_rules', 'E2a_tfidf_lr+crf', 'E2b_tfidf_svm+crf']; tau tuned on validation dialogues; test dialogues evaluated once
+- 2026-12-08T22:40+02:00: NOTE (no run): after the run above, data/catalog/catalog_v1.json was regenerated with LF line endings (same items, new SHA-256) and the RECOMMEND colour rule was changed (coloured base -> neutral companions). The results above predate both changes; E4 will be re-run together with E3a after Stage 4 and logged here.

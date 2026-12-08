@@ -69,8 +69,11 @@ from evaluation: 8 from validation (templates `chng-018`, `fltr-012`), 1 from te
    templates for these phenomena are the fix (planned for v2, after the team's review).
 4. **Class imbalance**: SMALL_TALK_HELP has fewer examples (literal templates only); macro-F1 is reported for this reason.
 5. **English only**; no Arabic or code-switching, although the deployment context is Egypt (EGP prices are the default).
-6. **Single-turn**: multi-turn dialogues with gold item IDs are generated in Stage 5 (dialogue simulator) and collected by
-   the team; `synthetic_v1` marks context dependence per utterance but carries no dialogue history.
+6. **Single-turn**: `synthetic_v1` marks context dependence per utterance but carries no dialogue history.
+   *Partly addressed in Stage 5:* `fashion_nlu.dialogue.simulator` builds seeded multi-turn dialogues from the
+   annotated utterances of each split, with gold item IDs on a synthetic catalogue
+   (`results/e4/synthetic_v1/dialogues_*.jsonl`). These are simulated, not collected; real follow-ups
+   (ellipsis, corrections) are under-represented. Human dialogues are still to be collected by the team.
 7. **Templates not yet human-reviewed** at the time of this build (author field `LLM-draft`).
 
 ## 5. Licence and ethics

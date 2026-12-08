@@ -7,11 +7,19 @@ The research contribution is the **context-aware NLU engine** (`src/fashion_nlu`
 slot filling, dialogue state tracking and reference resolution for fashion-shopping requests. Speech, the
 3D avatar and virtual try-on are integration layers around it.
 
-**Current status: Stage 3 (baselines) done on synthetic data.** Rule-based (E1) and TF-IDF + LR/SVM with a
-CRF slot tagger (E2) were evaluated once on the synthetic test set; see
-`documentation/stage3_baselines_report.md`. The human-written test set (the primary benchmark) is still being
-collected by the team, so no claim about real-user performance can be made yet.
-See `documentation/00_audit_and_research_plan.md` for the audit, design and roadmap.
+**Current status (2026-12-08), all on synthetic data:**
+- Stage 3 (baselines) done: rule-based (E1) and TF-IDF + LR/SVM with a CRF slot tagger (E2), evaluated once on
+  the synthetic test set. See `documentation/stage3_baselines_report.md`.
+- Stage 4 (joint transformer, DistilBERT/BERT) code and tests are ready. The training run is **pending**
+  (waiting for the PyTorch install).
+- Stage 5 (dialogue state tracking, reference resolution, E4 "does context help?") done for E1/E2 on simulated
+  dialogues. See `documentation/stage5_context_report.md`.
+- Stage 7 (HTTP API + text chat demo) code is ready. The HTTP test runs once FastAPI is installed.
+- Paper draft: `documentation/paper_draft.md` (sections that wait on experiments are marked [PENDING]).
+
+The human-written test set (the primary benchmark) is still being collected by the team, so no claim about
+real-user performance can be made yet. See `documentation/00_audit_and_research_plan.md` for the audit, design
+and roadmap.
 
 ## Layout
 ```
@@ -21,11 +29,18 @@ src/fashion_nlu/
   preprocessing/               offset-preserving normalisation, tokeniser, value normaliser
   data/                        JSONL I/O, span<->BIO, markup, generator, split, stats, validator,
                                human-sheet importer, inter-annotator agreement
-  models/                      base interface, lexicon matcher, E1 rules, E2 classical (TF-IDF LR/SVM, CRF)
-  evaluation/                  metrics (intent, span F1, frame acc., ECE, bootstrap, McNemar), runner
-configs/experiments/           experiment configs (baselines.yaml)
-experiments/                   run_baselines.py, analyze_baselines.py, plot_baselines.py
-results/baselines/             predictions, error CSVs, metrics, figures, RUN_LOG.md
+  models/                      base interface, lexicon matcher, E1 rules, E2 classical (TF-IDF LR/SVM, CRF),
+                               E3 joint transformer (intent + BIO slots)
+  evaluation/                  metrics (intent, span F1, frame acc., ECE, bootstrap incl. template-level,
+                               McNemar), experiment runner, dialogue evaluation
+  dialogue/                    synthetic catalogue, dialogue state + reference resolver + executor, simulator
+  api/                         service layer, FastAPI app, text chat page (chat.html)
+configs/experiments/           baselines.yaml, transformers.yaml, e4_context.yaml
+experiments/                   run_baselines / analyze_baselines / plot_baselines (Stage 3),
+                               tune_transformers / run_stage4 / analyze_run / plot_stage4 (Stage 4),
+                               run_e4 (Stage 5)
+results/                       baselines/, e4/ (and stage4/ after the run): predictions, metrics, figures, RUN_LOG.md
+data/catalog/                  synthetic catalogue used by the dialogue manager (not real products)
 configs/corpus.yaml            corpus generation + split configuration (seeds)
 scripts/                       build_corpus.py, build_schema_examples.py, export_json_schema.py,
                                sample_iaa_subset.py
@@ -43,6 +58,10 @@ py -3.11 -m venv .venv
 .venv\Scripts\python -m pip install -r requirements.txt
 .venv\Scripts\python -m pip install -r requirements-ml.txt
 .venv\Scripts\python -m pip install -e .
+# Stage 4 (GPU): CUDA build of torch, then transformers (see requirements-ml.txt)
+.venv\Scripts\python -m pip install torch --index-url https://download.pytorch.org/whl/cu126
+# Stage 7 (API)
+.venv\Scripts\python -m pip install -r requirements-api.txt
 ```
 
 ## Commands
@@ -55,8 +74,21 @@ py -3.11 -m venv .venv
 .venv\Scripts\python experiments\run_baselines.py configs\experiments\baselines.yaml   # evaluates the TEST set: run once
 .venv\Scripts\python experiments\analyze_baselines.py results\baselines\synthetic_v1 data\splits\synthetic_v1\test.jsonl synthetic_test
 .venv\Scripts\python experiments\plot_baselines.py results\baselines\synthetic_v1 synthetic_test
+# Stage 4: tune the learning rate on validation, then 5 seeds + one logged test evaluation
+.venv\Scripts\python experiments\tune_transformers.py configs\experiments\transformers.yaml
+.venv\Scripts\python experiments\run_stage4.py configs\experiments\transformers.yaml
+.venv\Scripts\python experiments\analyze_run.py results\stage4\synthetic_v1 data\splits\synthetic_v1\test.jsonl synthetic_test
+.venv\Scripts\python experiments\plot_stage4.py results\stage4\synthetic_v1 synthetic_test
+# Stage 5: simulated dialogues, stateless vs stateful vs chained, clarification threshold
+.venv\Scripts\python experiments\run_e4.py configs\experiments\e4_context.yaml
+# Stage 7: API + chat demo at http://localhost:8000 (FASHION_NLU_MODEL=rules|transformer|<path>)
+.venv\Scripts\python -m uvicorn fashion_nlu.api.app:app --port 8000
 ```
+
+API: `GET /health`, `POST /nlp/understand` {text}, `POST /dialogue/turn` {text, session_id},
+`POST /dialogue/undo`, `POST /dialogue/reset`. Every try-on action carries a notice that the preview does not
+guarantee fit. The chat page is also the manual (non-voice) way to use the assistant.
 
 ## Privacy
 No camera or microphone input is processed by this code. No personal images, audio or names are stored in
-`data/`. See §14 of the plan for the commitments that apply to later stages.
+`data/`. API sessions are held in memory only (item IDs and dialogue state) and are dropped on reset or restart. See §14 of the plan for the commitments that apply to later stages.
