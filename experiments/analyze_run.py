@@ -1,4 +1,4 @@
-"""Seed-aware post-hoc statistics for a finished run, from its saved predictions (no model is re-run).
+r"""Seed-aware post-hoc statistics for a finished run, from its saved predictions (no model is re-run).
 
 Models named `<family>_s<k>` are seeds of one family. For every family:
   * per-seed point estimates, their mean and standard deviation;

@@ -1,4 +1,4 @@
-"""Run Stage 3 baselines (E1, E2a, E2b) from a YAML config.
+r"""Run Stage 3 baselines (E1, E2a, E2b) from a YAML config.
 
     .venv\Scripts\python experiments\run_baselines.py configs\experiments\baselines.yaml
 """

@@ -1,4 +1,4 @@
-"""Figures for Stage 4 (reads tuning.json, results.json and family_stats__<test>.json).
+r"""Figures for Stage 4 (reads tuning.json, results.json and family_stats__<test>.json).
 
     .venv\Scripts\python experiments\plot_stage4.py results\stage4\synthetic_v1 synthetic_test
 

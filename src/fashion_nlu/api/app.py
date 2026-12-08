@@ -1,4 +1,4 @@
-"""FastAPI app (Stage 7). Run:
+r"""FastAPI app (Stage 7). Run:
 
     .venv\Scripts\python -m uvicorn fashion_nlu.api.app:app --port 8000
 

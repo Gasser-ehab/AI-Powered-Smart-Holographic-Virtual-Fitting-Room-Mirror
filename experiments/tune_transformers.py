@@ -1,4 +1,4 @@
-"""Stage 4 step 1: choose the learning rate of each encoder on the VALIDATION split (one seed).
+r"""Stage 4 step 1: choose the learning rate of each encoder on the VALIDATION split (one seed).
 
     .venv\Scripts\python experiments\tune_transformers.py configs\experiments\transformers.yaml
 """

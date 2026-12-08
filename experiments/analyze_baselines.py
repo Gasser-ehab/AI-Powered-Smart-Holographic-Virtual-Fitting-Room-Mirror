@@ -1,4 +1,4 @@
-"""Post-hoc statistics for a finished run, computed from its saved predictions (no model is re-run).
+r"""Post-hoc statistics for a finished run, computed from its saved predictions (no model is re-run).
 
 Adds template-level (cluster) bootstrap CIs and paired template-level CIs for differences between
 models. Needed because the split is grouped by template: errors are correlated within a template,

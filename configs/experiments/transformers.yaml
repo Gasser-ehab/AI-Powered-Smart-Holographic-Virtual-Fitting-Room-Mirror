@@ -12,7 +12,9 @@ test_sets:
   # human_test: data/processed/human_test_v1.jsonl   # primary benchmark; add when it exists
 encoders:
   E3a_distilbert: distilbert/distilbert-base-uncased   # Apache-2.0, 67M parameters
-  E3b_bert: google-bert/bert-base-uncased              # Apache-2.0, 110M parameters
+  # E3b_bert: google-bert/bert-base-uncased            # Apache-2.0, 110M parameters
+  # E3b NOT RUN (2026-12-09): no GPU build could be downloaded in time; on CPU one DistilBERT run took
+  # 703 s, so BERT-base (~2x slower) x (3 lr + 5 seeds) did not fit the deadline. Re-enable on a GPU.
 lr_grid: [2.0e-5, 5.0e-5, 1.0e-4]
 tuning_seed: 0
 seeds: [0, 1, 2, 3, 4]

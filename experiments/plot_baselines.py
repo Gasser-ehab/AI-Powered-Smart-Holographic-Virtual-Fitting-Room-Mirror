@@ -1,4 +1,4 @@
-"""Figures for a finished run (reads results.json and template_cluster_stats__<test>.json).
+r"""Figures for a finished run (reads results.json and template_cluster_stats__<test>.json).
 
     .venv\Scripts\python experiments\plot_baselines.py results\baselines\synthetic_v1 synthetic_test
 

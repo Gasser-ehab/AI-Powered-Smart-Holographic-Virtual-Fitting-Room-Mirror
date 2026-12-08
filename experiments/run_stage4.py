@@ -1,4 +1,4 @@
-"""Stage 4 step 2: train/evaluate E1, E2a, E2b and E3 (5 seeds per encoder) once on the test set(s).
+r"""Stage 4 step 2: train/evaluate E1, E2a, E2b and E3 (5 seeds per encoder) once on the test set(s).
 
 Requires tuning.json from tune_transformers.py.
 
