@@ -1,0 +1,2 @@
+- 2026-12-08T22:06:06+02:00: first E4 attempt crashed in E2a (unparseable predicted position -> pydantic error) after printing GOLD_NLU and E1 lines; no results written. Fixed in frame_from (unparseable position -> UNRESOLVED) and re-run below.
+- 2026-12-08T22:06:12: `e4_context_synthetic_v1` models ['GOLD_NLU', 'E1_rules', 'E2a_tfidf_lr+crf', 'E2b_tfidf_svm+crf']; tau tuned on validation dialogues; test dialogues evaluated once

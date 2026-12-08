@@ -1,0 +1,19 @@
+# Stage 5 / E4: does dialogue context help? Simulated multi-turn dialogues built from each split's
+# annotated utterances, executed on a synthetic catalog.
+name: e4_context_synthetic_v1
+seed: 20261208
+data:
+  train: data/splits/synthetic_v1/train.jsonl
+  validation: data/splits/synthetic_v1/validation.jsonl
+  test: data/splits/synthetic_v1/test.jsonl
+catalog: {path: data/catalog/catalog_v1.json, seed: 20261208, models_per_category: 4, colors_per_model: 5}
+dialogues:
+  validation: {n: 150, seed: 1}   # used ONLY to tune the clarification threshold
+  test: {n: 300, seed: 2}
+  min_turns: 4
+  max_turns: 7
+models: [GOLD_NLU, E1_rules, E2a_tfidf_lr+crf, E2b_tfidf_svm+crf]
+# Optional: a saved transformer (Stage 4 keep_model); added automatically if the directory exists.
+transformer_dir: artifacts/nlu/E3a_distilbert
+bootstrap_resamples: 2000
+output_dir: results/e4/synthetic_v1

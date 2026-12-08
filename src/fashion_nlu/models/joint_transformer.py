@@ -212,6 +212,21 @@ class JointTransformerNLU(NLUModel):
         return d
 
     # ------------------------------------------------------------------ persistence (for the API stage)
+    @classmethod
+    def load(cls, directory: Path, device: Optional[str] = None) -> "JointTransformerNLU":
+        import json
+
+        directory = Path(directory)
+        meta = json.loads((directory / "joint_config.json").read_text(encoding="utf-8"))
+        obj = cls(meta["name"], JointConfig(**meta["config"]), device)
+        if meta["intents"] != obj.intents or meta["tags"] != obj.tags:
+            raise ValueError("saved model was trained with a different ontology")
+        obj.tokenizer = AutoTokenizer.from_pretrained(directory)
+        obj.model = JointEncoder(obj.cfg.pretrained, len(obj.intents), len(obj.tags), obj.cfg.dropout)
+        obj.model.load_state_dict(torch.load(directory / "joint_model.pt", map_location="cpu"))
+        obj.model.to(obj.device)
+        return obj
+
     def save(self, directory: Path) -> None:
         directory = Path(directory)
         directory.mkdir(parents=True, exist_ok=True)

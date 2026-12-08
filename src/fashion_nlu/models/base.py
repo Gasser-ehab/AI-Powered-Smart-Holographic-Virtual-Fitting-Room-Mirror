@@ -21,6 +21,7 @@ class PredSpan:
     end: int
     label: str
     value: Any = None
+    role: Optional[str] = None  # 'base' / 'target' when known (gold); models leave it None
 
 
 @dataclass
@@ -54,5 +55,5 @@ class NLUModel(ABC):
 def attach_values(text: str, spans: Sequence[PredSpan], normalizer: ValueNormalizer) -> list[PredSpan]:
     """Fill missing span values with the shared lexicon normaliser (values a model set itself are kept)."""
     return [s if s.value is not None else PredSpan(s.start, s.end, s.label,
-                                                   normalizer.normalize_in_context(s.label, text, s.start, s.end))
+                                                   normalizer.normalize_in_context(s.label, text, s.start, s.end), s.role)
             for s in spans]
