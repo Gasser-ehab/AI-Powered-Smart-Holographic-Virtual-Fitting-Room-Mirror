@@ -1,0 +1,230 @@
+# Fashion NLU ontology — single source of truth for intents, slots and canonical values.
+# Read by: the record validator, the value normaliser, the rule baseline, the models and the API.
+# Changing this file changes the annotation schema: bump `version` and log the change in
+# documentation/annotation_guidelines.md (Change log).
+
+version: "0.1.1"
+language: en
+default_currency: EGP
+
+intents:
+  SEARCH_CLOTHING:
+    description: Find garments described by attributes. Starts a new result list.
+    allowed_slots: [CATEGORY, COLOR, STYLE, SIZE, MATERIAL, PATTERN, SEASON, OCCASION, PRICE_MIN, PRICE_MAX, PREFERENCE]
+  TRY_ON_ITEM:
+    description: Render a garment on the user's image (virtual try-on).
+    allowed_slots: [ITEM_POSITION, ITEM_REFERENCE, CATEGORY, COLOR, STYLE, PATTERN, MATERIAL]
+  CHANGE_ATTRIBUTE:
+    description: Change one attribute (color, size, style, ...) of the active/referenced garment, or express dislike of one.
+    allowed_slots: [ATTRIBUTE_TARGET, COLOR, SIZE, STYLE, MATERIAL, PATTERN, PREFERENCE, ITEM_REFERENCE, ITEM_POSITION, CATEGORY]
+  FILTER_PRICE:
+    description: Re-filter the current results by price only (cheaper, pricier, a budget).
+    allowed_slots: [PRICE_MIN, PRICE_MAX, PRICE_RELATIVE, ITEM_REFERENCE, CATEGORY]
+  RECOMMEND_OUTFIT:
+    description: Suggest items that go with a base garment, or a complete outfit.
+    allowed_slots: [CATEGORY, COLOR, STYLE, PATTERN, MATERIAL, SEASON, OCCASION, ITEM_REFERENCE, ITEM_POSITION, PRICE_MAX]
+  COMPARE_ITEMS:
+    description: Compare two or more displayed garments.
+    allowed_slots: [ITEM_POSITION, ITEM_REFERENCE, ATTRIBUTE_TARGET, CATEGORY, COLOR]
+  SELECT_ITEM:
+    description: Choose / open a displayed garment by position or reference, without trying it on.
+    allowed_slots: [ITEM_POSITION, ITEM_REFERENCE, CATEGORY, COLOR, STYLE]
+  SMALL_TALK_HELP:
+    description: Greetings, thanks, help requests, and unsupported requests.
+    allowed_slots: []
+
+# value_type:
+#   categorical   -> value must be one of `values` (keys); lists are synonyms used by the normaliser.
+#   price         -> value is {"amount": number, "currency": str}
+#   ordinal       -> value is an int (1-based) or -1 for "last"
+#   relative      -> value is one of `values`
+# Categorical slots may also accept `relative_values` (e.g. SIZE: larger/smaller).
+slots:
+  CATEGORY:
+    description: Garment or accessory type.
+    value_type: categorical
+    roles: [base, target]   # only used for RECOMMEND_OUTFIT / COMPARE_ITEMS
+    values:
+      t-shirt: [t-shirt, t-shirts, tshirt, tshirts, t shirt, t shirts, tee, tees, tee shirt]
+      shirt: [shirt, shirts, button-down, button down, button-up]
+      polo: [polo, polos, polo shirt, polo shirts]
+      blouse: [blouse, blouses]
+      sweater: [sweater, sweaters, jumper, jumpers, pullover, knit, knitwear]
+      hoodie: [hoodie, hoodies, hoody, hooded sweatshirt]
+      sweatshirt: [sweatshirt, sweatshirts]
+      jacket: [jacket, jackets]
+      coat: [coat, coats, overcoat, trench coat, parka]
+      blazer: [blazer, blazers, suit jacket]
+      suit: [suit, suits]
+      dress: [dress, dresses, gown, gowns]
+      skirt: [skirt, skirts]
+      jeans: [jeans, denims, denim jeans]
+      trousers: [trousers, pants, chinos, slacks]
+      shorts: [shorts]
+      sneakers: [sneakers, trainers, sneaker, running shoes]
+      shoes: [shoes, shoe, loafers, heels]
+      boots: [boots, boot]
+      sandals: [sandals, sandal, slippers, flip flops]
+      scarf: [scarf, scarves]
+      hat: [hat, hats, cap, caps, beanie]
+      bag: [bag, bags, handbag, handbags, backpack]
+      belt: [belt, belts]
+  COLOR:
+    description: Garment color.
+    value_type: categorical
+    values:
+      black: [black]
+      white: [white, off-white, off white, cream, ivory]
+      grey: [grey, gray, charcoal]
+      red: [red, burgundy, maroon, wine]
+      blue: [blue, light blue, sky blue, royal blue]
+      navy: [navy, navy blue, dark blue]
+      green: [green, olive, khaki green, dark green]
+      yellow: [yellow, mustard]
+      orange: [orange]
+      pink: [pink, rose]
+      purple: [purple, violet, lilac, lavender]
+      brown: [brown, chocolate, tan, camel]
+      beige: [beige, nude, sand, khaki]
+      multicolor: [multicolor, multicolour, colorful, colourful]
+    relative_values:
+      darker: [darker, a darker shade, deeper]
+      lighter: [lighter, a lighter shade, brighter, paler]
+  STYLE:
+    description: Fit, cut or style descriptor.
+    value_type: categorical
+    values:
+      oversized: [oversized, oversize, baggy, loose, loose-fit, loose fit, relaxed, relaxed fit]
+      slim: [slim, slim fit, slim-fit, fitted, skinny, tight]
+      regular: [regular, regular fit, classic fit, straight, straight fit]
+      cropped: [cropped, crop]
+      long-sleeve: [long sleeve, long-sleeve, long sleeved, long-sleeved]
+      short-sleeve: [short sleeve, short-sleeve, short sleeved, short-sleeved]
+      sleeveless: [sleeveless]
+      casual: [casual, everyday, laid-back]
+      formal: [formal, smart, elegant, dressy, classy]
+      sporty: [sporty, athletic, sport]
+      vintage: [vintage, retro]
+  SIZE:
+    description: Garment size (absolute) or a requested size change (relative).
+    value_type: categorical
+    values:
+      XS: [xs, extra small, extra-small]
+      S: [s, small]
+      M: [m, medium]
+      L: [l, large]
+      XL: [xl, extra large, extra-large]
+      XXL: [xxl, 2xl, double xl, double extra large]
+    relative_values:
+      larger: [larger, bigger, a size up, one size up, a bigger size, a larger size, size up]
+      smaller: [smaller, a size down, one size down, a smaller size, size down, tighter]
+    numeric_allowed: true   # e.g. "size 42" -> "42"
+  MATERIAL:
+    description: Fabric or material.
+    value_type: categorical
+    values:
+      cotton: [cotton]
+      linen: [linen]
+      denim: [denim]
+      leather: [leather, faux leather]
+      wool: [wool, woolen, woollen, cashmere]
+      silk: [silk, satin]
+      polyester: [polyester]
+  PATTERN:
+    description: Surface pattern.
+    value_type: categorical
+    values:
+      plain: [plain, solid, basic]
+      striped: [striped, stripes, stripy]
+      checked: [checked, checkered, plaid, tartan]
+      floral: [floral, flowery, flower print]
+      printed: [printed, print, graphic, logo]
+      polka-dot: [polka dot, polka-dot, dotted]
+  SEASON:
+    description: Season the garment is intended for.
+    value_type: categorical
+    values:
+      summer: [summer, summery, hot weather]
+      winter: [winter, wintry, cold weather]
+      spring: [spring]
+      autumn: [autumn, fall]
+  OCCASION:
+    description: Occasion or activity.
+    value_type: categorical
+    values:
+      work: [work, office, business]
+      wedding: [wedding, weddings]
+      party: [party, parties, night out, evening]
+      interview: [interview, job interview]
+      gym: [gym, workout, running, training]
+      beach: [beach, pool]
+      everyday: [everyday, daily, day to day]
+  PRICE_MIN:
+    description: Lower bound of price ("over 500", "at least 300", "between 500 and 800" -> 500).
+    value_type: price
+  PRICE_MAX:
+    description: Upper bound of price / budget ("under 1000 pounds", "max 50 dollars").
+    value_type: price
+  PRICE_RELATIVE:
+    description: Relative price change of the current results.
+    value_type: relative
+    values:
+      lower: [cheaper, less expensive, more affordable, lower price, cheaper ones, budget, on a budget, lower priced, too expensive, too pricey]
+      higher: [more expensive, pricier, premium, higher end, higher-end, fancier, too cheap]
+  ITEM_POSITION:
+    description: Position of a displayed item in the current result list (1-based; -1 = last).
+    value_type: ordinal
+  ITEM_REFERENCE:
+    description: Deictic/anaphoric reference to a garment ("it", "this one", "the other one", "these").
+    value_type: relative
+    values:
+      current: [it, this, that, this one, that one, the current one, the one i'm wearing, the one i am wearing, this item, the same]
+      other: [the other one, the other, another one, other one]
+      previous: [the previous one, the one before, the last one i tried, the earlier one]
+      # "these"/"those" are deliberately NOT listed: "these jeans" usually means the active item,
+      # while a bare "these" means all results. Annotators choose the value (see guidelines §4.6).
+      all: [them, all of them, both, all, all of these, all of those]
+  ATTRIBUTE_TARGET:
+    description: The attribute a change/comparison is about ("this color", "compare the prices").
+    value_type: categorical
+    values:
+      color: [color, colour, colors, colours, shade]
+      size: [size, sizes, sizing]
+      style: [style, cut, look, design]
+      fit: [fit]
+      material: [material, fabric]
+      pattern: [pattern, print]
+      price: [price, prices, cost]
+      length: [length, sleeve length]
+  PREFERENCE:
+    description: Stated like/dislike, attaching to the current item or a named attribute.
+    value_type: relative
+    values:
+      like: [like, love, prefer, i like, i love, fan of]
+      dislike: [don't like, do not like, dont like, hate, dislike, not a fan of, not keen on, not into]
+
+# Words that, alone, express an ordinal position. Numbers ("number 3", "3rd") are parsed by code.
+ordinals:
+  first: 1
+  1st: 1
+  second: 2
+  2nd: 2
+  third: 3
+  3rd: 3
+  fourth: 4
+  4th: 4
+  fifth: 5
+  5th: 5
+  sixth: 6
+  6th: 6
+  seventh: 7
+  eighth: 8
+  ninth: 9
+  tenth: 10
+  last: -1
+  final: -1
+
+currencies:
+  EGP: [pounds, pound, egp, le, l.e., l.e, egyptian pounds, gneih, guineh]
+  USD: [dollars, dollar, usd, $, bucks]
+  EUR: [euros, euro, eur]

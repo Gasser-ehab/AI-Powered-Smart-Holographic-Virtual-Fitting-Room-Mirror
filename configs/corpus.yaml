@@ -1,0 +1,22 @@
+# Synthetic (template-generated) corpus, version 1. Changing any value here changes the corpus:
+# regenerate, re-split, and record the new manifest hash in results.
+seed: 20261208
+templates_dir: data/raw/templates
+target_per_intent: 260          # upper bound per intent; literal-only intents (SMALL_TALK_HELP) yield fewer
+max_attempts_factor: 6
+
+augment:
+  p_polite: 0.25
+  p_typo: 0.08
+  p_asr_style: 0.15
+  casing: {sentence: 0.5, lower: 0.35, keep: 0.15}
+
+split:
+  seed: 20261208
+  ratios: {train: 0.70, validation: 0.15, test: 0.15}
+  near_duplicate_threshold: 0.90   # char 3-5-gram TF-IDF cosine; eval items above it are dropped
+
+output:
+  corpus: data/processed/synthetic_v1.jsonl
+  splits_dir: data/splits/synthetic_v1
+  stats_dir: results/dataset_stats/synthetic_v1

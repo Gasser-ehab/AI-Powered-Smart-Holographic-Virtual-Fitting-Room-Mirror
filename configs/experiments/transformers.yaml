@@ -1,0 +1,34 @@
+# Stage 4: E3 joint transformers vs. the E1/E2 baselines, all evaluated together on the frozen test set.
+# Step 1 (tune_transformers.py): learning rate chosen on VALIDATION with tuning_seed only.
+# Step 2 (run_stage4.py): every model trained on train, selected on validation, evaluated ONCE on test;
+#                         transformers with 5 seeds each.
+name: stage4_synthetic_v1
+seed: 20261208
+data:
+  train: data/splits/synthetic_v1/train.jsonl
+  validation: data/splits/synthetic_v1/validation.jsonl
+test_sets:
+  synthetic_test: data/splits/synthetic_v1/test.jsonl
+  # human_test: data/processed/human_test_v1.jsonl   # primary benchmark; add when it exists
+encoders:
+  E3a_distilbert: distilbert/distilbert-base-uncased   # Apache-2.0, 67M parameters
+  E3b_bert: google-bert/bert-base-uncased              # Apache-2.0, 110M parameters
+lr_grid: [2.0e-5, 5.0e-5, 1.0e-4]
+tuning_seed: 0
+seeds: [0, 1, 2, 3, 4]
+training:
+  batch_size: 16
+  max_epochs: 20
+  patience: 4
+  warmup_ratio: 0.1
+  weight_decay: 0.01
+  dropout: 0.1
+  slot_loss_weight: 1.0
+  max_length: 64
+  fp16: true
+baselines: [E1_rules, E2a_tfidf_lr+crf, E2b_tfidf_svm+crf]
+bootstrap_resamples: 1000
+latency_warmup: 20
+output_dir: results/stage4/synthetic_v1
+# Keep the transformer seed with the best VALIDATION score of this family for the API stage (not committed).
+keep_model: {family: E3a_distilbert, dir: artifacts/nlu/E3a_distilbert}

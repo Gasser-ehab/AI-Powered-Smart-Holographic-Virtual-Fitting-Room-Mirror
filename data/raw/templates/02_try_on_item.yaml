@@ -1,0 +1,54 @@
+# APPEND-ONLY (see 01_search_clothing.yaml)
+intent: TRY_ON_ITEM
+prefix: tryo
+author: LLM-draft
+groups:
+  - context: [positional_reference]
+    templates:
+      - "Try the {ITEM_POSITION:ord} one"
+      - "Try on the {ITEM_POSITION:ord} one"
+      - "Let me try the {ITEM_POSITION:ord} {CATEGORY:sg}"
+      - "Can I try on {ITEM_POSITION:num}?"
+      - "Put the {ITEM_POSITION:ord} one on me"
+      - "Show me how the {ITEM_POSITION:ord} one looks on me"
+      - "I want to try {ITEM_POSITION:num}"
+      - "Try {ITEM_POSITION:num} on me"
+      - "How would the {ITEM_POSITION:ord} {CATEGORY:sg} look on me?"
+      - "I'd like to try on the {ITEM_POSITION:ord} one"
+      - {t: "Lemme try the {ITEM_POSITION:ord}", tags: [colloquial]}
+      - "Virtual try-on for {ITEM_POSITION:num}"
+      - "Can you put {ITEM_POSITION:num} on my photo?"
+  - context: [deictic_reference]
+    templates:
+      - "Try [it](ITEM_REFERENCE) on"
+      - "Can I see [it](ITEM_REFERENCE) on me?"
+      - "Put [this one](ITEM_REFERENCE) on me"
+      - "Let me try [that](ITEM_REFERENCE)"
+      - "I want to see how [this](ITEM_REFERENCE) {CATEGORY:sg} looks on me"
+      - "Try [this](ITEM_REFERENCE) {CATEGORY:sg}"
+      - "Try {ITEM_REFERENCE:obj} on me please"
+      - "How does [it](ITEM_REFERENCE) look on me?"
+      - "Show [it](ITEM_REFERENCE) on my picture"
+      - "Dress me in [this](ITEM_REFERENCE)"
+      - "What would I look like in [that one](ITEM_REFERENCE)?"
+      - {t: "Gimme a try-on of [this](ITEM_REFERENCE)", tags: [colloquial]}
+  - context: [anaphoric_other]
+    templates:
+      - "Try [the other one](ITEM_REFERENCE) instead"
+      - "Let me try [the other one](ITEM_REFERENCE)"
+      - "Put [the other one](ITEM_REFERENCE) on me"
+  - context: [deictic_reference]
+    templates:
+      - "Go back and try [the previous one](ITEM_REFERENCE) again"
+      - "Put [the one before](ITEM_REFERENCE) back on"
+  - context: [attribute_reference]
+    templates:
+      - "Try the {COLOR} one"
+      - "Try on the {COLOR} {CATEGORY:sg}"
+      - "Let me try the {STYLE} one"
+      - "Can I try the {PATTERN} one on?"
+      - "I want to see the {MATERIAL} {CATEGORY:sg} on me"
+  - context: []
+    templates:
+      - "Try a {COLOR} {CATEGORY:sg} on me"
+      - "I want to try on a {STYLE} {CATEGORY:sg}"

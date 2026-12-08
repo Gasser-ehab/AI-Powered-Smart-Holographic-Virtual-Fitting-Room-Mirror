@@ -1,0 +1,15 @@
+.venv/
+__pycache__/
+*.pyc
+*.egg-info/
+.pytest_cache/
+models/**/checkpoints/
+*.safetensors
+*.bin
+# Never commit user media (privacy): camera frames, photos, recordings.
+user_media/
+*.wav
+*.mp3
+# Trained model weights (large; reproducible from configs)
+artifacts/
+*.pt

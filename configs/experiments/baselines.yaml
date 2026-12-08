@@ -1,0 +1,14 @@
+# Stage 3: E1 (rules) and E2 (TF-IDF + LR / SVM intent classifiers, CRF slot tagger).
+# Train on `train`, tune on `validation`, evaluate ONCE on each frozen test set.
+name: baselines_synthetic_v1
+seed: 20261208
+data:
+  train: data/splits/synthetic_v1/train.jsonl
+  validation: data/splits/synthetic_v1/validation.jsonl
+test_sets:
+  synthetic_test: data/splits/synthetic_v1/test.jsonl
+  # human_test: data/processed/human_test_v1.jsonl   # primary benchmark; add when the team-written set exists
+models: [E1_rules, E2a_tfidf_lr+crf, E2b_tfidf_svm+crf]
+bootstrap_resamples: 1000
+latency_warmup: 20
+output_dir: results/baselines/synthetic_v1

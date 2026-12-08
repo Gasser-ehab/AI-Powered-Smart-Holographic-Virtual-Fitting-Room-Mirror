@@ -1,0 +1,61 @@
+# APPEND-ONLY: template ids are positional (srch-001, ...). Never reorder or delete after a split is frozen;
+# to retire a template, move it to a `retired:` list in a new version of the corpus instead.
+intent: SEARCH_CLOTHING
+prefix: srch
+author: LLM-draft          # drafted by an AI assistant; change to e.g. LLM-draft/A2-reviewed after review
+groups:
+  - context: []
+    templates:
+      - "Show me {COLOR} {CATEGORY:pl}"
+      - "Show me a {COLOR} {STYLE} {CATEGORY:sg}"
+      - "Find {STYLE} {CATEGORY:pl}"
+      - "I'm looking for a {COLOR} {CATEGORY:sg}"
+      - "Do you have any {MATERIAL} {CATEGORY:pl}?"
+      - "I need a {CATEGORY:sg} for {OCCASION}"
+      - "{COLOR} {CATEGORY:pl} please"
+      - "{CATEGORY:pl}"
+      - "Can you find me {PATTERN} {CATEGORY:pl} under {PRICE_MAX}?"
+      - "Show me {CATEGORY:pl} under {PRICE_MAX}"
+      - "{COLOR} {CATEGORY:pl} under {PRICE_MAX}"
+      - "I want {STYLE} {COLOR} {CATEGORY:pl}"
+      - "I'm after a {COLOR} {CATEGORY:sg} in {SIZE:phr}"
+      - "Something {STYLE} for {SEASON}"
+      - "Any {SEASON} {CATEGORY:pl}?"
+      - "What {CATEGORY:pl} do you have between {PRICE_MIN} and {PRICE_MAX}?"
+      - "Show me {CATEGORY:pl} over {PRICE_MIN}"
+      - "I'd like to see some {COLOR} {CATEGORY:pl}"
+      - {t: "Got any {STYLE} {CATEGORY:pl}?", tags: [colloquial]}
+      - "Let me see {MATERIAL} {CATEGORY:pl} in {COLOR}"
+      - "Search for {COLOR} {PATTERN} {CATEGORY:pl}"
+      - "I want something {STYLE} to wear to {OCCASION}"
+      - "Do you sell {CATEGORY:pl} in {COLOR}?"
+      - "Show {SIZE} {CATEGORY:pl}"
+      - "Show me {CATEGORY:pl} for {OCCASION}"
+      - "{STYLE} {CATEGORY:pl} for {SEASON}"
+      - "Show me {CATEGORY:pl} that cost less than {PRICE_MAX}"
+      - "My budget is {PRICE_MAX}, show me {CATEGORY:pl}"
+      - {t: "Need {COLOR} {CATEGORY:pl} asap", tags: [colloquial]}
+      - "What {STYLE} {CATEGORY:pl} have you got?"
+      - "Can I see {COLOR} or {COLOR} {CATEGORY:pl}?"
+      - "Looking for {CATEGORY:pl} made of {MATERIAL}"
+      - "Find me a {PATTERN} {CATEGORY:sg} for {SEASON}"
+      - "Is there a {COLOR} {CATEGORY:sg} in {SIZE:phr}?"
+      - "Give me {CATEGORY:pl} in {SIZE:phr}"
+      - "I'd love a {STYLE} {MATERIAL} {CATEGORY:sg}"
+      - "Browse {COLOR} {CATEGORY:pl}"
+      - "Show me {SEASON} {CATEGORY:pl}"
+      - "What do you have in {COLOR}?"
+      - "Show me everything {PATTERN} under {PRICE_MAX}"
+  - context: []
+    polite: false
+    templates:
+      - {t: "I [hate](PREFERENCE) {COLOR}, show me {CATEGORY:pl}", tags: [negation]}
+      - {t: "I {PREFERENCE:dis} {COLOR}, so show me {CATEGORY:pl} in other colors", tags: [negation]}
+      - "I {PREFERENCE:like} {COLOR}, show me some {CATEGORY:pl}"
+      - {t: "I {PREFERENCE:dis} {PATTERN} {CATEGORY:pl}, show me something else", tags: [negation]}
+  - context: [ellipsis]
+    templates:
+      - {t: "What about {COLOR} ones?", tags: [follow_up]}
+      - {t: "Now show me {CATEGORY:pl}", tags: [follow_up]}
+      - {t: "How about {STYLE} ones instead?", tags: [follow_up]}
+      - {t: "Okay, now {CATEGORY:pl} under {PRICE_MAX}", tags: [follow_up]}

@@ -1,0 +1,43 @@
+# APPEND-ONLY (see 01_search_clothing.yaml)
+intent: RECOMMEND_OUTFIT
+prefix: rcmd
+author: LLM-draft
+groups:
+  - context: [deictic_reference]
+    templates:
+      - "What goes with [these](ITEM_REFERENCE=current) {CATEGORY:pair@base}?"
+      - "What goes with [this](ITEM_REFERENCE) {CATEGORY:sg@base}?"
+      - "Pair [it](ITEM_REFERENCE) with {COLOR} {CATEGORY:pl@target}"
+      - "What {CATEGORY:pl@target} match [this](ITEM_REFERENCE) {CATEGORY:sg@base}?"
+      - "Suggest {CATEGORY:pl@target} to go with [it](ITEM_REFERENCE)"
+      - "What would look good with [this](ITEM_REFERENCE)?"
+      - "Style [this](ITEM_REFERENCE) for me"
+      - "Help me match [this](ITEM_REFERENCE) {CATEGORY:sg@base}"
+      - "Which {CATEGORY:sg@target} goes best with [it](ITEM_REFERENCE)?"
+      - "What should I wear with [these](ITEM_REFERENCE=current) {CATEGORY:pair@base}?"
+      - "Find a {COLOR} {CATEGORY:sg@target} that matches [it](ITEM_REFERENCE)"
+      - "Complete the look with [this](ITEM_REFERENCE) {CATEGORY:sg@base}"
+      - "Build an outfit around [this one](ITEM_REFERENCE)"
+  - context: [positional_reference]
+    templates:
+      - "What goes with the {ITEM_POSITION:ord} one?"
+      - "Match {CATEGORY:pl@target} to the {ITEM_POSITION:ord} {CATEGORY:sg@base}"
+  - context: []
+    templates:
+      - "What should I wear with my {CATEGORY:sg@base}?"
+      - "What goes with {COLOR} {CATEGORY:pair@base}?"
+      - "Give me a full outfit for {OCCASION}"
+      - "What can I wear to {OCCASION}?"
+      - "Build me a {STYLE} outfit for {SEASON}"
+      - "Recommend an outfit with {COLOR} {CATEGORY:pl@base}"
+      - "Outfit ideas for {OCCASION} under {PRICE_MAX}"
+      - "Put together a {SEASON} look for me"
+      - "Suggest a complete {STYLE} outfit"
+      - "Which {CATEGORY:pl@target} go well with a {COLOR} {CATEGORY:sg@base}?"
+      - "I have {MATERIAL} {CATEGORY:pl@base}, what top should I wear?"
+      - {t: "Help me put an outfit together", tags: [short_command]}
+  - context: [ellipsis]
+    templates:
+      - "Complete the look"
+      - "What matches?"
+      - "Any {CATEGORY:pl@target} that would match?"

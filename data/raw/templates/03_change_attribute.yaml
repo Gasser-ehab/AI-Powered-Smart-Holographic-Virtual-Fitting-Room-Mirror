@@ -1,0 +1,51 @@
+# APPEND-ONLY (see 01_search_clothing.yaml)
+intent: CHANGE_ATTRIBUTE
+prefix: chng
+author: LLM-draft
+groups:
+  - context: [deictic_reference]
+    templates:
+      - "Do you have [it](ITEM_REFERENCE) in {COLOR}?"
+      - "Change [it](ITEM_REFERENCE) to {COLOR}"
+      - "Can I get [this](ITEM_REFERENCE) in {SIZE:phr}?"
+      - "[The same](ITEM_REFERENCE) but in {COLOR}"
+      - "Show me [this one](ITEM_REFERENCE) in {COLOR}"
+      - "Get me [this](ITEM_REFERENCE) {CATEGORY:sg} in {MATERIAL}"
+      - "Does [this](ITEM_REFERENCE) come in {COLOR}?"
+      - "I want [that one](ITEM_REFERENCE) in {SIZE:phr}"
+      - "Is [it](ITEM_REFERENCE) available in {PATTERN}?"
+      - "Swap [it](ITEM_REFERENCE) for a {STYLE} version"
+  - context: [deictic_reference, relative_attribute]
+    polite: false
+    templates:
+      - "Make [it](ITEM_REFERENCE) {SIZE:rel}"
+      - "Can you make [it](ITEM_REFERENCE) {COLOR:rel}?"
+      - "I need [it](ITEM_REFERENCE) {SIZE:rel}"
+      - "[It](ITEM_REFERENCE) is too tight, I need {SIZE:rel}"
+      - "[It](ITEM_REFERENCE) is too loose, can I get {SIZE:rel}?"
+      - "Show [this one](ITEM_REFERENCE) {COLOR:rel}"
+  - context: [relative_attribute]
+    templates:
+      - "{COLOR:rel} please"
+      - "A bit {COLOR:rel}"
+      - "Go {SIZE:rel}"
+      - "{SIZE:rel}, please"
+  - context: [deictic_reference]
+    templates:
+      - {t: "I {PREFERENCE:dis} this {ATTRIBUTE_TARGET:nonprice}", tags: [negation]}
+      - {t: "I {PREFERENCE:dis} the {ATTRIBUTE_TARGET:nonprice} of [this one](ITEM_REFERENCE)", tags: [negation]}
+      - "Change the {ATTRIBUTE_TARGET:nonprice}"
+      - "Switch the [color](ATTRIBUTE_TARGET) to {COLOR}"
+      - "Can you change the [size](ATTRIBUTE_TARGET) to {SIZE:phr}?"
+      - {t: "This {ATTRIBUTE_TARGET:nonprice} does not suit me", tags: [negation]}
+      - "Is there a {STYLE} version?"
+  - context: [ellipsis]
+    templates:
+      - "In {COLOR}?"
+      - "Same, but {STYLE}"
+      - "Switch to {SIZE:phr}"
+  - context: [positional_reference]
+    templates:
+      - "Change the {ITEM_POSITION:ord} one to {COLOR}"
+      - "Show the {ITEM_POSITION:ord} one in {SIZE:phr}"
+      - "Make the {ITEM_POSITION:ord} {CATEGORY:sg} {SIZE:rel}"

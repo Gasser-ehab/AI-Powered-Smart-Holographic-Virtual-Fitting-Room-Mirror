@@ -1,0 +1,3 @@
+- 2026-12-08T20:08:05: `baselines_synthetic_v1` evaluated ['E1_rules', 'E2a_tfidf_lr+crf', 'E2b_tfidf_svm+crf'] on ['synthetic_test']
+  - Post-hoc (same day, no model refit or re-run): `experiments/analyze_baselines.py` (template-level CIs, paired differences) and `experiments/plot_baselines.py` on the saved predictions.
+  - Known issues recorded in `documentation/stage3_baselines_report.md` §6 (these/those value normalisation in E2; LR C at grid edge; LinearSVC convergence warning).

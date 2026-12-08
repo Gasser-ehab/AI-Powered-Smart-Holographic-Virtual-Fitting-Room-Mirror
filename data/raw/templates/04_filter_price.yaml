@@ -1,0 +1,44 @@
+# APPEND-ONLY (see 01_search_clothing.yaml)
+intent: FILTER_PRICE
+prefix: fltr
+author: LLM-draft
+groups:
+  - context: [relative_price]
+    templates:
+      - "Show me something {PRICE_RELATIVE:adj}"
+      - "Anything {PRICE_RELATIVE:adj}?"
+      - "Do you have [it](ITEM_REFERENCE) {PRICE_RELATIVE:lower}?"
+      - "Show me [cheaper ones](PRICE_RELATIVE)"
+      - "Do you have [budget](PRICE_RELATIVE) options?"
+      - "Show me [premium](PRICE_RELATIVE) ones"
+      - "I want something {PRICE_RELATIVE:lower}"
+      - "Are there {PRICE_RELATIVE:adj} options?"
+      - "Find {PRICE_RELATIVE:lower} alternatives"
+      - {t: "Got anything {PRICE_RELATIVE:lower}?", tags: [colloquial]}
+      - "Show me the {PRICE_RELATIVE:higher} stuff"
+      - "Something a bit {PRICE_RELATIVE:lower}"
+  - context: [relative_price, deictic_reference]
+    polite: false
+    templates:
+      - "[These](ITEM_REFERENCE=all) are [too expensive](PRICE_RELATIVE=lower)"
+      - "[That](ITEM_REFERENCE) is [too pricey](PRICE_RELATIVE=lower)"
+      - "[It](ITEM_REFERENCE) costs [too much](PRICE_RELATIVE=lower)"
+      - "[These](ITEM_REFERENCE=all) look [too cheap](PRICE_RELATIVE=higher), show me better ones"
+  - context: [ellipsis]
+    templates:
+      - "Under {PRICE_MAX}"
+      - "Less than {PRICE_MAX}"
+      - "Only show items below {PRICE_MAX}"
+      - "My budget is {PRICE_MAX}"
+      - "Nothing over {PRICE_MAX}"
+      - "Max {PRICE_MAX}"
+      - "Between {PRICE_MIN} and {PRICE_MAX}"
+      - "At least {PRICE_MIN}"
+      - "Over {PRICE_MIN} please"
+      - "Filter by price under {PRICE_MAX}"
+      - "Is there anything for less than {PRICE_MAX}?"
+      - "I can only spend {PRICE_MAX}"
+      - "Keep the price below {PRICE_MAX}"
+      - "Show the ones from {PRICE_MIN} to {PRICE_MAX}"
+      - "Up to {PRICE_MAX}"
+      - "I don't want to pay more than {PRICE_MAX}"

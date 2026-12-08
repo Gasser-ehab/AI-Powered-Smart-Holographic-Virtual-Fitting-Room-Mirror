@@ -1,0 +1,39 @@
+# APPEND-ONLY (see 01_search_clothing.yaml)
+intent: SELECT_ITEM
+prefix: slct
+author: LLM-draft
+groups:
+  - context: [positional_reference]
+    templates:
+      - "The {ITEM_POSITION:ord} one"
+      - "{ITEM_POSITION:ord} one please"
+      - "Open the {ITEM_POSITION:ord} {CATEGORY:sg}"
+      - "Select {ITEM_POSITION:num}"
+      - "I'll take the {ITEM_POSITION:ord} one"
+      - "Show me {ITEM_POSITION:num}"
+      - {t: "Not that one, the {ITEM_POSITION:ord}", tags: [negation]}
+      - "Go with the {ITEM_POSITION:ord}"
+      - "More details on the {ITEM_POSITION:ord} one"
+      - "Zoom in on {ITEM_POSITION:num}"
+      - "Click the {ITEM_POSITION:ord} one"
+      - "Pick {ITEM_POSITION:num}"
+      - "I choose the {ITEM_POSITION:ord} {CATEGORY:sg}"
+      - "Let me look at the {ITEM_POSITION:ord} one more closely"
+      - {t: "{ITEM_POSITION:num}", tags: [short_command]}
+      - "What about the {ITEM_POSITION:ord} one?"
+  - context: [attribute_reference]
+    templates:
+      - "Pick the {COLOR} one"
+      - "I choose the {STYLE} one"
+      - "Open the {COLOR} {CATEGORY:sg}"
+      - "The {COLOR} one, please"
+  - context: [deictic_reference]
+    templates:
+      - "Tell me more about [this one](ITEM_REFERENCE)"
+      - "Select [that one](ITEM_REFERENCE)"
+      - "Back to [the previous one](ITEM_REFERENCE)"
+      - "I'll go with [this](ITEM_REFERENCE)"
+  - context: [anaphoric_other]
+    templates:
+      - "Let's go with [the other one](ITEM_REFERENCE)"
+      - "Show me [the other one](ITEM_REFERENCE)"

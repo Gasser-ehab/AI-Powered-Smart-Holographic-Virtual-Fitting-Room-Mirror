@@ -1,0 +1,36 @@
+scenario_id,on_screen,your_goal
+S01,Nothing yet; the mirror has just started.,You want to see some clothes of a certain colour and type that you have in mind.
+S02,Nothing yet.,You want something for a specific event you are going to soon.
+S03,Nothing yet.,You have a fixed budget and want to see one kind of garment within it.
+S04,Nothing yet.,You want clothes for the current season in a particular fit or cut.
+S05,Nothing yet.,You want a garment made of a particular fabric.
+S06,Nothing yet.,You know your size and want to see a garment type only in that size.
+S07,Nothing yet.,There is a colour you really dislike. Make sure the assistant knows while asking for something.
+S08,Six shirts are shown in a numbered row.,You want to see how one specific shirt (not the first) looks on your own photo.
+S09,Six shirts are shown in a numbered row.,You want to open one of them to look at it more closely without trying it on.
+S10,Six shirts are shown in a numbered row.,You want to compare two of them before deciding.
+S11,Six shirts are shown; they are all quite expensive.,You want to see options that cost less.
+S12,Six dresses are shown.,You want to see only those below a price you have in mind.
+S13,Six dresses are shown.,You want to see more premium options than these.
+S14,Five jackets are shown in different colours.,You want to try on the one in a particular colour.
+S15,Five jackets are shown in different colours.,You want to pick one by its colour (without trying it on).
+S16,You are virtually wearing a jacket.,You like the jacket but want it in a different colour.
+S17,You are virtually wearing a jacket.,It looks too tight; you want a different size.
+S18,You are virtually wearing a jacket.,You do not like one aspect of it (say what).
+S19,You are virtually wearing a pair of jeans.,You want suggestions for what to wear with them.
+S20,You are virtually wearing a dress.,You want shoes or accessories that match it.
+S21,Nothing yet.,You want a complete outfit for an occasion.
+S22,You tried a shirt; before that you tried a different one.,You want to go back to the shirt you tried before.
+S23,Two coats are shown side by side.,You want to know how they differ on one aspect (price / material / fit).
+S24,Two coats are shown side by side; you are looking at one of them.,You want to try the one you are NOT looking at.
+S25,Anything.,You want to know what the assistant can do.
+S26,Anything.,You want to greet or thank the assistant.
+S27,Anything.,You ask for something a clothes-shopping assistant cannot do.
+S28,Anything.,The assistant misunderstood you; tell it so.
+S29,Six T-shirts are shown.,"In a single sentence, ask for something about these results that the other cards did not cover."
+S30,Nothing yet.,"Ask for clothes in the way you would speak to a friend (casual, short, slang allowed)."
+S31,Six sweaters are shown.,"You want the last one in the row, but you change your mind about which one partway through the sentence."
+S32,You are virtually wearing a hoodie.,You want to see it in a darker or lighter shade.
+S33,Six bags are shown.,You want the cheapest-looking option compared with the one you are currently looking at.
+S34,Nothing yet.,Ask for two different attributes at once (for example colour AND fit AND price).
+S35,Four pairs of sneakers are shown.,You want to try a pair on but you refer to it only with a word like 'this' or 'that'.

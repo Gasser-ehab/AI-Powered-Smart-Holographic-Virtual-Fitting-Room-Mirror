@@ -1,0 +1,4 @@
+# Keep LF everywhere: data split files are verified by SHA-256 (manifest.json), so their bytes must not change on checkout.
+* text=auto eol=lf
+*.pdf binary
+*.png binary

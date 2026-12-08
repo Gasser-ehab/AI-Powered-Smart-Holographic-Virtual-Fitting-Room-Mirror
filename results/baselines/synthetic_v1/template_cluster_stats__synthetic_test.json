@@ -1,0 +1,203 @@
+{
+  "test_set": "synthetic_test",
+  "n_utterances": 254,
+  "n_templates": 42,
+  "resamples": 2000,
+  "seed": 20261208,
+  "models": {
+    "E1_rules": {
+      "intent_accuracy": {
+        "point": 0.9488188976377953,
+        "ci95_template_cluster": [
+          0.8893122955288986,
+          0.9873975840336134
+        ]
+      },
+      "intent_macro_f1": {
+        "point": 0.9457314835547594,
+        "ci95_template_cluster": [
+          0.8062452310290098,
+          0.9828029121537103
+        ]
+      },
+      "slot_f1": {
+        "point": 0.9687137891077635,
+        "ci95_template_cluster": [
+          0.9407461067751274,
+          0.9872881355932203
+        ]
+      },
+      "frame_accuracy": {
+        "point": 0.8700787401574803,
+        "ci95_template_cluster": [
+          0.7757934490522187,
+          0.9379316637301787
+        ]
+      }
+    },
+    "E2a_tfidf_lr+crf": {
+      "intent_accuracy": {
+        "point": 0.7913385826771654,
+        "ci95_template_cluster": [
+          0.6623826291079812,
+          0.9049866860324376
+        ]
+      },
+      "intent_macro_f1": {
+        "point": 0.7778653634560293,
+        "ci95_template_cluster": [
+          0.5957845412461742,
+          0.8833984910857798
+        ]
+      },
+      "slot_f1": {
+        "point": 0.9770642201834863,
+        "ci95_template_cluster": [
+          0.9609691768634859,
+          0.9902734334517294
+        ]
+      },
+      "frame_accuracy": {
+        "point": 0.7440944881889764,
+        "ci95_template_cluster": [
+          0.6197155481911074,
+          0.8589224917544419
+        ]
+      }
+    },
+    "E2b_tfidf_svm+crf": {
+      "intent_accuracy": {
+        "point": 0.8188976377952756,
+        "ci95_template_cluster": [
+          0.6949790589621099,
+          0.9244705882352939
+        ]
+      },
+      "intent_macro_f1": {
+        "point": 0.8161759127548602,
+        "ci95_template_cluster": [
+          0.6491223536104512,
+          0.9152302234094675
+        ]
+      },
+      "slot_f1": {
+        "point": 0.9770642201834863,
+        "ci95_template_cluster": [
+          0.9609691768634859,
+          0.9902734334517294
+        ]
+      },
+      "frame_accuracy": {
+        "point": 0.7677165354330708,
+        "ci95_template_cluster": [
+          0.6477327935222672,
+          0.875
+        ]
+      }
+    }
+  },
+  "paired_differences": {
+    "E1_rules - E2a_tfidf_lr+crf": {
+      "intent_accuracy": {
+        "point": 0.15748031496062986,
+        "ci95": [
+          0.05137154150197632,
+          0.2780188756000325
+        ],
+        "excludes_zero": true
+      },
+      "intent_macro_f1": {
+        "point": 0.16786612009873014,
+        "ci95": [
+          0.05277590586676609,
+          0.3079775625263455
+        ],
+        "excludes_zero": true
+      },
+      "slot_f1": {
+        "point": -0.008350431075722753,
+        "ci95": [
+          -0.03709465029158861,
+          0.008964455120859346
+        ],
+        "excludes_zero": false
+      },
+      "frame_accuracy": {
+        "point": 0.12598425196850394,
+        "ci95": [
+          -0.024012244897959206,
+          0.262976614668088
+        ],
+        "excludes_zero": false
+      }
+    },
+    "E1_rules - E2b_tfidf_svm+crf": {
+      "intent_accuracy": {
+        "point": 0.12992125984251968,
+        "ci95": [
+          0.02892264394789649,
+          0.2461787072243345
+        ],
+        "excludes_zero": true
+      },
+      "intent_macro_f1": {
+        "point": 0.1295555707998992,
+        "ci95": [
+          0.026853201529731006,
+          0.2562566542163792
+        ],
+        "excludes_zero": true
+      },
+      "slot_f1": {
+        "point": -0.008350431075722753,
+        "ci95": [
+          -0.03709465029158861,
+          0.008964455120859346
+        ],
+        "excludes_zero": false
+      },
+      "frame_accuracy": {
+        "point": 0.10236220472440949,
+        "ci95": [
+          -0.04032666187802007,
+          0.23875561638175902
+        ],
+        "excludes_zero": false
+      }
+    },
+    "E2a_tfidf_lr+crf - E2b_tfidf_svm+crf": {
+      "intent_accuracy": {
+        "point": -0.027559055118110187,
+        "ci95": [
+          -0.06722783283717072,
+          0.007476119402985023
+        ],
+        "excludes_zero": false
+      },
+      "intent_macro_f1": {
+        "point": -0.03831054929883093,
+        "ci95": [
+          -0.09142063221069718,
+          0.0018226236453674856
+        ],
+        "excludes_zero": false
+      },
+      "slot_f1": {
+        "point": 0.0,
+        "ci95": [
+          0.0,
+          0.0
+        ],
+        "excludes_zero": false
+      },
+      "frame_accuracy": {
+        "point": -0.023622047244094446,
+        "ci95": [
+          -0.05929331295825557,
+          0.009791771803459087
+        ],
+        "excludes_zero": false
+      }
+    }
+  }
+}

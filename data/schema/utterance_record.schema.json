@@ -1,0 +1,364 @@
+{
+  "$defs": {
+    "ActionFrame": {
+      "additionalProperties": false,
+      "description": "Expected structured action for an utterance (symbolic, catalogue-independent).",
+      "properties": {
+        "type": {
+          "$ref": "#/$defs/ActionType"
+        },
+        "constraints": {
+          "additionalProperties": true,
+          "description": "Canonical constraints, e.g. {'category': 't-shirt', 'color': 'black'}",
+          "title": "Constraints",
+          "type": "object"
+        },
+        "targets": {
+          "items": {
+            "$ref": "#/$defs/ItemRef"
+          },
+          "title": "Targets",
+          "type": "array"
+        },
+        "clarification_question": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Clarification Question"
+        }
+      },
+      "required": [
+        "type"
+      ],
+      "title": "ActionFrame",
+      "type": "object"
+    },
+    "ActionType": {
+      "enum": [
+        "SEARCH",
+        "FILTER",
+        "TRY_ON",
+        "MODIFY",
+        "RECOMMEND",
+        "COMPARE",
+        "SELECT",
+        "RESPOND",
+        "CLARIFY"
+      ],
+      "title": "ActionType",
+      "type": "string"
+    },
+    "ContextInfo": {
+      "additionalProperties": false,
+      "properties": {
+        "requires_context": {
+          "default": false,
+          "title": "Requires Context",
+          "type": "boolean"
+        },
+        "phenomena": {
+          "items": {
+            "enum": [
+              "positional_reference",
+              "deictic_reference",
+              "anaphoric_other",
+              "relative_price",
+              "relative_attribute",
+              "ellipsis",
+              "preference_carryover"
+            ],
+            "type": "string"
+          },
+          "title": "Phenomena",
+          "type": "array"
+        }
+      },
+      "title": "ContextInfo",
+      "type": "object"
+    },
+    "DataSource": {
+      "description": "Where an example came from. Reported separately in every result table.",
+      "enum": [
+        "schema_example",
+        "team_written",
+        "template_generated",
+        "llm_paraphrase",
+        "simmc2_reannotated",
+        "user_study"
+      ],
+      "title": "DataSource",
+      "type": "string"
+    },
+    "ItemRef": {
+      "additionalProperties": false,
+      "description": "Symbolic reference to a garment, resolved to catalogue IDs by the dialogue manager.",
+      "properties": {
+        "kind": {
+          "enum": [
+            "position",
+            "deictic",
+            "category",
+            "item_id"
+          ],
+          "title": "Kind",
+          "type": "string"
+        },
+        "value": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "string"
+            }
+          ],
+          "title": "Value"
+        },
+        "scope": {
+          "default": "last_results",
+          "enum": [
+            "last_results",
+            "active_item",
+            "history"
+          ],
+          "title": "Scope",
+          "type": "string"
+        }
+      },
+      "required": [
+        "kind",
+        "value"
+      ],
+      "title": "ItemRef",
+      "type": "object"
+    },
+    "RecordMeta": {
+      "additionalProperties": false,
+      "properties": {
+        "source": {
+          "$ref": "#/$defs/DataSource"
+        },
+        "author": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Annotator/author code, e.g. 'A1' (no personal names)",
+          "title": "Author"
+        },
+        "paraphrase_group": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Examples sharing a meaning/template; a group never spans two splits",
+          "title": "Paraphrase Group"
+        },
+        "template_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Template Id"
+        },
+        "variation_tags": {
+          "items": {
+            "enum": [
+              "short_command",
+              "polite",
+              "question",
+              "paraphrase",
+              "misspelling",
+              "price_expression",
+              "ambiguous",
+              "multi_intent",
+              "negation",
+              "colloquial",
+              "follow_up"
+            ],
+            "type": "string"
+          },
+          "title": "Variation Tags",
+          "type": "array"
+        },
+        "ambiguous": {
+          "default": false,
+          "title": "Ambiguous",
+          "type": "boolean"
+        },
+        "multi_intent": {
+          "default": false,
+          "title": "Multi Intent",
+          "type": "boolean"
+        },
+        "guideline_version": {
+          "default": "0.1.0",
+          "title": "Guideline Version",
+          "type": "string"
+        },
+        "notes": {
+          "default": "",
+          "title": "Notes",
+          "type": "string"
+        }
+      },
+      "required": [
+        "source"
+      ],
+      "title": "RecordMeta",
+      "type": "object"
+    },
+    "Span": {
+      "additionalProperties": false,
+      "description": "A labelled character span in the original utterance text (end is exclusive).",
+      "properties": {
+        "start": {
+          "minimum": 0,
+          "title": "Start",
+          "type": "integer"
+        },
+        "end": {
+          "exclusiveMinimum": 0,
+          "title": "End",
+          "type": "integer"
+        },
+        "label": {
+          "title": "Label",
+          "type": "string"
+        },
+        "text": {
+          "description": "Must equal utterance_text[start:end]",
+          "minLength": 1,
+          "title": "Text",
+          "type": "string"
+        },
+        "value": {
+          "default": null,
+          "description": "Canonical value from the ontology (see validator)",
+          "title": "Value"
+        },
+        "role": {
+          "anyOf": [
+            {
+              "enum": [
+                "base",
+                "target"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Outfit/compare role of a CATEGORY span, e.g. 'what goes with these jeans' -> base",
+          "title": "Role"
+        }
+      },
+      "required": [
+        "start",
+        "end",
+        "label",
+        "text"
+      ],
+      "title": "Span",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "description": "One annotated user utterance (one JSONL line).",
+  "properties": {
+    "id": {
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9_.-]*$",
+      "title": "Id",
+      "type": "string"
+    },
+    "text": {
+      "minLength": 1,
+      "title": "Text",
+      "type": "string"
+    },
+    "intent": {
+      "title": "Intent",
+      "type": "string"
+    },
+    "spans": {
+      "items": {
+        "$ref": "#/$defs/Span"
+      },
+      "title": "Spans",
+      "type": "array"
+    },
+    "dialogue_id": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Dialogue Id"
+    },
+    "turn_index": {
+      "anyOf": [
+        {
+          "minimum": 0,
+          "type": "integer"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Turn Index"
+    },
+    "context": {
+      "$ref": "#/$defs/ContextInfo"
+    },
+    "expected_action": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/ActionFrame"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    },
+    "meta": {
+      "$ref": "#/$defs/RecordMeta"
+    }
+  },
+  "required": [
+    "id",
+    "text",
+    "intent",
+    "meta"
+  ],
+  "title": "UtteranceRecord",
+  "type": "object"
+}

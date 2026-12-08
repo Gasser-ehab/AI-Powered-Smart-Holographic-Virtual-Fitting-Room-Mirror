@@ -1,0 +1,4 @@
+# Stage 3+ (models, experiments, figures). Install after requirements.txt.
+sklearn-crfsuite>=0.5      # tested 0.5.0 (python-crfsuite 0.9.12)
+matplotlib>=3.8            # tested 3.11.2
+# Stage 4 will add: torch (CUDA build), transformers, datasets, seqeval

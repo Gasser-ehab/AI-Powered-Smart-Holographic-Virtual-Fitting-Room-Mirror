@@ -1,0 +1,75 @@
+# Surface forms used to fill template placeholders. [brackets] mark the annotated span inside an
+# entry ("a [wedding]" -> span "wedding"); entries without brackets are entirely the span.
+# Values are inferred with the ontology lexicon; a filler the lexicon cannot map is a build error.
+# Slots/variants not listed here fall back to the ontology synonyms (variant "default" -> values,
+# "rel" -> relative_values).
+# Drafted by an AI assistant (Claude) on 2026-12-08; pending team review.
+
+slots:
+  CATEGORY:
+    sg: [t-shirt, tee, T-shirt, shirt, button-down, polo, polo shirt, blouse, sweater, jumper, pullover,
+         hoodie, sweatshirt, jacket, coat, parka, trench coat, blazer, suit, dress, gown, skirt, scarf,
+         hat, cap, beanie, bag, handbag, backpack, belt,
+         "pair of [jeans]", "pair of [trousers]", "pair of [chinos]", "pair of [shorts]",
+         "pair of [sneakers]", "pair of [boots]", "pair of [sandals]", "pair of [shoes]", "pair of [loafers]"]
+    pl: [t-shirts, tees, tshirts, T-shirts, shirts, polos, blouses, sweaters, jumpers, hoodies, sweatshirts,
+         jackets, coats, blazers, suits, dresses, skirts, jeans, trousers, pants, chinos, shorts, sneakers,
+         trainers, shoes, loafers, boots, sandals, scarves, hats, caps, bags, handbags, belts]
+    pair: [jeans, trousers, pants, chinos, shorts, sneakers, trainers, boots, sandals, shoes]
+  OCCASION:
+    default: ["[work]", "the [office]", "a [wedding]", "a [party]", "a [job interview]", "an [interview]",
+              "the [gym]", "the [beach]", "a [night out]", "[business] meetings", "[daily] wear", "[everyday] use"]
+  SIZE:
+    default: [small, medium, large, XL, XS, extra large, XXL, 2XL, extra small]
+    phr: ["[size S]", "[size M]", "[size L]", "[size XL]", "a [medium]", "a [large]", "a [small]", "an [XL]",
+          "an [extra large]", "[size 38]", "[size 40]", "[size 42]", "[size 44]", "[XXL]"]
+    rel: [larger, bigger, smaller, a size up, a size down, one size up, one size down, a bigger size, a smaller size]
+  COLOR:
+    rel: [darker, lighter, a darker shade, a lighter shade, brighter]
+  ITEM_POSITION:
+    ord: [first, second, third, fourth, fifth, last, 1st, 2nd, 3rd, 4th, final]
+    num: [number 1, number 2, number 3, number 4, number 5, item 2, item 3, option 1, option 4, number two,
+          option three, "#2", "#3"]
+  ITEM_REFERENCE:
+    obj: [it, this, this one, that one, that]
+  PREFERENCE:
+    dis: ["[don't like]", "[do not like]", "[hate]", "[dislike]", "really [don't like]", "am [not keen on]",
+          "am [not a fan of]", "am [not into]", "[dont like]"]
+    like: ["[like]", "[love]", "really [like]", "[prefer]"]
+  ATTRIBUTE_TARGET:
+    nonprice: [color, colour, size, style, cut, fit, material, fabric, pattern, print, length, design, shade]
+    compare: [price, prices, color, colors, size, sizes, material, fabric, style, fit]
+  PRICE_RELATIVE:
+    adj: [cheaper, less expensive, more affordable, lower priced, more expensive, pricier, fancier]
+    lower: [cheaper, less expensive, more affordable, lower priced]
+    higher: [more expensive, pricier, fancier, premium]
+
+prices:
+  p_usd: 0.15
+  usd_amounts: [20, 25, 30, 40, 50, 60, 75, 100, 150]
+  egp_amounts: [200, 250, 300, 400, 500, 600, 750, 800, 1000, 1200, 1500, 2000, 2500, 3000]
+
+# Attribute -> categories it can co-occur with (canonical values). A realization that pairs an
+# attribute with a category outside its list is rejected ("short-sleeve handbags").
+# "*" = rule for every value of that slot.
+plausibility:
+  STYLE:
+    long-sleeve: [t-shirt, shirt, polo, blouse, sweater, hoodie, sweatshirt, dress]
+    short-sleeve: [t-shirt, shirt, polo, blouse, dress]
+    sleeveless: [t-shirt, blouse, dress, jacket]
+    cropped: [t-shirt, blouse, sweater, hoodie, sweatshirt, jacket, jeans, trousers]
+    oversized: &garments [t-shirt, shirt, polo, blouse, sweater, hoodie, sweatshirt, jacket, coat, blazer, suit, dress, skirt, jeans, trousers, shorts]
+    slim: *garments
+    regular: *garments
+  SIZE:
+    "*": [t-shirt, shirt, polo, blouse, sweater, hoodie, sweatshirt, jacket, coat, blazer, suit, dress, skirt, jeans, trousers, shorts, sneakers, shoes, boots, sandals, belt]
+  PATTERN:
+    "*": [t-shirt, shirt, polo, blouse, sweater, hoodie, sweatshirt, jacket, coat, blazer, suit, dress, skirt, trousers, shorts, scarf, bag]
+  MATERIAL:
+    denim: [shirt, jacket, skirt, jeans, shorts, dress, bag]
+    leather: [jacket, coat, skirt, trousers, sneakers, shoes, boots, sandals, bag, belt]
+    silk: [shirt, blouse, dress, skirt, scarf]
+    wool: [sweater, coat, blazer, suit, trousers, scarf, hat]
+  OCCASION:
+    gym: [t-shirt, hoodie, sweatshirt, shorts, sneakers, trousers, bag]
+    beach: [t-shirt, shirt, polo, dress, shorts, sandals, hat, bag]

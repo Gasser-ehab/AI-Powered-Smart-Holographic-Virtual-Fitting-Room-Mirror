@@ -1,0 +1,4 @@
+model,test_set,n,intent_accuracy,intent_accuracy_ci,intent_macro_f1,intent_macro_f1_ci,slot_precision,slot_recall,slot_f1,slot_f1_ci,value_accuracy,frame_accuracy,frame_accuracy_ci,ece,latency_median_ms,latency_p95_ms,errors
+E1_rules,synthetic_test,254,0.9488,0.9213-0.9724,0.9457,0.9112-0.9727,0.9952,0.9436,0.9687,0.9545-0.9817,1.0000,0.8701,0.8268-0.9094,,0.3429,0.5340,33
+E2a_tfidf_lr+crf,synthetic_test,254,0.7913,0.7362-0.8387,0.7779,0.7173-0.8295,0.9930,0.9616,0.9771,0.9634-0.9887,0.9789,0.7441,0.6850-0.7992,0.0567,4.7009,5.4245,74
+E2b_tfidf_svm+crf,synthetic_test,254,0.8189,0.7677-0.8661,0.8162,0.7629-0.8626,0.9930,0.9616,0.9771,0.9634-0.9887,0.9789,0.7677,0.7126-0.8189,0.1230,15.2548,16.8695,68

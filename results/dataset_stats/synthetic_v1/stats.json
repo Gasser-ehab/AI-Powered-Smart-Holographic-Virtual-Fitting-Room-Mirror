@@ -1,0 +1,177 @@
+{
+  "train": {
+    "n_records": 1116,
+    "n_distinct_texts": 1116,
+    "n_groups": 185,
+    "sources": {
+      "template_generated": 1116
+    },
+    "intents": {
+      "CHANGE_ATTRIBUTE": 173,
+      "COMPARE_ITEMS": 124,
+      "FILTER_PRICE": 134,
+      "RECOMMEND_OUTFIT": 147,
+      "SEARCH_CLOTHING": 198,
+      "SELECT_ITEM": 146,
+      "SMALL_TALK_HELP": 58,
+      "TRY_ON_ITEM": 136
+    },
+    "slots": {
+      "CATEGORY": 401,
+      "ITEM_POSITION": 383,
+      "COLOR": 263,
+      "ITEM_REFERENCE": 207,
+      "STYLE": 105,
+      "PRICE_MAX": 102,
+      "SIZE": 82,
+      "PRICE_RELATIVE": 44,
+      "ATTRIBUTE_TARGET": 32,
+      "MATERIAL": 31,
+      "OCCASION": 27,
+      "SEASON": 27,
+      "PREFERENCE": 26,
+      "PRICE_MIN": 24,
+      "PATTERN": 20
+    },
+    "records_with_slots": 1056,
+    "requires_context": 784,
+    "phenomena": {
+      "positional_reference": 276,
+      "deictic_reference": 238,
+      "ellipsis": 128,
+      "attribute_reference": 84,
+      "relative_price": 44,
+      "relative_attribute": 37,
+      "anaphoric_other": 16
+    },
+    "variation_tags": {
+      "question": 340,
+      "short_command": 325,
+      "asr_style": 176,
+      "polite": 163,
+      "misspelling": 111,
+      "colloquial": 29,
+      "negation": 28,
+      "follow_up": 12
+    },
+    "tokens_mean": 5.97,
+    "tokens_median": 6.0,
+    "tokens_max": 14
+  },
+  "validation": {
+    "n_records": 250,
+    "n_distinct_texts": 250,
+    "n_groups": 45,
+    "sources": {
+      "template_generated": 250
+    },
+    "intents": {
+      "CHANGE_ATTRIBUTE": 38,
+      "COMPARE_ITEMS": 26,
+      "FILTER_PRICE": 28,
+      "RECOMMEND_OUTFIT": 38,
+      "SEARCH_CLOTHING": 48,
+      "SELECT_ITEM": 30,
+      "SMALL_TALK_HELP": 14,
+      "TRY_ON_ITEM": 28
+    },
+    "slots": {
+      "ITEM_POSITION": 111,
+      "CATEGORY": 92,
+      "COLOR": 39,
+      "ITEM_REFERENCE": 37,
+      "PRICE_MAX": 27,
+      "SIZE": 24,
+      "PATTERN": 20,
+      "ATTRIBUTE_TARGET": 20,
+      "SEASON": 15,
+      "MATERIAL": 12,
+      "STYLE": 9,
+      "PREFERENCE": 8,
+      "PRICE_MIN": 6,
+      "PRICE_RELATIVE": 1
+    },
+    "records_with_slots": 235,
+    "requires_context": 184,
+    "phenomena": {
+      "positional_reference": 87,
+      "ellipsis": 42,
+      "deictic_reference": 36,
+      "relative_attribute": 22,
+      "attribute_reference": 8,
+      "anaphoric_other": 1,
+      "relative_price": 1
+    },
+    "variation_tags": {
+      "short_command": 54,
+      "asr_style": 44,
+      "question": 44,
+      "polite": 41,
+      "misspelling": 21,
+      "negation": 18,
+      "follow_up": 6
+    },
+    "tokens_mean": 6.1,
+    "tokens_median": 6.0,
+    "tokens_max": 12
+  },
+  "test": {
+    "n_records": 254,
+    "n_distinct_texts": 254,
+    "n_groups": 42,
+    "sources": {
+      "template_generated": 254
+    },
+    "intents": {
+      "CHANGE_ATTRIBUTE": 37,
+      "COMPARE_ITEMS": 34,
+      "FILTER_PRICE": 30,
+      "RECOMMEND_OUTFIT": 37,
+      "SEARCH_CLOTHING": 42,
+      "SELECT_ITEM": 30,
+      "SMALL_TALK_HELP": 14,
+      "TRY_ON_ITEM": 30
+    },
+    "slots": {
+      "ITEM_POSITION": 86,
+      "CATEGORY": 85,
+      "ITEM_REFERENCE": 58,
+      "PRICE_MAX": 54,
+      "COLOR": 51,
+      "ATTRIBUTE_TARGET": 18,
+      "PRICE_MIN": 18,
+      "OCCASION": 18,
+      "SIZE": 14,
+      "STYLE": 14,
+      "MATERIAL": 6,
+      "SEASON": 6,
+      "PATTERN": 6,
+      "PREFERENCE": 6,
+      "PRICE_RELATIVE": 3
+    },
+    "records_with_slots": 240,
+    "requires_context": 186,
+    "phenomena": {
+      "positional_reference": 74,
+      "deictic_reference": 65,
+      "ellipsis": 33,
+      "attribute_reference": 12,
+      "relative_attribute": 5,
+      "relative_price": 3,
+      "anaphoric_other": 1
+    },
+    "variation_tags": {
+      "question": 66,
+      "short_command": 54,
+      "polite": 45,
+      "asr_style": 37,
+      "misspelling": 29,
+      "colloquial": 8,
+      "negation": 6,
+      "follow_up": 6
+    },
+    "tokens_mean": 6.47,
+    "tokens_median": 6.0,
+    "tokens_max": 13
+  }
+}

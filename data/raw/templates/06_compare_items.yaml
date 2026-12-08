@@ -1,0 +1,35 @@
+# APPEND-ONLY (see 01_search_clothing.yaml)
+intent: COMPARE_ITEMS
+prefix: cmpr
+author: LLM-draft
+groups:
+  - context: [positional_reference]
+    templates:
+      - "Compare the {ITEM_POSITION:ord} and the {ITEM_POSITION:ord} one"
+      - "Which is better, the {ITEM_POSITION:ord} or the {ITEM_POSITION:ord}?"
+      - "What is the difference between {ITEM_POSITION:num} and {ITEM_POSITION:num}?"
+      - "How does the {ITEM_POSITION:ord} compare to the {ITEM_POSITION:ord}?"
+      - "Show {ITEM_POSITION:num} and {ITEM_POSITION:num} side by side"
+      - "Compare the {ATTRIBUTE_TARGET:compare} of the {ITEM_POSITION:ord} and {ITEM_POSITION:ord} ones"
+      - "Which {CATEGORY:sg} is better quality, the {ITEM_POSITION:ord} or the {ITEM_POSITION:ord}?"
+      - "Put the {ITEM_POSITION:ord} next to the {ITEM_POSITION:ord} so I can compare"
+      - "Compare {ITEM_POSITION:num} with {ITEM_POSITION:num}"
+      - {t: "{ITEM_POSITION:ord} vs {ITEM_POSITION:ord}?", tags: [colloquial]}
+      - "Help me choose between the {ITEM_POSITION:ord} and {ITEM_POSITION:ord} {CATEGORY:pl}"
+  - context: [deictic_reference]
+    templates:
+      - "Compare [them](ITEM_REFERENCE)"
+      - "Compare [both](ITEM_REFERENCE)"
+      - "Compare [these](ITEM_REFERENCE=all)"
+      - "Help me decide between [these](ITEM_REFERENCE=all)"
+      - "Which of [them](ITEM_REFERENCE) is better?"
+      - "Compare the {ATTRIBUTE_TARGET:compare} of [all of them](ITEM_REFERENCE)"
+  - context: [deictic_reference, anaphoric_other]
+    templates:
+      - "Compare [this](ITEM_REFERENCE) with [the other one](ITEM_REFERENCE)"
+      - "Is the {ITEM_POSITION:ord} one better than [this one](ITEM_REFERENCE)?"
+      - "How is [this one](ITEM_REFERENCE) different from [the previous one](ITEM_REFERENCE)?"
+  - context: [attribute_reference]
+    templates:
+      - "Compare the {COLOR} one with the {COLOR} one"
+      - "Which is nicer, the {COLOR} {CATEGORY:sg} or the {COLOR} one?"

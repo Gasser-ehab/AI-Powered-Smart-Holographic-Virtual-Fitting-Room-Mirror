@@ -1,0 +1,2 @@
+id,author,scenario_id,text,intent,annotated,phenomena,variation_tags,ambiguous,multi_intent,notes
+hum-A1-S08-1,A1,S08,can i see the third one on me,TRY_ON_ITEM,can i see the [third](ITEM_POSITION) one on me,positional_reference,question,no,no,example row - delete before use

@@ -1,0 +1,173 @@
+{
+  "$defs": {
+    "IntentScore": {
+      "additionalProperties": false,
+      "properties": {
+        "intent": {
+          "title": "Intent",
+          "type": "string"
+        },
+        "probability": {
+          "maximum": 1.0,
+          "minimum": 0.0,
+          "title": "Probability",
+          "type": "number"
+        }
+      },
+      "required": [
+        "intent",
+        "probability"
+      ],
+      "title": "IntentScore",
+      "type": "object"
+    },
+    "SlotPrediction": {
+      "additionalProperties": false,
+      "properties": {
+        "label": {
+          "title": "Label",
+          "type": "string"
+        },
+        "text": {
+          "title": "Text",
+          "type": "string"
+        },
+        "start": {
+          "minimum": 0,
+          "title": "Start",
+          "type": "integer"
+        },
+        "end": {
+          "exclusiveMinimum": 0,
+          "title": "End",
+          "type": "integer"
+        },
+        "value": {
+          "default": null,
+          "title": "Value"
+        },
+        "role": {
+          "anyOf": [
+            {
+              "enum": [
+                "base",
+                "target"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Role"
+        },
+        "confidence": {
+          "anyOf": [
+            {
+              "maximum": 1.0,
+              "minimum": 0.0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Confidence"
+        }
+      },
+      "required": [
+        "label",
+        "text",
+        "start",
+        "end"
+      ],
+      "title": "SlotPrediction",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "description": "Response body of POST /nlp/understand (stateless NLU).",
+  "properties": {
+    "text": {
+      "title": "Text",
+      "type": "string"
+    },
+    "normalized_text": {
+      "title": "Normalized Text",
+      "type": "string"
+    },
+    "intent": {
+      "title": "Intent",
+      "type": "string"
+    },
+    "confidence": {
+      "maximum": 1.0,
+      "minimum": 0.0,
+      "title": "Confidence",
+      "type": "number"
+    },
+    "intent_top_k": {
+      "items": {
+        "$ref": "#/$defs/IntentScore"
+      },
+      "title": "Intent Top K",
+      "type": "array"
+    },
+    "slots": {
+      "items": {
+        "$ref": "#/$defs/SlotPrediction"
+      },
+      "title": "Slots",
+      "type": "array"
+    },
+    "needs_clarification": {
+      "default": false,
+      "title": "Needs Clarification",
+      "type": "boolean"
+    },
+    "clarification_reason": {
+      "anyOf": [
+        {
+          "enum": [
+            "low_confidence",
+            "missing_slot",
+            "unresolved_reference",
+            "ambiguous",
+            "multi_intent"
+          ],
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Clarification Reason"
+    },
+    "model_name": {
+      "title": "Model Name",
+      "type": "string"
+    },
+    "ontology_version": {
+      "title": "Ontology Version",
+      "type": "string"
+    },
+    "schema_version": {
+      "default": "0.1.0",
+      "title": "Schema Version",
+      "type": "string"
+    }
+  },
+  "required": [
+    "text",
+    "normalized_text",
+    "intent",
+    "confidence",
+    "model_name",
+    "ontology_version"
+  ],
+  "title": "NLUResult",
+  "type": "object"
+}

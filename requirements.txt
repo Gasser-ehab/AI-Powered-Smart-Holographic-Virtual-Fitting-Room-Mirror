@@ -1,0 +1,9 @@
+# Stages 1-2 (schema, data, corpus). Later stages add requirements-ml.txt (torch CUDA build,
+# transformers, datasets, seqeval, sklearn-crfsuite, matplotlib) and requirements-api.txt.
+# Tested with Python 3.11.9 on Windows 11.
+pydantic>=2.7,<3
+pyyaml>=6
+pytest>=8
+# Stage 2 (split leakage audit, inter-annotator agreement)
+scikit-learn>=1.5
+numpy>=1.26
