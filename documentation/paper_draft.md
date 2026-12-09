@@ -193,31 +193,33 @@ question [PENDING]. DistilBERT narrows the intent gap (+0.08 over E2a) but does 
 | NLU | Turn success, stateless | Turn success, with state | Context turns, with state | Reference resolution | Dialogue success (errors propagate) |
 |---|---|---|---|---|---|
 | Gold NLU | 0.347 | 1.000 | 1.000 | 1.000 | 1.000 |
-| E1 rules | 0.306 | 0.924 | 0.945 | 0.962 | 0.650 |
-| E2a TF-IDF+LR / CRF | 0.278 | 0.844 | 0.866 | 0.923 | 0.393 |
-| E2b TF-IDF+SVM / CRF | 0.283 | 0.870 | 0.898 | 0.934 | 0.473 |
+| E1 rules | 0.306 | 0.923 | 0.944 | 0.962 | 0.647 |
+| E2a TF-IDF+LR / CRF | 0.278 | 0.843 | 0.865 | 0.923 | 0.393 |
+| E2b TF-IDF+SVM / CRF | 0.283 | 0.869 | 0.897 | 0.934 | 0.473 |
 | E3a DistilBERT (s0) | 0.306 | 0.881 | 0.880 | 0.913 | 0.497 |
 
 There are 1,652 test turns, of which 1,079 (65%) are context turns and 951 contain an item reference. With
 state, the turn-success gain over stateless execution is +0.62 for E1 (dialogue-bootstrap 95% CI 0.596–0.637),
-+0.57 for E2a (0.544–0.585), +0.59 for E2b (0.566–0.606) and +0.58 for E3a (0.555–0.593). (Turns are sampled from the test split with
++0.56 for E2a (0.544–0.584), +0.59 for E2b (0.566–0.605) and +0.57 for E3a (0.554–0.593). (Turns are sampled from the test split with
 replacement across dialogues, so intent accuracy over dialogue turns, 0.858–0.949, differs from §7.1.)
 With its own states carried forward, DistilBERT's turn success (0.798) falls below E2b's (0.823) although it
-is higher with the gold history (0.881 vs 0.870): its errors compound more (one seed; not tested). By definition, a context turn is one whose stateless outcome differs from the
+is higher with the gold history (0.881 vs 0.869): its errors compound more (one seed; not tested). By definition, a context turn is one whose stateless outcome differs from the
 gold outcome, so stateless success on context turns is 0 for every model. The informative numbers are how many
-context turns the state tracker recovers given imperfect NLU (87–95%) and how quickly errors compound across a
+context turns the state tracker recovers given imperfect NLU (87–94%) and how quickly errors compound across a
 dialogue (whole-dialogue success 0.39–0.65 for 4–7-turn dialogues).
 
-(All rows are from the second E4 run, which added E3a; E1/E2 differ from the first run by ≤ 0.003.)
+(All rows are from the third E4 run. The second run added E3a; the third fixed an executor bug found in the chat
+demo, where a requested colour did not outrank the attributes being kept. Dialogues are identical across runs and
+no reported number moved by more than 0.004.)
 Clarification below is scored on gold-history turns.
 
 **Clarification.** On validation dialogues, raising τ above 0 lowered utility (+1 correct action, −1 wrong
 action, 0 clarification) for both E2 models. For example, at τ = 0.5 E2a's utility fell from 0.781 to 0.724
 while clarifications rose from 3.9% to 11.3%. τ was therefore set to 0, and the policy only asks when a
 reference cannot be resolved (about 1% of test turns). On test, 12–15% of E2 turns, and 6.6% of E1 turns,
-still execute a wrong action. For DistilBERT, validation utility peaked at τ = 0.95 (0.628 vs 0.600 at
-τ = 0), so τ = 0.95 was used. On test it lowered utility (0.711, against 0.769 at τ = 0; the latter computed
-afterwards for description only): wrong actions fell from 11.3% to 8.6% of turns, but 11.7% of turns became
+still execute a wrong action. For DistilBERT, validation utility peaked at τ = 0.95 (0.623 vs 0.595 at
+τ = 0), so τ = 0.95 was used. On test it lowered utility (0.709, against 0.768 at τ = 0; the latter computed
+afterwards for description only): wrong actions fell from 11.3% to 8.7% of turns, but 11.7% of turns became
 clarification questions. Under a 1:1 cost and with 150 validation dialogues, we find no evidence that a
 confidence threshold helps.
 
@@ -276,7 +278,7 @@ sessions are held in memory only.
 *On synthetic data only:* (RQ1) intent accuracy on unseen templates ranges from 0.79 (TF-IDF + LR) to 0.95
 (rules); (RQ2) a jointly fine-tuned DistilBERT improves intent accuracy over TF-IDF + LR but is worse than a
 lexicon-featured CRF on slots and not better on full frames; (RQ3) dialogue state is necessary for about two
-thirds of simulated turns, and with it 87–95% of context turns succeed, but errors compound over a dialogue;
+thirds of simulated turns, and with it 87–94% of context turns succeed, but errors compound over a dialogue;
 (RQ4) all models run in ≤ 17 ms per utterance on CPU, and a confidence-based clarification threshold did not pay
 off. The rule baseline's lead is partly an artefact of shared authorship. The decisive next step is the
 human-written test set; BERT-base on a GPU is the second. [PENDING: conclusions on human data.]

@@ -43,6 +43,22 @@ def test_search_then_position_then_change():
     assert out.kind == "MODIFY" and DM.by_id[out.items[0]].color == "red" and DM.by_id[out.items[0]].category == "shirt"
 
 
+def test_requested_colour_outranks_kept_attributes():
+    # Found in the chat demo: "in white" on a black slim linen shirt returned the same black shirt, because it
+    # matched style, material and pattern (3 of 4) while every white shirt matched at most 2.
+    from fashion_nlu.dialogue.catalog import load_catalog
+    from fashion_nlu.paths import PROJECT_ROOT
+    dm = DialogueManager(load_catalog(PROJECT_ROOT / "data" / "catalog" / "catalog_v1.json"))
+    cur = next(i for i in dm.items if i.category == "shirt" and i.color == "black" and i.style == "slim"
+               and i.material == "linen")
+    assert any(i.category == "shirt" and i.color == "white" for i in dm.items)
+    white = rec("w", "in white", "CHANGE_ATTRIBUTE", [(3, 8, "COLOR", "white")])
+    out, st = dm.step(frame_from(white.intent, white.text, white.spans, gold=True),
+                      DialogueState(last_results=(cur.id,), active_item=cur.id))
+    assert out.kind == "MODIFY" and dm.by_id[out.items[0]].color == "white"
+    assert dm.by_id[out.items[0]].category == "shirt" and st.active_item == out.items[0]
+
+
 def test_references_fail_without_context():
     out, _ = run(TRY2, DialogueState())
     assert out.kind == "UNRESOLVED"

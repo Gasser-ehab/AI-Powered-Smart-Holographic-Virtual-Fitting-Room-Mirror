@@ -1,11 +1,15 @@
 # Stage 5: Dialogue context (E4) and the dialogue manager
 
 Status: **E4 complete for E1, E2 and E3a (DistilBERT) on simulated dialogues built from synthetic data.** The
-tables below are from the second E4 run (2026-12-09). It added E3a and used the catalogue file regenerated with
-LF line endings (same items, new SHA-256) and the revised outfit-recommendation colour rule (a coloured base
-garment now gets neutral companions). E1/E2 numbers changed by at most 0.003 from the first run. Every
-number below comes from `results/e4/synthetic_v1/`, produced by `experiments/run_e4.py
-configs/experiments/e4_context.yaml` (`RUN_LOG.md` records both runs and a first attempt that crashed).
+tables below are from the third E4 run (2026-12-09). The second run added E3a and used the catalogue file
+regenerated with LF line endings (same items, new SHA-256) and the revised outfit-recommendation colour rule (a
+coloured base garment now gets neutral companions). The third run fixes an executor bug found while testing the
+chat demo: a requested attribute did not outrank the kept ones, so "in white" on a black slim linen shirt
+returned the same black shirt. Dialogues and utterances are identical across runs; the fix changed the gold
+outcome of 61 of 1,652 test turns, and every reported number moved by at most 0.004 (E3a's selected τ, chained
+success and reference resolution did not change). Every number below comes from `results/e4/synthetic_v1/`,
+produced by `experiments/run_e4.py configs/experiments/e4_context.yaml` (`RUN_LOG.md` records all three runs and
+a first attempt that crashed).
 
 ## 1. Question
 
@@ -46,16 +50,16 @@ simulator: it must reach 1.0, and it does.
 | NLU | Intent acc. (turns) | Stateless | Stateful | Context turns, stateful | Non-context turns, stateful | Reference resolution (n = 951) | Chained turn success | Dialogue success (chained) |
 |---|---|---|---|---|---|---|---|---|
 | GOLD_NLU | 1.000 | 0.347 | 1.000 | 1.000 | 1.000 | 1.000 | 1.000 | 1.000 |
-| E1 rules | 0.949 | 0.306 | 0.924 [0.910, 0.936] | 0.945 | 0.883 | 0.962 | 0.890 [0.867, 0.911] | 0.650 |
-| E2a TF-IDF+LR / CRF | 0.858 | 0.278 | 0.844 [0.826, 0.860] | 0.866 | 0.803 | 0.923 | 0.773 [0.743, 0.801] | 0.393 |
-| E2b TF-IDF+SVM / CRF | 0.884 | 0.283 | 0.870 [0.853, 0.886] | 0.898 | 0.817 | 0.934 | 0.823 [0.795, 0.849] | 0.473 |
+| E1 rules | 0.949 | 0.306 | 0.923 [0.910, 0.936] | 0.944 | 0.883 | 0.962 | 0.890 [0.867, 0.910] | 0.647 |
+| E2a TF-IDF+LR / CRF | 0.858 | 0.278 | 0.843 [0.825, 0.859] | 0.865 | 0.803 | 0.923 | 0.774 [0.744, 0.802] | 0.393 |
+| E2b TF-IDF+SVM / CRF | 0.884 | 0.283 | 0.869 [0.852, 0.885] | 0.897 | 0.817 | 0.934 | 0.823 [0.795, 0.849] | 0.473 |
 | E3a DistilBERT (s0) | 0.896 | 0.306 | 0.881 [0.865, 0.896] | 0.880 | 0.883 | 0.913 | 0.798 [0.766, 0.829] | 0.497 |
 
 E3a's chained turn success (0.798) is below E2b's (0.823) although its oracle-history success is higher
-(0.881 vs 0.870): its errors propagate more (one seed; the difference between the two was not tested).
+(0.881 vs 0.869): its errors propagate more (one seed; the difference between the two was not tested).
 
 There are 1,079 context turns (65.3% of turns). Paired gain of stateful over stateless: E1 +0.617 [0.596, 0.637],
-E2a +0.565 [0.544, 0.585], E2b +0.587 [0.566, 0.606], E3a +0.575 [0.555, 0.593].
+E2a +0.565 [0.544, 0.584], E2b +0.586 [0.566, 0.605], E3a +0.574 [0.554, 0.593].
 
 ### Clarification policy
 
@@ -72,15 +76,15 @@ Validation utility by τ (selected values; full curve in `results.json`, `valida
 The best τ is the lowest value in the grid (ties are broken towards the smallest τ), so τ = 0 for both. A
 confidence threshold catches some wrong actions, but it costs more correct actions than it saves under this
 utility. E1 has no confidence, so its policy only asks on unresolved references. On test with τ = 0: E1 success
-0.924 / wrong 0.065 / clarify 0.011 (utility 0.858); E2a 0.844 / 0.146 / 0.010 (0.698); E2b 0.870 / 0.120 /
-0.010 (0.749). E3a (τ = 0.95, selected on validation where utility was 0.628 against 0.600 at τ = 0): success
-0.797 / wrong 0.086 / clarify 0.117 (utility 0.711). At τ = 0 its test utility would have been 0.769 (computed
+0.923 / wrong 0.066 / clarify 0.011 (utility 0.857); E2a 0.843 / 0.146 / 0.010 (0.697); E2b 0.869 / 0.121 /
+0.010 (0.748). E3a (τ = 0.95, selected on validation where utility was 0.623 against 0.595 at τ = 0): success
+0.796 / wrong 0.087 / clarify 0.117 (utility 0.709). At τ = 0 its test utility would have been 0.768 (computed
 afterwards, descriptive only), so the threshold chosen on validation did not transfer.
 
 ## 5. What this does and does not show
 
 - **Context matters for this task.** Two thirds of the simulated turns cannot be executed without dialogue state.
-  Given state, the four NLU models recover 87–95% of those turns, and references resolve 91–96% of the time.
+  Given state, the four NLU models recover 87–94% of those turns, and references resolve 91–96% of the time.
   The gain is large and its CI is far from 0. Part of the gain is true by definition (stateless context turns
   score 0), so the informative numbers are the stateful and chained rates, not the size of the gain.
 - **Error compounding is the main problem.** Turn success with chained states is 3–8 points below oracle-history
@@ -89,7 +93,7 @@ afterwards, descriptive only), so the threshold chosen on validation did not tra
 - **The confidence-based clarification policy did not help** on validation for the E2 models. This is a negative
   result under one cost setting (a wrong action costs 1). With a higher cost for wrong actions (e.g. a try-on
   render that takes seconds), a positive τ could win. Whether calibrated transformer probabilities change this is
-  no: for DistilBERT the validation-selected threshold lowered test utility (0.711 vs 0.769).
+  no: for DistilBERT the validation-selected threshold lowered test utility (0.709 vs 0.768).
 - **E1 > E2 here repeats the Stage 3 result**, and the same caveat applies: the rules share an author with the
   templates. It is not evidence about real users.
 

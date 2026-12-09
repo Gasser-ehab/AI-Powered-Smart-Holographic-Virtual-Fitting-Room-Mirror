@@ -255,6 +255,7 @@ class DialogueManager:
         want = {k: cur.attr(k) for k in ATTRS}
         size = st.size
         changed = False
+        requested: list[str] = []  # attributes the user asked to change: they outrank keeping the others
         for k in ("color", "style", "material", "pattern"):
             v = cons.get(k)
             if v is None:
@@ -263,6 +264,7 @@ class DialogueManager:
             if k == "color" and v in ("darker", "lighter"):
                 v = (DARKER if v == "darker" else LIGHTER).get(cur.color, cur.color)
             want[k], changed = v, True
+            requested.append(k)
         s = cons.get("size")
         if s is not None:
             s = s[0] if isinstance(s, list) else s
@@ -286,7 +288,10 @@ class DialogueManager:
                 continue
             if avoid and it.attr(avoid[0]) == avoid[1]:
                 continue
-            score = (sum(it.attr(k) == want[k] for k in ("color", "style", "material", "pattern")),
+            # Lexicographic: requested attributes first ("in white" must not return the black shirt because it
+            # matches style, material and pattern), then the attributes kept, the same model, the closest price.
+            score = (sum(it.attr(k) == want[k] for k in requested),
+                     sum(it.attr(k) == want[k] for k in ("color", "style", "material", "pattern") if k not in requested),
                      it.model_id == cur.model_id, -abs(it.price - cur.price))
             if best is None or score > best[0]:
                 best = (score, it.id)

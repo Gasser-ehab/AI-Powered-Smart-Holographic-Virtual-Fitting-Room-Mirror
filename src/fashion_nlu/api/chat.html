@@ -48,13 +48,32 @@ async function post(path, body) {
   const r = await fetch(path, {method:"POST", headers:{"Content-Type":"application/json"}, body: JSON.stringify(body)});
   return r.json();
 }
+function fmtValue(v, text) {
+  if (v === null || v === undefined) return text;
+  if (typeof v === "object") {
+    if ("amount" in v) return `${v.amount} ${v.currency ?? ""}`.trim();
+    return JSON.stringify(v);
+  }
+  return String(v);
+}
+// One turn at a time: dialogue state depends on order, so the form is locked until the reply arrives.
+let busy = false;
 document.getElementById("f").addEventListener("submit", async (e) => {
   e.preventDefault();
+  if (busy) return;
   const t = document.getElementById("t"); const text = t.value.trim(); if (!text) return;
+  const send = document.querySelector("#f button[type=submit]");
+  busy = true; send.disabled = true; send.textContent = "…";
   add("user", text); t.value = "";
-  const r = await post("/dialogue/turn", {text, session_id: sid});
-  const slots = r.nlu.slots.map(s => `${s.label}=${s.value ?? s.text}`).join(", ");
-  add("bot", r.reply, `intent ${r.nlu.intent} (${r.nlu.confidence.toFixed(2)})${slots ? " · " + slots : ""} · action ${r.action.kind}`);
+  try {
+    const r = await post("/dialogue/turn", {text, session_id: sid});
+    const slots = r.nlu.slots.map(s => `${s.label}=${fmtValue(s.value, s.text)}`).join(", ");
+    add("bot", r.reply, `intent ${r.nlu.intent} (${r.nlu.confidence.toFixed(2)})${slots ? " · " + slots : ""} · action ${r.action.kind}`);
+  } catch (err) {
+    add("bot", "Sorry, something went wrong. Please try again.");
+  } finally {
+    busy = false; send.disabled = false; send.textContent = "Send"; t.focus();
+  }
 });
 document.getElementById("undo").onclick = async () => { const r = await post("/dialogue/undo", {session_id: sid}); add("bot", r.reply); };
 document.getElementById("reset").onclick = async () => { await post("/dialogue/reset", {session_id: sid}); log.innerHTML = ""; };

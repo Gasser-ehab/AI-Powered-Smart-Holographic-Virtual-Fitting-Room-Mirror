@@ -85,28 +85,29 @@ accuracy [0.629, 0.865].
 
 ## 4. In dialogue (E4 re-run, `results/e4/synthetic_v1/`)
 
-The saved seed (s0) was added to E4, which was re-run with the LF-normalised catalogue and the revised outfit rule
-(logged in `RUN_LOG.md`). E1/E2 numbers changed by at most 0.003. Clarification is scored on gold-history turns;
+The saved seed (s0) was added to E4, which was re-run with the LF-normalised catalogue and the revised outfit rule,
+and re-run once more after an executor fix found in the chat demo (a requested colour now outranks the kept
+attributes; all numbers moved by at most 0.004; logged in `RUN_LOG.md`). Clarification is scored on gold-history turns;
 chained success does not use it. On 300 test
 dialogues (1,652 turns):
 
 | NLU | Stateful turn success | Context turns | Reference resolution | Chained turn success | Dialogue success |
 |---|---|---|---|---|---|
-| E1 rules | 0.924 | 0.945 | 0.962 | 0.890 | 0.650 |
-| E2b TF-IDF+SVM / CRF | 0.870 | 0.898 | 0.934 | 0.823 | 0.473 |
+| E1 rules | 0.923 | 0.944 | 0.962 | 0.890 | 0.647 |
+| E2b TF-IDF+SVM / CRF | 0.869 | 0.897 | 0.934 | 0.823 | 0.473 |
 | E3a DistilBERT (s0) | 0.881 | 0.880 | 0.913 | 0.798 | 0.497 |
 
 DistilBERT's turn-level success with the gold history is slightly above E2b's, but with its own states carried
 forward ("chained") it falls below E2b (0.798 vs 0.823; one seed, difference not tested). Its errors compound
 more across a dialogue, partly because it resolves fewer references (0.913 vs 0.934).
 
-**Clarification threshold.** For DistilBERT, validation utility peaked at τ = 0.95 (0.628 against 0.600 at
-τ = 0), so τ = 0.95 was selected. **On test this choice lowered utility**: 0.711 at τ = 0.95 against 0.769 at
+**Clarification threshold.** For DistilBERT, validation utility peaked at τ = 0.95 (0.623 against 0.595 at
+τ = 0), so τ = 0.95 was selected. **On test this choice lowered utility**: 0.709 at τ = 0.95 against 0.768 at
 τ = 0. The τ = 0 value was computed afterwards, for description only; τ was not re-selected. The policy cut
-wrong actions from 11.3% to 8.6% of turns, but asked for clarification on 11.7% of turns and lost more correct
+wrong actions from 11.3% to 8.7% of turns, but asked for clarification on 11.7% of turns and lost more correct
 actions than it saved. Together with the E2 result (τ = 0 chosen), the evidence so far does not support a
 confidence threshold for clarification under a 1:1 cost. The validation dialogues (150) are small, and the
-validation utility at τ = 0 (0.600) is far below test (0.769), which suggests the validation estimate is noisy.
+validation utility at τ = 0 (0.595) is far below test (0.768), which suggests the validation estimate is noisy.
 
 ## 5. Limitations
 

@@ -80,14 +80,19 @@ class FashionAssistant:
         nlu = self.understand(text)
         p = self._predict(text)
         st = self.state(session_id)
+        wanted: dict[str, Any] = {}
         if nlu.needs_clarification:
             out, new = Outcome("CLARIFY"), st
         else:
-            out, new = self.dm.step(frame_from(p.intent, text, p.spans, gold=False), st)
+            frame = frame_from(p.intent, text, p.spans, gold=False)
+            out, new = self.dm.step(frame, st)
+            # What the user asked for: this turn's frame for a change, the accumulated search for a listing.
+            wanted = dict(new.search) if out.kind in ("SEARCH", "FILTER") else dict(frame.constraints)
         if out.kind not in ("UNRESOLVED", "CLARIFY", "RESPOND"):
             self.sessions[session_id].append(new)
+        reply = self.reply(out, nlu, wanted if out.kind in ("SEARCH", "FILTER", "MODIFY") else None)
         return {"nlu": nlu.model_dump(mode="json"), "action": {"kind": out.kind, "items": list(out.items),
-                "extra": list(out.extra)}, "reply": self.reply(out, nlu), "items": [asdict(self.dm.by_id[i]) for i in out.items
+                "extra": list(out.extra)}, "reply": reply, "items": [asdict(self.dm.by_id[i]) for i in out.items
                                                                                     if i in self.dm.by_id],
                 "state": asdict(self.state(session_id)), "notice": TRY_ON_NOTICE if out.kind == "TRY_ON" else None}
 
@@ -105,19 +110,58 @@ class FashionAssistant:
         it = self.dm.by_id.get(item_id)
         return f"{it.color} {it.style} {it.material} {it.category} ({it.price:.0f} EGP)" if it else item_id
 
-    def reply(self, out: Outcome, nlu: NLUResult) -> str:
-        k, items = out.kind, out.items
+    # Attributes that only rank results (category and price are hard filters in DialogueManager.search).
+    SOFT_ATTRS = ("color", "style", "material", "pattern")
+
+    def _unmet(self, item_id: str, wanted: dict[str, Any]) -> list[str]:
+        """Requested soft attribute values this item does not have (relative values like 'darker' are skipped)."""
+        it = self.dm.by_id.get(item_id)
+        missing = []
+        for key in self.SOFT_ATTRS:
+            val = wanted.get(key)
+            if it is None or val is None:
+                continue
+            vals = val if isinstance(val, list) else [val]
+            if any(v in ("darker", "lighter") for v in vals):
+                continue
+            if it.attr(key) not in vals:
+                missing.append(" or ".join(str(v) for v in vals))
+        return missing
+
+    def reply(self, out: Outcome, nlu: NLUResult, wanted: Optional[dict[str, Any]] = None) -> str:
+        """Template reply. `wanted` (the requested constraints) lets the reply say honestly when the catalog has
+        no exact match: search ranks by colour/style/material/pattern instead of filtering, and a change request
+        returns the closest item."""
+        k, items, wanted = out.kind, out.items, wanted or {}
         if k in ("SEARCH", "FILTER"):
             if not items:
                 return "I couldn't find anything matching that. Want to try a different color or price?"
             listing = "; ".join(f"{n}. {self._name(i)}" for n, i in enumerate(items, 1))
-            return f"Here {'is what I found' if k == 'SEARCH' else 'are the updated results'}: {listing}."
+            exact = sum(not self._unmet(i, wanted) for i in items)
+            if exact == len(items):
+                return f"Here {'is what I found' if k == 'SEARCH' else 'are the updated results'}: {listing}."
+            if exact == 0:
+                return f"I couldn't find an exact match, so here are the closest items: {listing}."
+            return (f"{exact} of these match{'es' if exact == 1 else ''} exactly; the rest are similar "
+                    f"items: {listing}.")
         if k == "TRY_ON":
             return f"Showing the {self._name(items[0])} on your preview. {TRY_ON_NOTICE}"
         if k == "SELECT":
             return f"Selected the {self._name(items[0])}. Would you like to try it on?"
         if k == "MODIFY":
-            size = f" in size {out.extra[0]}" if out.extra else ""
+            size = f" in size {out.extra[0]}" if out.extra and wanted.get("size") is not None else ""
+            missing = self._unmet(items[0], wanted)
+            if missing:
+                cur = self.dm.by_id[items[0]]
+                alts = sorted((it for it in self.dm.items if it.category == cur.category
+                               and not self._unmet(it.id, wanted)), key=lambda it: abs(it.price - cur.price))
+                ask = ", ".join(missing)
+                if alts:
+                    return (f"This {cur.category} isn't available in {ask}, so I kept the {self._name(items[0])}"
+                            f"{size}. I do have a {self._name(alts[0].id)}: say 'show me {ask} {cur.category}s' "
+                            f"to see the options.")
+                return (f"Sorry, I don't have any {cur.category} in {ask}. The closest I have is the "
+                        f"{self._name(items[0])}{size}.")
             return f"Here is the {self._name(items[0])}{size}."
         if k == "COMPARE":
             return "Comparing: " + " vs. ".join(self._name(i) for i in items) + "."

@@ -13,7 +13,7 @@
       "torch": "2.15.0",
       "transformers": "5.27.0"
     },
-    "timestamp": "2026-12-09T04:12:57"
+    "timestamp": "2026-12-09T06:24:33"
   },
   "data": {
     "train": {
@@ -128,21 +128,21 @@
         "n_context_turns": 1079,
         "intent_accuracy": 0.9491525423728814,
         "turn_success_stateless": 0.3062953995157385,
-        "turn_success_stateful": 0.923728813559322,
-        "turn_success_stateful_context_turns": 0.9453197405004634,
+        "turn_success_stateful": 0.9231234866828087,
+        "turn_success_stateful_context_turns": 0.9443929564411492,
         "turn_success_stateless_context_turns": 0.0,
         "turn_success_stateful_no_context_turns": 0.8830715532286213,
         "reference_resolution_accuracy": 0.9621451104100947,
         "n_reference_turns": 951,
         "turn_success_chain": 0.8898305084745762,
-        "dialogue_success_chain": 0.65,
+        "dialogue_success_chain": 0.6466666666666666,
         "unresolved_rate": 0.010895883777239709,
         "clarify_policy": {
           "tau": null,
-          "success": 0.923728813559322,
-          "wrong_action": 0.06537530266343826,
+          "success": 0.9231234866828087,
+          "wrong_action": 0.06598062953995157,
           "clarification": 0.010895883777239709,
-          "utility": 0.8583535108958837
+          "utility": 0.8571428571428571
         },
         "ci95_dialogue": {
           "stateless_ok": [
@@ -150,21 +150,21 @@
             0.32544091054846463
           ],
           "stateful_ok": [
-            0.9104317820969067,
-            0.9362883384819064
+            0.9098709849954173,
+            0.9358903339436035
           ],
           "chain_ok_turn": [
-            0.8671460221060506,
-            0.910554672829698
+            0.867312794378784,
+            0.9101544910179641
           ],
           "stateful_ok_context_turns": [
-            0.9307748061648852,
-            0.959092743676077
+            0.9295768204837441,
+            0.9582586383506945
           ]
         },
         "stateful_minus_stateless_ci95": [
-          0.5959979396003018,
-          0.6372499656999903
+          0.5955702286185907,
+          0.6366415510318465
         ]
       },
       "validation": {
@@ -480,21 +480,21 @@
         "n_context_turns": 1079,
         "intent_accuracy": 0.8577481840193705,
         "turn_success_stateless": 0.2784503631961259,
-        "turn_success_stateful": 0.8438256658595642,
-        "turn_success_stateful_context_turns": 0.865616311399444,
+        "turn_success_stateful": 0.8432203389830508,
+        "turn_success_stateful_context_turns": 0.8646895273401297,
         "turn_success_stateless_context_turns": 0.0,
         "turn_success_stateful_no_context_turns": 0.8027923211169284,
         "reference_resolution_accuracy": 0.9232386961093586,
         "n_reference_turns": 951,
-        "turn_success_chain": 0.7730024213075061,
+        "turn_success_chain": 0.7736077481840193,
         "dialogue_success_chain": 0.3933333333333333,
         "unresolved_rate": 0.010290556900726392,
         "clarify_policy": {
           "tau": 0.0,
-          "success": 0.8438256658595642,
-          "wrong_action": 0.14588377723970944,
+          "success": 0.8432203389830508,
+          "wrong_action": 0.14648910411622276,
           "clarification": 0.010290556900726392,
-          "utility": 0.6979418886198547
+          "utility": 0.6967312348668281
         },
         "ci95_dialogue": {
           "stateless_ok": [
@@ -502,21 +502,21 @@
             0.2959033958184521
           ],
           "stateful_ok": [
-            0.8264212347680903,
-            0.8597452685592429
+            0.8253866530558708,
+            0.8593754734848484
           ],
           "chain_ok_turn": [
-            0.7429199636974669,
-            0.8014315588553144
+            0.7436512707898337,
+            0.8016810272265354
           ],
           "stateful_ok_context_turns": [
-            0.8437755055743622,
-            0.8854969053998426
+            0.8426742180697876,
+            0.8850469975292727
           ]
         },
         "stateful_minus_stateless_ci95": [
-          0.5444992184994112,
-          0.5850329482461124
+          0.5438810657637361,
+          0.5844520482030381
         ]
       },
       "validation": {
@@ -832,8 +832,8 @@
         "n_context_turns": 1079,
         "intent_accuracy": 0.8837772397094431,
         "turn_success_stateless": 0.28329297820823246,
-        "turn_success_stateful": 0.8698547215496368,
-        "turn_success_stateful_context_turns": 0.8980537534754403,
+        "turn_success_stateful": 0.8692493946731235,
+        "turn_success_stateful_context_turns": 0.897126969416126,
         "turn_success_stateless_context_turns": 0.0,
         "turn_success_stateful_no_context_turns": 0.8167539267015707,
         "reference_resolution_accuracy": 0.9337539432176656,
@@ -843,10 +843,10 @@
         "unresolved_rate": 0.009685230024213076,
         "clarify_policy": {
           "tau": 0.0,
-          "success": 0.8698547215496368,
-          "wrong_action": 0.12046004842615012,
+          "success": 0.8692493946731235,
+          "wrong_action": 0.12106537530266344,
           "clarification": 0.009685230024213076,
-          "utility": 0.7493946731234867
+          "utility": 0.7481840193704601
         },
         "ci95_dialogue": {
           "stateless_ok": [
@@ -854,21 +854,21 @@
             0.3004216266637038
           ],
           "stateful_ok": [
-            0.8530126147251752,
-            0.8861694003899065
+            0.8522007439424245,
+            0.8850994488091543
           ],
           "chain_ok_turn": [
-            0.7949615956510299,
-            0.8493323457039984
+            0.795203389354858,
+            0.8490122239216299
           ],
           "stateful_ok_context_turns": [
-            0.8788718282980326,
-            0.9157996757329859
+            0.8778673094582184,
+            0.9149913137911541
           ]
         },
         "stateful_minus_stateless_ci95": [
-          0.5663398885368968,
-          0.6056863959737456
+          0.5659084662856781,
+          0.6054078849491694
         ]
       },
       "validation": {
@@ -919,143 +919,143 @@
       "validation_tau_curve": [
         {
           "tau": 0.0,
-          "success": 0.7794486215538847,
-          "wrong_action": 0.17919799498746866,
+          "success": 0.7769423558897243,
+          "wrong_action": 0.18170426065162906,
           "clarification": 0.041353383458646614,
-          "utility": 0.600250626566416
+          "utility": 0.5952380952380952
         },
         {
           "tau": 0.05,
-          "success": 0.7794486215538847,
-          "wrong_action": 0.17919799498746866,
+          "success": 0.7769423558897243,
+          "wrong_action": 0.18170426065162906,
           "clarification": 0.041353383458646614,
-          "utility": 0.600250626566416
+          "utility": 0.5952380952380952
         },
         {
           "tau": 0.1,
-          "success": 0.7794486215538847,
-          "wrong_action": 0.17919799498746866,
+          "success": 0.7769423558897243,
+          "wrong_action": 0.18170426065162906,
           "clarification": 0.041353383458646614,
-          "utility": 0.600250626566416
+          "utility": 0.5952380952380952
         },
         {
           "tau": 0.15,
-          "success": 0.7794486215538847,
-          "wrong_action": 0.17919799498746866,
+          "success": 0.7769423558897243,
+          "wrong_action": 0.18170426065162906,
           "clarification": 0.041353383458646614,
-          "utility": 0.600250626566416
+          "utility": 0.5952380952380952
         },
         {
           "tau": 0.2,
-          "success": 0.7794486215538847,
-          "wrong_action": 0.17919799498746866,
+          "success": 0.7769423558897243,
+          "wrong_action": 0.18170426065162906,
           "clarification": 0.041353383458646614,
-          "utility": 0.600250626566416
+          "utility": 0.5952380952380952
         },
         {
           "tau": 0.25,
-          "success": 0.7794486215538847,
-          "wrong_action": 0.17919799498746866,
+          "success": 0.7769423558897243,
+          "wrong_action": 0.18170426065162906,
           "clarification": 0.041353383458646614,
-          "utility": 0.600250626566416
+          "utility": 0.5952380952380952
         },
         {
           "tau": 0.3,
-          "success": 0.7794486215538847,
-          "wrong_action": 0.17919799498746866,
+          "success": 0.7769423558897243,
+          "wrong_action": 0.18170426065162906,
           "clarification": 0.041353383458646614,
-          "utility": 0.600250626566416
+          "utility": 0.5952380952380952
         },
         {
           "tau": 0.35,
-          "success": 0.7794486215538847,
-          "wrong_action": 0.17919799498746866,
+          "success": 0.7769423558897243,
+          "wrong_action": 0.18170426065162906,
           "clarification": 0.041353383458646614,
-          "utility": 0.600250626566416
+          "utility": 0.5952380952380952
         },
         {
           "tau": 0.4,
-          "success": 0.7794486215538847,
-          "wrong_action": 0.17919799498746866,
+          "success": 0.7769423558897243,
+          "wrong_action": 0.18170426065162906,
           "clarification": 0.041353383458646614,
-          "utility": 0.600250626566416
+          "utility": 0.5952380952380952
         },
         {
           "tau": 0.45,
-          "success": 0.7794486215538847,
-          "wrong_action": 0.17919799498746866,
+          "success": 0.7769423558897243,
+          "wrong_action": 0.18170426065162906,
           "clarification": 0.041353383458646614,
-          "utility": 0.600250626566416
+          "utility": 0.5952380952380952
         },
         {
           "tau": 0.5,
-          "success": 0.7794486215538847,
-          "wrong_action": 0.17919799498746866,
+          "success": 0.7769423558897243,
+          "wrong_action": 0.18170426065162906,
           "clarification": 0.041353383458646614,
-          "utility": 0.600250626566416
+          "utility": 0.5952380952380952
         },
         {
           "tau": 0.55,
-          "success": 0.7744360902255639,
-          "wrong_action": 0.17919799498746866,
+          "success": 0.7719298245614035,
+          "wrong_action": 0.18170426065162906,
           "clarification": 0.046365914786967416,
-          "utility": 0.5952380952380952
+          "utility": 0.5902255639097744
         },
         {
           "tau": 0.6,
-          "success": 0.7744360902255639,
-          "wrong_action": 0.17919799498746866,
+          "success": 0.7719298245614035,
+          "wrong_action": 0.18170426065162906,
           "clarification": 0.046365914786967416,
-          "utility": 0.5952380952380952
+          "utility": 0.5902255639097744
         },
         {
           "tau": 0.65,
-          "success": 0.768170426065163,
-          "wrong_action": 0.17919799498746866,
+          "success": 0.7656641604010025,
+          "wrong_action": 0.18170426065162906,
           "clarification": 0.05263157894736842,
-          "utility": 0.5889724310776943
+          "utility": 0.5839598997493735
         },
         {
           "tau": 0.7,
-          "success": 0.768170426065163,
-          "wrong_action": 0.17543859649122806,
+          "success": 0.7656641604010025,
+          "wrong_action": 0.17794486215538846,
           "clarification": 0.05639097744360902,
-          "utility": 0.5927318295739349
+          "utility": 0.5877192982456141
         },
         {
           "tau": 0.75,
-          "success": 0.768170426065163,
-          "wrong_action": 0.16917293233082706,
+          "success": 0.7656641604010025,
+          "wrong_action": 0.17167919799498746,
           "clarification": 0.06265664160401002,
-          "utility": 0.5989974937343359
+          "utility": 0.5939849624060151
         },
         {
           "tau": 0.8,
-          "success": 0.7631578947368421,
-          "wrong_action": 0.16290726817042606,
+          "success": 0.7606516290726817,
+          "wrong_action": 0.16541353383458646,
           "clarification": 0.07393483709273183,
-          "utility": 0.600250626566416
+          "utility": 0.5952380952380952
         },
         {
           "tau": 0.85,
-          "success": 0.7631578947368421,
-          "wrong_action": 0.15413533834586465,
+          "success": 0.7606516290726817,
+          "wrong_action": 0.15664160401002505,
           "clarification": 0.08270676691729323,
-          "utility": 0.6090225563909775
+          "utility": 0.6040100250626567
         },
         {
           "tau": 0.9,
-          "success": 0.7619047619047619,
-          "wrong_action": 0.13659147869674185,
+          "success": 0.7593984962406015,
+          "wrong_action": 0.13909774436090225,
           "clarification": 0.10150375939849623,
-          "utility": 0.62531328320802
+          "utility": 0.6203007518796992
         },
         {
           "tau": 0.95,
-          "success": 0.7606516290726817,
-          "wrong_action": 0.13283208020050125,
+          "success": 0.7581453634085213,
+          "wrong_action": 0.13533834586466165,
           "clarification": 0.10651629072681704,
-          "utility": 0.6278195488721805
+          "utility": 0.6228070175438597
         },
         {
           "tau": 1.0,
@@ -1071,8 +1071,8 @@
         "n_context_turns": 1079,
         "intent_accuracy": 0.8964891041162227,
         "turn_success_stateless": 0.3062953995157385,
-        "turn_success_stateful": 0.8813559322033898,
-        "turn_success_stateful_context_turns": 0.8804448563484708,
+        "turn_success_stateful": 0.8807506053268765,
+        "turn_success_stateful_context_turns": 0.8795180722891566,
         "turn_success_stateless_context_turns": 0.0,
         "turn_success_stateful_no_context_turns": 0.8830715532286213,
         "reference_resolution_accuracy": 0.9127234490010515,
@@ -1082,10 +1082,10 @@
         "unresolved_rate": 0.006053268765133172,
         "clarify_policy": {
           "tau": 0.95,
-          "success": 0.7966101694915254,
-          "wrong_action": 0.08595641646489104,
+          "success": 0.7960048426150121,
+          "wrong_action": 0.08656174334140436,
           "clarification": 0.11743341404358354,
-          "utility": 0.7106537530266344
+          "utility": 0.7094430992736077
         },
         "ci95_dialogue": {
           "stateless_ok": [
@@ -1093,21 +1093,21 @@
             0.32604900278155885
           ],
           "stateful_ok": [
-            0.8653008104174577,
-            0.8962462160882602
+            0.8648946215029693,
+            0.8958474426769427
           ],
           "chain_ok_turn": [
-            0.7657924914992521,
+            0.7663048926391398,
             0.8288838986980664
           ],
           "stateful_ok_context_turns": [
-            0.861339496180171,
-            0.8980183628715691
+            0.8594713256084485,
+            0.896949371351594
           ]
         },
         "stateful_minus_stateless_ci95": [
-          0.5546671432700844,
-          0.5934346577395644
+          0.5540771263188055,
+          0.5929055952256569
         ]
       },
       "validation": {
@@ -1116,21 +1116,21 @@
         "n_context_turns": 429,
         "intent_accuracy": 0.9636591478696742,
         "turn_success_stateless": 0.37844611528822053,
-        "turn_success_stateful": 0.7794486215538847,
-        "turn_success_stateful_context_turns": 0.745920745920746,
+        "turn_success_stateful": 0.7769423558897243,
+        "turn_success_stateful_context_turns": 0.7412587412587412,
         "turn_success_stateless_context_turns": 0.0,
         "turn_success_stateful_no_context_turns": 0.8184281842818428,
         "reference_resolution_accuracy": 0.6935866983372921,
         "n_reference_turns": 421,
-        "turn_success_chain": 0.7180451127819549,
-        "dialogue_success_chain": 0.2866666666666667,
+        "turn_success_chain": 0.7155388471177945,
+        "dialogue_success_chain": 0.28,
         "unresolved_rate": 0.041353383458646614,
         "clarify_policy": {
           "tau": 0.95,
-          "success": 0.7606516290726817,
-          "wrong_action": 0.13283208020050125,
+          "success": 0.7581453634085213,
+          "wrong_action": 0.13533834586466165,
           "clarification": 0.10651629072681704,
-          "utility": 0.6278195488721805
+          "utility": 0.6228070175438597
         }
       }
     }

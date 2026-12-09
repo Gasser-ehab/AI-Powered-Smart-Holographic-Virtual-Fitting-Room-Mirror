@@ -34,6 +34,34 @@ def test_unresolvable_reference_asks_and_keeps_state(assistant):
     assert assistant.state("b") == before
 
 
+def test_replies_say_when_the_catalog_has_no_exact_match(assistant):
+    # Search ranks colour softly: every listed item that is not black must be flagged as "similar".
+    r = assistant.turn("d", "show me black shirts under 800 pounds")
+    black = sum(i["color"] == "black" for i in r["items"])
+    if black == len(r["items"]):
+        assert r["reply"].startswith("Here is what I found")
+    else:
+        assert "exact" in r["reply"]
+    # A change the catalog cannot satisfy must not be reported as done.
+    assistant.turn("d", "try the first one")
+    r = assistant.turn("d", "in white")
+    assert r["action"]["kind"] == "MODIFY"
+    if r["items"][0]["color"] != "white":
+        has_white = any(i.color == "white" and i.category == r["items"][0]["category"] for i in assistant.dm.items)
+        assert "isn't available in white" in r["reply"] if has_white else "don't have any" in r["reply"]
+        assert "Here is the" not in r["reply"]
+    else:
+        assert r["reply"].startswith("Here is the")
+    assert "in size" not in r["reply"]  # no size was asked for
+
+
+def test_size_is_mentioned_only_when_asked(assistant):
+    assistant.turn("e", "show me black shirts")
+    assistant.turn("e", "try the first one")
+    r = assistant.turn("e", "do you have it in size L")
+    assert r["action"]["kind"] == "MODIFY" and "in size L" in r["reply"]
+
+
 def test_undo_restores_previous_state_and_sessions_are_isolated(assistant):
     assistant.turn("c", "show me black shirts")
     s1 = assistant.state("c")
