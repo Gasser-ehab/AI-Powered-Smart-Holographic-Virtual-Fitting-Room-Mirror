@@ -5,6 +5,9 @@ r"""FastAPI app (Stage 7 + demo integration layers). Run:
 Then open http://localhost:8000 for the smart-mirror demo (3D hologram avatar, voice input, photo try-on) or
 http://localhost:8000/text for the plain text chat (the minimal manual, non-voice alternative).
 
+With a phone as the mirror's camera, start both servers with `scripts/run_mirror.py` instead: it adds an HTTPS port
+on the local network that serves only the phone's camera page (see fashion_nlu/api/phone.py).
+
 Voice input needs `faster-whisper` (requirements-demo.txt). Photo try-on needs the separate GPU service
 (`fashion_nlu.tryon.server`, port 8001, env FASHION_TRYON_URL); without it the mirror still works with the avatar.
 Privacy: audio and photos are processed in memory, never written to disk, and only with the user's consent flag.
@@ -18,11 +21,12 @@ import threading
 from contextlib import asynccontextmanager
 from pathlib import Path
 
-from fastapi import FastAPI, File, Form, HTTPException, UploadFile
-from fastapi.responses import HTMLResponse, Response
+from fastapi import Depends, FastAPI, File, Form, HTTPException, Request, UploadFile
+from fastapi.responses import HTMLResponse, JSONResponse, Response
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
+from fashion_nlu.api import phone
 from fashion_nlu.api.service import TRY_ON_NOTICE, FashionAssistant
 from fashion_nlu.schema.records import NLUResult
 
@@ -42,6 +46,24 @@ async def lifespan(_app: FastAPI):
 app = FastAPI(title="Fashion NLU", version="0.2.0", lifespan=lifespan,
               description="Context-aware conversational NLU for a virtual fitting-room mirror (research prototype).")
 app.mount("/static", StaticFiles(directory=HERE / "static"), name="static")
+
+
+@app.middleware("http")
+async def phone_port_guard(request: Request, call_next):
+    """The HTTPS port opened on the local network for the phone serves the phone's camera page and nothing else."""
+    server = request.scope.get("server") or (None, None)
+    if phone.CONFIG.port and server[1] == phone.CONFIG.port and not request.url.path.startswith("/phone"):
+        return JSONResponse({"detail": "not found"}, status_code=404)
+    return await call_next(request)
+
+
+LOCAL_HOSTS = {"127.0.0.1", "::1", "localhost"}
+
+
+def require_local(request: Request) -> None:
+    """Mirror-side camera controls only for the mirror computer itself."""
+    if request.client is None or request.client.host not in LOCAL_HOSTS:
+        raise HTTPException(403, "only the mirror computer can control its camera")
 
 
 class TextIn(BaseModel):
@@ -161,7 +183,8 @@ def speech_transcribe(audio: UploadFile = File(...), consent: bool = Form(False)
         raise HTTPException(400, "could not decode the audio")
     finally:
         del data
-    return {"text": r.text, "duration_s": r.duration_s, "processing_ms": r.processing_ms, "model": r.model}
+    return {"text": r.text, "duration_s": r.duration_s, "processing_ms": r.processing_ms, "model": r.model,
+            "no_speech_prob": r.no_speech_prob, "likely_noise": r.likely_noise}
 
 
 # ---------------------------------------------------------------------- photo try-on (proxy to the GPU service)
@@ -208,6 +231,57 @@ def tryon(item_id: str = Form(...), consent: bool = Form(False), photo: UploadFi
     return {"image": "data:image/jpeg;base64," + base64.b64encode(r.content).decode(),
             "processing_ms": float(r.headers.get("X-Processing-Ms", "0")), "item_id": item_id, "cloth_type": kind,
             "notice": TRY_ON_NOTICE}
+
+
+# ---------------------------------------------------------------------- phone = the mirror's camera
+@app.get("/phone", response_class=HTMLResponse)
+def phone_page() -> str:
+    return (HERE / "phone.html").read_text(encoding="utf-8")
+
+
+@app.post("/phone/frame")
+async def phone_frame(request: Request) -> dict:
+    """One JPEG frame from the phone (raw body, header X-Phone-Token). Dropped unless the mirror is live."""
+    if not phone.LINK.check(request.headers.get("x-phone-token")):
+        raise HTTPException(403, "wrong or missing token: scan the QR code on the mirror again")
+    data = await request.body()
+    if len(data) > phone.MAX_FRAME_BYTES:
+        raise HTTPException(413, "frame too large")
+    return {"live": phone.LINK.put(data)}
+
+
+@app.get("/phone/state")
+def phone_state(t: str = "") -> dict:
+    if not phone.LINK.check(t):
+        raise HTTPException(403, "wrong or missing token: scan the QR code on the mirror again")
+    return {"live": phone.LINK.touch_phone()}
+
+
+@app.get("/camera/link", dependencies=[Depends(require_local)])
+def camera_link() -> dict:
+    url = phone.phone_url()
+    return {"available": url is not None, "url": url, "qr_svg": phone.qr_svg(url) if url else None,
+            "enabled": phone.LINK.enabled, "phone_connected": phone.LINK.phone_connected(),
+            "hint": None if url else "Start the mirror with scripts/run_mirror.py to connect a phone camera."}
+
+
+class CameraIn(BaseModel):
+    on: bool
+
+
+@app.post("/camera/enable", dependencies=[Depends(require_local)])
+def camera_enable(body: CameraIn) -> dict:
+    """Set by the mirror page after the person agrees to the camera (on) or turns it off (frame cleared)."""
+    phone.LINK.set_enabled(body.on)
+    return {"enabled": phone.LINK.enabled}
+
+
+@app.get("/camera/frame", dependencies=[Depends(require_local)])
+def camera_frame(after: int = 0) -> Response:
+    seq, data = phone.LINK.get(after)
+    if data is None:
+        return Response(status_code=204, headers={"X-Frame-Seq": str(seq)})
+    return Response(data, media_type="image/jpeg", headers={"X-Frame-Seq": str(seq), "Cache-Control": "no-store"})
 
 
 # ---------------------------------------------------------------------- pages

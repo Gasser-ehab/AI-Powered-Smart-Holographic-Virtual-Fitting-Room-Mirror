@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Mirror camera</title>
+<style>
+  html, body { margin:0; height:100%; background:#060b18; color:#e7f1ff; font:16px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif; }
+  main { display:flex; flex-direction:column; gap:12px; padding:16px; height:100%; box-sizing:border-box; }
+  h1 { font-size:18px; margin:0; color:#5ef2ff; }
+  video { width:100%; flex:1; min-height:0; object-fit:contain; background:#000; border-radius:12px; }
+  #status { padding:10px 12px; border-radius:10px; background:#0d1528; border:1px solid #1d2a48; }
+  #status.live { border-color:#1f6b4a; color:#9ff7c8; } #status.warn { border-color:#7a5a24; color:#ffd39a; }
+  .row { display:flex; gap:8px; } button { flex:1; padding:12px; border-radius:10px; border:1px solid #1d2a48; background:#13203d; color:#e7f1ff; font-size:15px; }
+  .notice { font-size:12.5px; color:#8aa0c2; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Mirror camera</h1>
+  <div id="status">Starting the camera…</div>
+  <video id="v" autoplay muted playsinline></video>
+  <div class="row"><button id="start">Start camera</button><button id="flip">Switch camera</button></div>
+  <div class="notice">This phone is the smart mirror's camera. Pictures go only to the mirror computer on this Wi-Fi,
+    and only while the person at the mirror has agreed to the camera. They are kept in memory and never saved.
+    Keep this page open; place the phone so it sees the person from head to knees.</div>
+</main>
+<script>
+const token = new URLSearchParams(location.search).get("t") || "";
+const v = document.getElementById("v"), statusEl = document.getElementById("status");
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+let stream = null, facing = "environment", live = false, wake = null;
+
+function status(text, cls) { statusEl.textContent = text; statusEl.className = cls || ""; }
+
+async function start() {
+  if (!window.isSecureContext || !navigator.mediaDevices?.getUserMedia) {
+    status("The camera needs a secure page. Open the https:// address shown on the mirror (scan its QR code).", "warn");
+    return;
+  }
+  if (stream) stream.getTracks().forEach((t) => t.stop());
+  try {
+    stream = await navigator.mediaDevices.getUserMedia({ audio: false,
+      video: { facingMode: facing, width: { ideal: 1280 }, height: { ideal: 1280 } } });
+  } catch (e) {
+    stream = null;
+    status(`Could not open the camera (${e.name}). Allow camera access for this page, then tap "Start camera".`, "warn");
+    return;
+  }
+  v.srcObject = stream;
+  keepAwake();
+}
+
+async function keepAwake() { // the mirror camera must not go to sleep
+  try { if ("wakeLock" in navigator && document.visibilityState === "visible") wake = await navigator.wakeLock.request("screen"); }
+  catch { /* not supported: keep the screen on in the phone's settings */ }
+}
+document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") keepAwake(); });
+
+async function grab() { // one JPEG frame, long side at most 1280 px
+  const w = v.videoWidth, h = v.videoHeight, s = Math.min(1, 1280 / Math.max(w, h));
+  const c = document.createElement("canvas"); c.width = Math.round(w * s); c.height = Math.round(h * s);
+  c.getContext("2d").drawImage(v, 0, 0, c.width, c.height);
+  return new Promise((res) => c.toBlob(res, "image/jpeg", 0.75));
+}
+
+async function loop() { // about 8 frames a second while the mirror is live; otherwise ask every second
+  for (;;) {
+    if (!stream || !v.videoWidth) { await sleep(300); continue; }
+    const t0 = performance.now();
+    try {
+      if (!live) {
+        const r = await fetch(`/phone/state?t=${encodeURIComponent(token)}`);
+        if (r.status === 403) { status("This link is out of date. Scan the QR code on the mirror again.", "warn"); await sleep(3000); continue; }
+        live = (await r.json()).live;
+        if (!live) { status("Connected. Waiting for the person at the mirror to turn the camera on.", ""); await sleep(1000); continue; }
+      }
+      const r = await fetch("/phone/frame", { method: "POST", body: await grab(),
+        headers: { "Content-Type": "image/jpeg", "X-Phone-Token": token } });
+      if (r.status === 403) { live = false; status("This link is out of date. Scan the QR code on the mirror again.", "warn"); await sleep(3000); continue; }
+      live = (await r.json()).live;
+      status(live ? "Live: the mirror shows this camera." : "Paused by the mirror.", live ? "live" : "");
+    } catch {
+      live = false; status("Cannot reach the mirror computer. Check that both are on the same Wi-Fi.", "warn"); await sleep(1500);
+    }
+    await sleep(Math.max(0, 120 - (performance.now() - t0)));
+  }
+}
+
+document.getElementById("start").onclick = start;
+document.getElementById("flip").onclick = () => { facing = facing === "environment" ? "user" : "environment"; start(); };
+if (!token) status("Missing link code. Scan the QR code on the mirror.", "warn");
+start();
+loop();
+</script>
+</body>
+</html>

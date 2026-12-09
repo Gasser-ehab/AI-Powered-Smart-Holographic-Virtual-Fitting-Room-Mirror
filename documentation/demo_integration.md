@@ -8,10 +8,13 @@ should be read as a result of the paper.
 ## 1. Architecture
 
 ```
-browser (mirror.html + static/mirror.js + static/avatar.js)
-   │  text / voice / photo (each only after consent)
+phone in the mirror (phone.html) ── https://<LAN address>:8443, /phone only ──┐ frames, only while consented
+                                                                             ▼
+browser on the mirror screen (mirror.html + static/mirror.js, avatar.js, listen.js)
+   │  text / hands-free voice / live camera or photo (each only after consent)
    ▼
-main API  :8000  (.venv, CPU)            fashion_nlu.api.app
+main API  http://127.0.0.1:8000  (.venv, CPU)   fashion_nlu.api.app   (both ports: one process, scripts/run_mirror.py)
+   ├─ /camera/link, /camera/enable, /camera/frame ─ newest phone frame, in memory   (fashion_nlu.api.phone)
    ├─ /dialogue/turn, /undo, /reset ─── NLU (DistilBERT or rules) + dialogue manager   (unchanged research code)
    ├─ /speech/transcribe ────────────── faster-whisper base.en, CPU int8               (fashion_nlu.speech)
    ├─ /catalog/{id}, /garment/{id}.png ─ procedural garment drawing of a catalogue item (fashion_nlu.visual)
@@ -33,9 +36,17 @@ changed (the Stage 3–5 results stay reproducible). The main API works without 
 .venv\Scripts\python scripts\setup_demo_models.py --skip-tryon
 # terminal 1 (optional, NVIDIA GPU): photo try-on service
 $env:HF_HUB_OFFLINE = "1"; .venv-tryon\Scripts\python -m uvicorn fashion_nlu.tryon.server:app --port 8001
-# terminal 2: main API and mirror page at http://localhost:8000 (text-only chat at /text)
-.venv\Scripts\python -m uvicorn fashion_nlu.api.app:app --port 8000
+# terminal 2: mirror page at http://localhost:8000 (text-only chat at /text) with the phone camera link
+.venv\Scripts\python scripts\run_mirror.py
+#   (or, without a phone camera: .venv\Scripts\python -m uvicorn fashion_nlu.api.app:app --port 8000)
 ```
+
+Connecting the phone: on the mirror, click **Mirror camera** and agree; a QR code appears. The phone must be on the
+same Wi-Fi as the computer. Scan the code, accept the phone's one-time warning about the certificate (the computer
+made its own; choose *Advanced → Proceed*), allow the camera, and leave the page open with the phone mounted so it
+sees the person from head to knees. The first time, Windows asks whether Python may accept network connections:
+allow it on *private* networks only. Guest and many university Wi-Fi networks stop devices from reaching each
+other; a phone hotspot or a home router works.
 
 Environment variables: `FASHION_NLU_MODEL` (rules | transformer | path), `FASHION_TRYON_URL`
 (default `http://127.0.0.1:8001`), `FASHION_TRYON_STEPS` (default 30), `FASHION_STT_MODEL` (default `base.en`),
@@ -43,8 +54,26 @@ Environment variables: `FASHION_NLU_MODEL` (rules | transformer | path), `FASHIO
 
 ## 3. Components
 
-**Voice input** (`fashion_nlu/speech/stt.py`). The page records with the browser's MediaRecorder after the user
-agrees, stops 1.3 s after the speaker goes quiet (or after 10 s), and sends the clip to `/speech/transcribe`. faster-whisper
+**Phone as the mirror's camera** (`fashion_nlu/api/phone.py`, `phone.html`, `scripts/run_mirror.py`). The launcher
+runs one process with two listeners: the full app on `127.0.0.1:8000` (reachable only from the mirror computer) and
+an HTTPS port on the local network (default 8443) that answers only the phone's page and its frame upload (every
+other path is 404 there). Phones allow the camera only on HTTPS pages, so the launcher creates a self-signed
+certificate for the computer's addresses in `artifacts/certs/` (git-ignored, renewed when the address changes).
+The phone page streams about 8 JPEG frames a second (long side ≤ 1280 px) with a random token from the QR code; the
+mirror page shows the newest frame full-screen, mirror-image, with the hologram in a corner. When the person tries
+something on, the newest frame is the photo (a white flash shows the moment), and the result is shown over the live
+view. Frames are accepted only while the person has turned the camera on at the mirror *and* the mirror page is
+open (it polls; after 10 s without a poll the phone is paused); only the newest frame is kept, in memory, and
+turning the camera off clears it. This computer's own webcam can be used instead from the same dialog. A portrait
+layout (camera on top, conversation below) is used on tall screens such as a mirror display.
+
+**Voice input** (`fashion_nlu/speech/stt.py`, `static/listen.js`). Hands-free: after consent the mirror keeps
+listening (green 🎤). An adaptive loudness threshold on the raw microphone signal (AudioWorklet) finds each spoken
+command, with 0.45 s kept from before it starts so the first word is not cut, and ends it after 0.9 s of quiet
+(10–12 s at most; bursts under 0.25 s are ignored). The clip is sent as a 16 kHz WAV to `/speech/transcribe`, and
+listening pauses until the reply is shown. Results that are probably noise (nothing recognised, Whisper's own
+no-speech probability above 0.6, or only a filler phrase such as "thank you" that Whisper tends to invent on noise)
+are dropped without a chat message. Clicking 🎤 again stops listening. faster-whisper
 (`base.en`, CPU int8, beam 5, voice-activity filter, a short fashion-vocabulary prompt) decodes it from memory;
 no file is written. The text is shown in the chat ("🎤 …") and then goes through exactly the same `/dialogue/turn`
 path as typed text, so the user can see and correct what was heard (Undo, or retype). Clips over 30 s or 5 MB are
@@ -96,6 +125,7 @@ RTX 4060 Laptop GPU (8 GB), driver 560.94 / CUDA 12.6; CPU inference for speech.
 | Try-on peak GPU memory | 4.56 GB |
 | Speech warm-up at start-up | 12.8 s (of which voice-activity model 8.8 s) |
 | Speech, 3.4 s clip after warm-up | 1.1–1.4 s |
+| Hands-free command "Try on a red shirt." (2.4 s clip, in the page) | transcribed in 2.9 s; try-on on the camera frame 36 s |
 
 Functional checks that were run: two synthetic clips made with Windows text-to-speech ("Show me black jeans under
 800 pounds.", "Can I try the second one in size XL?") were transcribed word for word, both through the API and,
@@ -112,6 +142,13 @@ access blocked, camera busy in another app). On the development laptop Windows c
 as not present, so camera capture could not be tested there; photo upload was used instead.
 
 ## 5. Privacy and consent
+
+- The live camera needs its own consent at the mirror; until then the phone's frames are dropped on arrival. The
+  phone link needs a random token shown only on the mirror, and the network port serves only the phone page.
+  Between phone and computer the frames are encrypted (HTTPS), but the certificate is self-signed, so the phone
+  cannot verify it is talking to the right computer: use the link only on a trusted private network.
+- Hands-free voice listens continuously while it is on (green 🎤 and a "Voice: listening…" chip); only clips with
+  speech are transcribed, and neither clips nor transcripts are stored by the server.
 
 - The microphone and camera/photo are used only after a consent dialog in the page; the server also refuses
   `/speech/transcribe` and `/tryon` without `consent=true` (HTTP 403).
@@ -142,6 +179,11 @@ The non-commercial CatVTON licence and the research-only parser limit this demo 
 ## 7. Limitations
 
 1. Nothing here is evaluated: no WER, no try-on quality metric (e.g. FID/SSIM), no user study.
+1a. The phone camera link was tested with a simulated phone (a browser tab whose camera was replaced by a test
+    image) and with HTTPS requests to the network address on the development laptop, **not yet with a real phone**.
+    Hands-free voice was tested with a synthetic text-to-speech clip played in as the microphone, not in a real room:
+    the loudness threshold may need tuning for noisy places, and with no wake word any nearby speech can be taken
+    as a command.
 2. Speech is English only (`base.en`) and was only tried on synthetic text-to-speech audio.
 3. Garment images are procedural drawings of a synthetic catalogue, not product photos; CatVTON was trained on
    real garment photos, so results are rougher than in its paper, and full-length garments are unreliable.

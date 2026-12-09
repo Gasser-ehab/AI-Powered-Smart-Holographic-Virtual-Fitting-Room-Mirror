@@ -17,8 +17,8 @@ slot filling, dialogue state tracking and reference resolution for fashion-shopp
 - Stage 7 (HTTP API + text chat demo) works and is tested; it uses the saved DistilBERT model if present
   (`artifacts/`, not committed; recreate with `run_stage4.py`), otherwise the rule model.
 - Demo integration layers (2026-12-09) are built and tested for function, **not evaluated**: the smart-mirror
-  page with voice input (faster-whisper, local CPU), a 3D hologram avatar (Three.js) and photo virtual try-on
-  (CatVTON on the GPU, separate service). See `documentation/demo_integration.md`.
+  page with hands-free voice input (faster-whisper, local CPU), a phone mounted in the mirror as its live camera,
+  a 3D hologram avatar (Three.js) and photo virtual try-on (CatVTON on the GPU, separate service). See `documentation/demo_integration.md`.
 - Paper draft: `documentation/paper_draft.md` (what still waits on the human test set is marked [PENDING]).
 - Human test set: the freeze-and-evaluate pipeline is ready and tested (`scripts/freeze_human_test.py`,
   `experiments/run_human_eval.py`); it waits for the team's annotated sheets
@@ -106,6 +106,8 @@ py -3.11 -m venv .venv
 # Stage 7: API + smart-mirror page at http://localhost:8000, text chat at /text
 #   (FASHION_NLU_MODEL=rules|transformer|<path>)
 .venv\Scripts\python -m uvicorn fashion_nlu.api.app:app --port 8000
+# ... or the full mirror with a phone as its live camera (adds an HTTPS port on the Wi-Fi for the phone only)
+.venv\Scripts\python scripts\run_mirror.py
 # optional, NVIDIA GPU: photo try-on service used by the mirror page
 .venv-tryon\Scripts\python -m uvicorn fashion_nlu.tryon.server:app --port 8001
 ```

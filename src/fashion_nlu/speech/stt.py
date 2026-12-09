@@ -22,6 +22,10 @@ MODEL_NAME = os.environ.get("FASHION_STT_MODEL", "base.en")
 DOMAIN_PROMPT = ("Fitting room mirror. Show me black jeans under 800 pounds. Try the second one. In size XL. "
                  "Something cheaper. What goes with it? T-shirt, hoodie, sweatshirt, blazer, sneakers, sandals.")
 MAX_SECONDS = 30.0
+NO_SPEECH_MAX = 0.6  # Whisper's own "no speech" probability above which a segment is treated as noise
+# Phrases Whisper is known to produce on noise or silence; on their own they are not commands.
+FILLER = {"", "you", "thank you", "thanks", "thank you for watching", "thanks for watching", "bye", "so", "uh", "um",
+          "hmm", "oh"}
 
 
 @dataclass(frozen=True)
@@ -30,6 +34,14 @@ class Transcript:
     duration_s: float
     processing_ms: float
     model: str
+    no_speech_prob: float = 0.0  # mean over segments (1.0 when nothing was heard)
+
+    @property
+    def likely_noise(self) -> bool:
+        """True when hands-free listening probably picked up noise, not a command: nothing recognised, Whisper
+        itself thinks there was no speech, or only a filler phrase it tends to invent on noise."""
+        words = "".join(c for c in self.text.lower() if c.isalnum() or c in " -'").strip()
+        return words in FILLER or self.no_speech_prob > NO_SPEECH_MAX
 
 
 class Transcriber:
@@ -67,6 +79,9 @@ class Transcriber:
                                               initial_prompt=prompt, condition_on_previous_text=False)
             if info.duration > MAX_SECONDS:
                 raise ValueError(f"audio longer than {MAX_SECONDS:.0f} s")
-            text = " ".join(s.text.strip() for s in segments).strip()
+            segs = list(segments)
+            text = " ".join(s.text.strip() for s in segs).strip()
+            nsp = sum(s.no_speech_prob for s in segs) / len(segs) if segs else 1.0
         return Transcript(text=text, duration_s=round(float(info.duration), 2),
-                          processing_ms=round((time.perf_counter() - t0) * 1000, 1), model=self.model_name)
+                          processing_ms=round((time.perf_counter() - t0) * 1000, 1), model=self.model_name,
+                          no_speech_prob=round(float(nsp), 3))
