@@ -1,0 +1,79 @@
+[E1_rules] fitting on train (1116) / tuning on validation (250)
+  synthetic_test: acc=0.949 macroF1=0.946 slotF1=0.969 frame=0.870
+[E2a_tfidf_lr+crf] fitting on train (1116) / tuning on validation (250)
+  synthetic_test: acc=0.791 macroF1=0.778 slotF1=0.977 frame=0.744
+[E2b_tfidf_svm+crf] fitting on train (1116) / tuning on validation (250)
+C:\Users\ehabg\Downloads\AI-Powered Smart Holographic Virtual Fitting Room Mirror\.venv\Lib\site-packages\sklearn\svm\_base.py:1295: ConvergenceWarning: Liblinear failed to converge, increase the number of iterations.
+  warnings.warn(
+  synthetic_test: acc=0.819 macroF1=0.816 slotF1=0.977 frame=0.768
+[E3a_distilbert_s0] fitting on train (1116) / tuning on validation (250)
+Loading weights:   0%|          | 0/100 [00:00<?, ?it/s]Loading weights:  41%|####1     | 41/100 [00:00<00:00, 336.74it/s]Loading weights: 100%|##########| 100/100 [00:00<00:00, 468.88it/s]
+[transformers] [1mDistilBertModel LOAD REPORT[0m from: distilbert/distilbert-base-uncased
+Key                     | Status     |  | 
+------------------------+------------+--+-
+vocab_transform.weight  | UNEXPECTED |  | 
+vocab_transform.bias    | UNEXPECTED |  | 
+vocab_projector.bias    | UNEXPECTED |  | 
+vocab_layer_norm.weight | UNEXPECTED |  | 
+vocab_layer_norm.bias   | UNEXPECTED |  | 
+
+Notes:
+- UNEXPECTED:	can be ignored when loading from different task/architecture; not ok if you expect identical arch.
+  synthetic_test: acc=0.870 macroF1=0.877 slotF1=0.912 frame=0.744
+[E3a_distilbert_s1] fitting on train (1116) / tuning on validation (250)
+Loading weights:   0%|          | 0/100 [00:00<?, ?it/s]Loading weights:   8%|8         | 8/100 [00:00<00:01, 66.13it/s]Loading weights:  21%|##1       | 21/100 [00:00<00:00, 90.43it/s]Loading weights: 100%|##########| 100/100 [00:00<00:00, 399.85it/s]
+[transformers] [1mDistilBertModel LOAD REPORT[0m from: distilbert/distilbert-base-uncased
+Key                     | Status     |  | 
+------------------------+------------+--+-
+vocab_transform.weight  | UNEXPECTED |  | 
+vocab_transform.bias    | UNEXPECTED |  | 
+vocab_projector.bias    | UNEXPECTED |  | 
+vocab_layer_norm.weight | UNEXPECTED |  | 
+vocab_layer_norm.bias   | UNEXPECTED |  | 
+
+Notes:
+- UNEXPECTED:	can be ignored when loading from different task/architecture; not ok if you expect identical arch.
+  synthetic_test: acc=0.886 macroF1=0.883 slotF1=0.908 frame=0.752
+[E3a_distilbert_s2] fitting on train (1116) / tuning on validation (250)
+Loading weights:   0%|          | 0/100 [00:00<?, ?it/s]Loading weights:  27%|##7       | 27/100 [00:00<00:00, 267.84it/s]Loading weights:  54%|#####4    | 54/100 [00:00<00:00, 221.56it/s]Loading weights: 100%|##########| 100/100 [00:00<00:00, 421.22it/s]
+[transformers] [1mDistilBertModel LOAD REPORT[0m from: distilbert/distilbert-base-uncased
+Key                     | Status     |  | 
+------------------------+------------+--+-
+vocab_transform.weight  | UNEXPECTED |  | 
+vocab_transform.bias    | UNEXPECTED |  | 
+vocab_projector.bias    | UNEXPECTED |  | 
+vocab_layer_norm.weight | UNEXPECTED |  | 
+vocab_layer_norm.bias   | UNEXPECTED |  | 
+
+Notes:
+- UNEXPECTED:	can be ignored when loading from different task/architecture; not ok if you expect identical arch.
+  synthetic_test: acc=0.839 macroF1=0.839 slotF1=0.912 frame=0.713
+[E3a_distilbert_s3] fitting on train (1116) / tuning on validation (250)
+Loading weights:   0%|          | 0/100 [00:00<?, ?it/s]Loading weights:  10%|#         | 10/100 [00:00<00:00, 94.03it/s]Loading weights:  23%|##3       | 23/100 [00:00<00:00, 110.57it/s]Loading weights: 100%|##########| 100/100 [00:00<00:00, 438.39it/s]
+[transformers] [1mDistilBertModel LOAD REPORT[0m from: distilbert/distilbert-base-uncased
+Key                     | Status     |  | 
+------------------------+------------+--+-
+vocab_transform.weight  | UNEXPECTED |  | 
+vocab_transform.bias    | UNEXPECTED |  | 
+vocab_projector.bias    | UNEXPECTED |  | 
+vocab_layer_norm.weight | UNEXPECTED |  | 
+vocab_layer_norm.bias   | UNEXPECTED |  | 
+
+Notes:
+- UNEXPECTED:	can be ignored when loading from different task/architecture; not ok if you expect identical arch.
+  synthetic_test: acc=0.874 macroF1=0.882 slotF1=0.914 frame=0.760
+[E3a_distilbert_s4] fitting on train (1116) / tuning on validation (250)
+Loading weights:   0%|          | 0/100 [00:00<?, ?it/s]Loading weights:   9%|9         | 9/100 [00:00<00:01, 88.40it/s]Loading weights:  29%|##9       | 29/100 [00:00<00:00, 140.08it/s]Loading weights: 100%|##########| 100/100 [00:00<00:00, 390.01it/s]
+[transformers] [1mDistilBertModel LOAD REPORT[0m from: distilbert/distilbert-base-uncased
+Key                     | Status     |  | 
+------------------------+------------+--+-
+vocab_transform.weight  | UNEXPECTED |  | 
+vocab_transform.bias    | UNEXPECTED |  | 
+vocab_projector.bias    | UNEXPECTED |  | 
+vocab_layer_norm.weight | UNEXPECTED |  | 
+vocab_layer_norm.bias   | UNEXPECTED |  | 
+
+Notes:
+- UNEXPECTED:	can be ignored when loading from different task/architecture; not ok if you expect identical arch.
+  synthetic_test: acc=0.890 macroF1=0.896 slotF1=0.909 frame=0.783
+kept for the API: E3a_distilbert_s0

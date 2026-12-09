@@ -1,0 +1,338 @@
+{
+  "E1_rules vs E2a_tfidf_lr+crf | synthetic_test": {
+    "intent": {
+      "a_only_correct": 44,
+      "b_only_correct": 4,
+      "p_value": 1.5138326148189662e-09
+    },
+    "frame": {
+      "a_only_correct": 46,
+      "b_only_correct": 14,
+      "p_value": 4.223704562267977e-05
+    }
+  },
+  "E1_rules vs E2b_tfidf_svm+crf | synthetic_test": {
+    "intent": {
+      "a_only_correct": 38,
+      "b_only_correct": 5,
+      "p_value": 2.4995097192004323e-07
+    },
+    "frame": {
+      "a_only_correct": 40,
+      "b_only_correct": 14,
+      "p_value": 0.0005354355028570623
+    }
+  },
+  "E1_rules vs E3a_distilbert_s0 | synthetic_test": {
+    "intent": {
+      "a_only_correct": 22,
+      "b_only_correct": 2,
+      "p_value": 3.5881996154785156e-05
+    },
+    "frame": {
+      "a_only_correct": 46,
+      "b_only_correct": 14,
+      "p_value": 4.223704562267977e-05
+    }
+  },
+  "E1_rules vs E3a_distilbert_s1 | synthetic_test": {
+    "intent": {
+      "a_only_correct": 19,
+      "b_only_correct": 3,
+      "p_value": 0.0008554458618164062
+    },
+    "frame": {
+      "a_only_correct": 42,
+      "b_only_correct": 12,
+      "p_value": 5.2094472007935266e-05
+    }
+  },
+  "E1_rules vs E3a_distilbert_s2 | synthetic_test": {
+    "intent": {
+      "a_only_correct": 30,
+      "b_only_correct": 2,
+      "p_value": 2.4633482098579407e-07
+    },
+    "frame": {
+      "a_only_correct": 54,
+      "b_only_correct": 14,
+      "p_value": 1.109725672785106e-06
+    }
+  },
+  "E1_rules vs E3a_distilbert_s3 | synthetic_test": {
+    "intent": {
+      "a_only_correct": 22,
+      "b_only_correct": 3,
+      "p_value": 0.00015652179718017578
+    },
+    "frame": {
+      "a_only_correct": 44,
+      "b_only_correct": 16,
+      "p_value": 0.00039404324272610154
+    }
+  },
+  "E1_rules vs E3a_distilbert_s4 | synthetic_test": {
+    "intent": {
+      "a_only_correct": 17,
+      "b_only_correct": 2,
+      "p_value": 0.000728607177734375
+    },
+    "frame": {
+      "a_only_correct": 39,
+      "b_only_correct": 17,
+      "p_value": 0.00456153274640822
+    }
+  },
+  "E2a_tfidf_lr+crf vs E2b_tfidf_svm+crf | synthetic_test": {
+    "intent": {
+      "a_only_correct": 4,
+      "b_only_correct": 11,
+      "p_value": 0.11846923828125
+    },
+    "frame": {
+      "a_only_correct": 4,
+      "b_only_correct": 10,
+      "p_value": 0.1795654296875
+    }
+  },
+  "E2a_tfidf_lr+crf vs E3a_distilbert_s0 | synthetic_test": {
+    "intent": {
+      "a_only_correct": 11,
+      "b_only_correct": 31,
+      "p_value": 0.002887247974285856
+    },
+    "frame": {
+      "a_only_correct": 29,
+      "b_only_correct": 29,
+      "p_value": 1.0
+    }
+  },
+  "E2a_tfidf_lr+crf vs E3a_distilbert_s1 | synthetic_test": {
+    "intent": {
+      "a_only_correct": 7,
+      "b_only_correct": 31,
+      "p_value": 0.00011616700794547796
+    },
+    "frame": {
+      "a_only_correct": 23,
+      "b_only_correct": 25,
+      "p_value": 0.8854334972865132
+    }
+  },
+  "E2a_tfidf_lr+crf vs E3a_distilbert_s2 | synthetic_test": {
+    "intent": {
+      "a_only_correct": 8,
+      "b_only_correct": 20,
+      "p_value": 0.03569813817739487
+    },
+    "frame": {
+      "a_only_correct": 26,
+      "b_only_correct": 18,
+      "p_value": 0.2912152365458951
+    }
+  },
+  "E2a_tfidf_lr+crf vs E3a_distilbert_s3 | synthetic_test": {
+    "intent": {
+      "a_only_correct": 14,
+      "b_only_correct": 35,
+      "p_value": 0.003801654409748778
+    },
+    "frame": {
+      "a_only_correct": 31,
+      "b_only_correct": 35,
+      "p_value": 0.7122308826373508
+    }
+  },
+  "E2a_tfidf_lr+crf vs E3a_distilbert_s4 | synthetic_test": {
+    "intent": {
+      "a_only_correct": 11,
+      "b_only_correct": 36,
+      "p_value": 0.000346001140314911
+    },
+    "frame": {
+      "a_only_correct": 27,
+      "b_only_correct": 37,
+      "p_value": 0.2604354765766535
+    }
+  },
+  "E2b_tfidf_svm+crf vs E3a_distilbert_s0 | synthetic_test": {
+    "intent": {
+      "a_only_correct": 13,
+      "b_only_correct": 26,
+      "p_value": 0.05325191409792751
+    },
+    "frame": {
+      "a_only_correct": 32,
+      "b_only_correct": 26,
+      "p_value": 0.5118423084381689
+    }
+  },
+  "E2b_tfidf_svm+crf vs E3a_distilbert_s1 | synthetic_test": {
+    "intent": {
+      "a_only_correct": 8,
+      "b_only_correct": 25,
+      "p_value": 0.004551384132355452
+    },
+    "frame": {
+      "a_only_correct": 25,
+      "b_only_correct": 21,
+      "p_value": 0.6587380770236564
+    }
+  },
+  "E2b_tfidf_svm+crf vs E3a_distilbert_s2 | synthetic_test": {
+    "intent": {
+      "a_only_correct": 10,
+      "b_only_correct": 15,
+      "p_value": 0.42435622215270996
+    },
+    "frame": {
+      "a_only_correct": 29,
+      "b_only_correct": 15,
+      "p_value": 0.048766765904474596
+    }
+  },
+  "E2b_tfidf_svm+crf vs E3a_distilbert_s3 | synthetic_test": {
+    "intent": {
+      "a_only_correct": 15,
+      "b_only_correct": 29,
+      "p_value": 0.048766765904474596
+    },
+    "frame": {
+      "a_only_correct": 33,
+      "b_only_correct": 31,
+      "p_value": 0.9006532462520331
+    }
+  },
+  "E2b_tfidf_svm+crf vs E3a_distilbert_s4 | synthetic_test": {
+    "intent": {
+      "a_only_correct": 12,
+      "b_only_correct": 30,
+      "p_value": 0.007915897334896727
+    },
+    "frame": {
+      "a_only_correct": 29,
+      "b_only_correct": 33,
+      "p_value": 0.7035366713552734
+    }
+  },
+  "E3a_distilbert_s0 vs E3a_distilbert_s1 | synthetic_test": {
+    "intent": {
+      "a_only_correct": 7,
+      "b_only_correct": 11,
+      "p_value": 0.480682373046875
+    },
+    "frame": {
+      "a_only_correct": 9,
+      "b_only_correct": 11,
+      "p_value": 0.8238029479980469
+    }
+  },
+  "E3a_distilbert_s0 vs E3a_distilbert_s2 | synthetic_test": {
+    "intent": {
+      "a_only_correct": 16,
+      "b_only_correct": 8,
+      "p_value": 0.15158963203430176
+    },
+    "frame": {
+      "a_only_correct": 17,
+      "b_only_correct": 9,
+      "p_value": 0.16863754391670227
+    }
+  },
+  "E3a_distilbert_s0 vs E3a_distilbert_s3 | synthetic_test": {
+    "intent": {
+      "a_only_correct": 10,
+      "b_only_correct": 11,
+      "p_value": 1.0
+    },
+    "frame": {
+      "a_only_correct": 10,
+      "b_only_correct": 14,
+      "p_value": 0.5412561893463135
+    }
+  },
+  "E3a_distilbert_s0 vs E3a_distilbert_s4 | synthetic_test": {
+    "intent": {
+      "a_only_correct": 9,
+      "b_only_correct": 14,
+      "p_value": 0.4048728942871094
+    },
+    "frame": {
+      "a_only_correct": 10,
+      "b_only_correct": 20,
+      "p_value": 0.09873714670538902
+    }
+  },
+  "E3a_distilbert_s1 vs E3a_distilbert_s2 | synthetic_test": {
+    "intent": {
+      "a_only_correct": 13,
+      "b_only_correct": 1,
+      "p_value": 0.0018310546875
+    },
+    "frame": {
+      "a_only_correct": 13,
+      "b_only_correct": 3,
+      "p_value": 0.021270751953125
+    }
+  },
+  "E3a_distilbert_s1 vs E3a_distilbert_s3 | synthetic_test": {
+    "intent": {
+      "a_only_correct": 14,
+      "b_only_correct": 11,
+      "p_value": 0.6900379657745361
+    },
+    "frame": {
+      "a_only_correct": 13,
+      "b_only_correct": 15,
+      "p_value": 0.8505540192127228
+    }
+  },
+  "E3a_distilbert_s1 vs E3a_distilbert_s4 | synthetic_test": {
+    "intent": {
+      "a_only_correct": 13,
+      "b_only_correct": 14,
+      "p_value": 1.0
+    },
+    "frame": {
+      "a_only_correct": 12,
+      "b_only_correct": 20,
+      "p_value": 0.21532714972272515
+    }
+  },
+  "E3a_distilbert_s2 vs E3a_distilbert_s3 | synthetic_test": {
+    "intent": {
+      "a_only_correct": 10,
+      "b_only_correct": 19,
+      "p_value": 0.13604594767093658
+    },
+    "frame": {
+      "a_only_correct": 11,
+      "b_only_correct": 23,
+      "p_value": 0.05761267291381955
+    }
+  },
+  "E3a_distilbert_s2 vs E3a_distilbert_s4 | synthetic_test": {
+    "intent": {
+      "a_only_correct": 6,
+      "b_only_correct": 19,
+      "p_value": 0.01463329792022705
+    },
+    "frame": {
+      "a_only_correct": 7,
+      "b_only_correct": 25,
+      "p_value": 0.0021024015732109547
+    }
+  },
+  "E3a_distilbert_s3 vs E3a_distilbert_s4 | synthetic_test": {
+    "intent": {
+      "a_only_correct": 7,
+      "b_only_correct": 11,
+      "p_value": 0.480682373046875
+    },
+    "frame": {
+      "a_only_correct": 8,
+      "b_only_correct": 14,
+      "p_value": 0.28627872467041016
+    }
+  }
+}

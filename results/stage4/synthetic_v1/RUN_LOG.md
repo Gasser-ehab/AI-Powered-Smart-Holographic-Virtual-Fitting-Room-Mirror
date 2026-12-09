@@ -1,0 +1,1 @@
+- 2026-12-09T02:48:15: `stage4_synthetic_v1` evaluated ['E1_rules', 'E2a_tfidf_lr+crf', 'E2b_tfidf_svm+crf', 'E3a_distilbert_s0', 'E3a_distilbert_s1', 'E3a_distilbert_s2', 'E3a_distilbert_s3', 'E3a_distilbert_s4'] on ['synthetic_test']

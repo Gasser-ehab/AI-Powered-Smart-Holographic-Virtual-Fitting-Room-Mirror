@@ -1,0 +1,24 @@
+[GOLD_NLU]
+  model=GOLD_NLU, intent_acc=1.000, turn_stateless=0.347, turn_stateful=1.000, ctx_turns_stateless=0.000, ctx_turns_stateful=1.000, ref_resolution=1.000, dialogue_success=1.000, tau=None, clarify_success=1.000, clarify_wrong=0.000, clarify_rate=0.000
+[E1_rules]
+  model=E1_rules, intent_acc=0.949, turn_stateless=0.306, turn_stateful=0.924, ctx_turns_stateless=0.000, ctx_turns_stateful=0.945, ref_resolution=0.962, dialogue_success=0.650, tau=None, clarify_success=0.924, clarify_wrong=0.065, clarify_rate=0.011
+[E2a_tfidf_lr+crf]
+  model=E2a_tfidf_lr+crf, intent_acc=0.858, turn_stateless=0.278, turn_stateful=0.844, ctx_turns_stateless=0.000, ctx_turns_stateful=0.866, ref_resolution=0.923, dialogue_success=0.393, tau=0.000, clarify_success=0.844, clarify_wrong=0.146, clarify_rate=0.010
+[E2b_tfidf_svm+crf]
+C:\Users\ehabg\Downloads\AI-Powered Smart Holographic Virtual Fitting Room Mirror\.venv\Lib\site-packages\sklearn\svm\_base.py:1295: ConvergenceWarning: Liblinear failed to converge, increase the number of iterations.
+  warnings.warn(
+  model=E2b_tfidf_svm+crf, intent_acc=0.884, turn_stateless=0.283, turn_stateful=0.870, ctx_turns_stateless=0.000, ctx_turns_stateful=0.898, ref_resolution=0.934, dialogue_success=0.473, tau=0.000, clarify_success=0.870, clarify_wrong=0.120, clarify_rate=0.010
+[E3a_distilbert_s0]
+Loading weights:   0%|          | 0/100 [00:00<?, ?it/s]Loading weights:  10%|#         | 10/100 [00:00<00:00, 93.89it/s]Loading weights:  22%|##2       | 22/100 [00:00<00:00, 106.65it/s]Loading weights: 100%|##########| 100/100 [00:00<00:00, 467.36it/s]
+[transformers] [1mDistilBertModel LOAD REPORT[0m from: distilbert/distilbert-base-uncased
+Key                     | Status     |  | 
+------------------------+------------+--+-
+vocab_layer_norm.weight | UNEXPECTED |  | 
+vocab_transform.bias    | UNEXPECTED |  | 
+vocab_projector.bias    | UNEXPECTED |  | 
+vocab_transform.weight  | UNEXPECTED |  | 
+vocab_layer_norm.bias   | UNEXPECTED |  | 
+
+Notes:
+- UNEXPECTED:	can be ignored when loading from different task/architecture; not ok if you expect identical arch.
+  model=E3a_distilbert_s0, intent_acc=0.896, turn_stateless=0.306, turn_stateful=0.881, ctx_turns_stateless=0.000, ctx_turns_stateful=0.880, ref_resolution=0.913, dialogue_success=0.497, tau=0.950, clarify_success=0.797, clarify_wrong=0.086, clarify_rate=0.117

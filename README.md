@@ -10,12 +10,13 @@ slot filling, dialogue state tracking and reference resolution for fashion-shopp
 **Current status (2026-12-08), all on synthetic data:**
 - Stage 3 (baselines) done: rule-based (E1) and TF-IDF + LR/SVM with a CRF slot tagger (E2), evaluated once on
   the synthetic test set. See `documentation/stage3_baselines_report.md`.
-- Stage 4 (joint transformer, DistilBERT/BERT) code and tests are ready. The training run is **pending**
-  (waiting for the PyTorch install).
-- Stage 5 (dialogue state tracking, reference resolution, E4 "does context help?") done for E1/E2 on simulated
-  dialogues. See `documentation/stage5_context_report.md`.
-- Stage 7 (HTTP API + text chat demo) code is ready. The HTTP test runs once FastAPI is installed.
-- Paper draft: `documentation/paper_draft.md` (sections that wait on experiments are marked [PENDING]).
+- Stage 4 (joint transformer) done for DistilBERT (5 seeds, CPU). BERT-base was not run (no GPU in time).
+  See `documentation/stage4_transformers_report.md`.
+- Stage 5 (dialogue state tracking, reference resolution, E4 "does context help?") done for E1, E2 and
+  DistilBERT on simulated dialogues. See `documentation/stage5_context_report.md`.
+- Stage 7 (HTTP API + text chat demo) works and is tested; it uses the saved DistilBERT model if present
+  (`artifacts/`, not committed; recreate with `run_stage4.py`), otherwise the rule model.
+- Paper draft: `documentation/paper_draft.md` (what still waits on the human test set is marked [PENDING]).
 
 The human-written test set (the primary benchmark) is still being collected by the team, so no claim about
 real-user performance can be made yet. See `documentation/00_audit_and_research_plan.md` for the audit, design
@@ -39,7 +40,7 @@ configs/experiments/           baselines.yaml, transformers.yaml, e4_context.yam
 experiments/                   run_baselines / analyze_baselines / plot_baselines (Stage 3),
                                tune_transformers / run_stage4 / analyze_run / plot_stage4 (Stage 4),
                                run_e4 (Stage 5)
-results/                       baselines/, e4/ (and stage4/ after the run): predictions, metrics, figures, RUN_LOG.md
+results/                       baselines/, stage4/, e4/: predictions, metrics, figures, RUN_LOG.md
 data/catalog/                  synthetic catalogue used by the dialogue manager (not real products)
 configs/corpus.yaml            corpus generation + split configuration (seeds)
 scripts/                       build_corpus.py, build_schema_examples.py, export_json_schema.py,

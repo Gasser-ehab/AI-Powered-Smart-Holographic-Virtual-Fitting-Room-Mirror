@@ -1,0 +1,40 @@
+Loading weights:   0%|          | 0/100 [00:00<?, ?it/s]Loading weights:  24%|##4       | 24/100 [00:00<00:00, 185.36it/s]Loading weights: 100%|##########| 100/100 [00:00<00:00, 468.19it/s]
+[transformers] [1mDistilBertModel LOAD REPORT[0m from: distilbert/distilbert-base-uncased
+Key                     | Status     |  | 
+------------------------+------------+--+-
+vocab_layer_norm.bias   | UNEXPECTED |  | 
+vocab_projector.bias    | UNEXPECTED |  | 
+vocab_transform.bias    | UNEXPECTED |  | 
+vocab_layer_norm.weight | UNEXPECTED |  | 
+vocab_transform.weight  | UNEXPECTED |  | 
+
+Notes:
+- UNEXPECTED:	can be ignored when loading from different task/architecture; not ok if you expect identical arch.
+E3a_distilbert lr=2e-05: best epoch 8, val score 0.8777 (intent mF1 0.8618, slot F1 0.8937), 1219s
+Loading weights:   0%|          | 0/100 [00:00<?, ?it/s]Loading weights:  11%|#1        | 11/100 [00:00<00:00, 99.07it/s]Loading weights:  21%|##1       | 21/100 [00:00<00:00, 99.08it/s]Loading weights: 100%|##########| 100/100 [00:00<00:00, 382.52it/s]
+[transformers] [1mDistilBertModel LOAD REPORT[0m from: distilbert/distilbert-base-uncased
+Key                     | Status     |  | 
+------------------------+------------+--+-
+vocab_layer_norm.bias   | UNEXPECTED |  | 
+vocab_projector.bias    | UNEXPECTED |  | 
+vocab_transform.bias    | UNEXPECTED |  | 
+vocab_layer_norm.weight | UNEXPECTED |  | 
+vocab_transform.weight  | UNEXPECTED |  | 
+
+Notes:
+- UNEXPECTED:	can be ignored when loading from different task/architecture; not ok if you expect identical arch.
+E3a_distilbert lr=5e-05: best epoch 4, val score 0.8924 (intent mF1 0.8891, slot F1 0.8957), 458s
+Loading weights:   0%|          | 0/100 [00:00<?, ?it/s]Loading weights:  20%|##        | 20/100 [00:00<00:00, 175.76it/s]Loading weights:  38%|###8      | 38/100 [00:00<00:00, 175.52it/s]Loading weights: 100%|##########| 100/100 [00:00<00:00, 371.17it/s]
+[transformers] [1mDistilBertModel LOAD REPORT[0m from: distilbert/distilbert-base-uncased
+Key                     | Status     |  | 
+------------------------+------------+--+-
+vocab_layer_norm.bias   | UNEXPECTED |  | 
+vocab_projector.bias    | UNEXPECTED |  | 
+vocab_transform.bias    | UNEXPECTED |  | 
+vocab_layer_norm.weight | UNEXPECTED |  | 
+vocab_transform.weight  | UNEXPECTED |  | 
+
+Notes:
+- UNEXPECTED:	can be ignored when loading from different task/architecture; not ok if you expect identical arch.
+E3a_distilbert lr=0.0001: best epoch 16, val score 0.9398 (intent mF1 0.9496, slot F1 0.9299), 1333s
+chosen: {'E3a_distilbert': 0.0001} -> C:\Users\ehabg\Downloads\AI-Powered Smart Holographic Virtual Fitting Room Mirror\results\stage4\synthetic_v1\tuning.json

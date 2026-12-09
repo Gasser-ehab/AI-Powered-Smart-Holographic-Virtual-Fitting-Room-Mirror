@@ -3,4 +3,4 @@ sklearn-crfsuite>=0.5      # tested 0.5.0 (python-crfsuite 0.9.12)
 matplotlib>=3.8            # tested 3.11.2
 # Stage 4 (transformers). torch: install the CUDA build first, e.g.
 #   python -m pip install torch --index-url https://download.pytorch.org/whl/cu126
-transformers>=4.44        # tested version recorded after the Stage 4 run
+transformers>=4.44        # tested 5.27.0 with torch 2.15.0+cpu (Stage 4 run, 2026-12-09)

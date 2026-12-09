@@ -1094,7 +1094,7 @@ test-0198,2,cmpr-005-05,show number 2 and number 1 side by side,COMPARE_ITEMS,CO
 test-0198,3,tryo-004-03,Can I try on #3?,TRY_ON_ITEM,TRY_ON_ITEM,,True,TRY_ON,TRY_ON,True,True,False,True,True,False,True,True,
 test-0198,4,rcmd-015-08,Match handbags to the fourth t-shirt,RECOMMEND_OUTFIT,RECOMMEND_OUTFIT,,True,RECOMMEND,RECOMMEND,True,True,False,True,True,False,True,True,
 test-0198,5,tryo-011-02,lemme try the first please,TRY_ON_ITEM,TRY_ON_ITEM,,True,TRY_ON,TRY_ON,True,True,False,True,True,False,True,True,
-test-0198,6,chng-024-06,Switch the color to off whhite,CHANGE_ATTRIBUTE,CHANGE_ATTRIBUTE,,True,MODIFY,MODIFY,True,False,False,False,False,False,True,True,
+test-0198,6,chng-024-06,Switch the color to off whhite,CHANGE_ATTRIBUTE,CHANGE_ATTRIBUTE,,True,MODIFY,MODIFY,True,True,False,True,True,False,True,True,
 test-0199,0,srch-026-05,long-sleeve dresses for autmun,SEARCH_CLOTHING,SEARCH_CLOTHING,,False,SEARCH,SEARCH,False,True,True,True,True,False,,True,
 test-0199,1,tryo-004-04,can i try on option 1?,TRY_ON_ITEM,TRY_ON_ITEM,,True,TRY_ON,TRY_ON,True,True,False,True,True,False,True,True,
 test-0199,2,rcmd-010-06,What should I wear with these chinos?,RECOMMEND_OUTFIT,RECOMMEND_OUTFIT,,False,RECOMMEND,RECOMMEND,True,True,True,True,True,False,True,True,

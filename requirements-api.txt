@@ -1,5 +1,5 @@
 # Stage 7 (HTTP API + text chat demo). Install after requirements.txt and `pip install -e .`.
-# Versions are lower bounds; the tested versions are recorded here after installation.
+# Versions are lower bounds; tested with fastapi 0.165.2, uvicorn 0.56.0, httpx 0.29.0.
 fastapi>=0.110
 uvicorn>=0.29
 httpx>=0.27        # only for tests (fastapi.testclient)
