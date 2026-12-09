@@ -136,6 +136,13 @@ example person images from the CatVTON demo (CC BY-NC-SA 4.0; used only locally,
 three different outputs for three seeds: a jumpsuit, a top with a skirt, and a dress-like garment. Full-length
 garments drawn as flat shapes are therefore unreliable. In a two-garment check (black jeans, then a purple shirt
 drawn on that result; 70 s) the jeans came out as black shorts and the shirt as a lighter mauve.
+In a test with a real person in front of the phone camera, black *striped* trousers (the catalogue's only black
+trousers) came out white: the garment picture then had wide white stripes over a third of its area. The stripes
+are now thin and softened (6 px lines every 44 px, one third of the way from the base colour to the contrast
+colour). On the two example images with seed 42, the old picture gave black-and-white and greyish-brown striped
+trousers, and the new one dark grey trousers; a plain black picture gave black on one image and olive-grey on the
+other. That is two images and one seed, judged by eye; it was not re-checked on the real person's photo. Replies
+now name a pattern other than plain ("black regular cotton striped trousers") so a substitution is visible.
 
 The camera button checks for a camera first and names the reason when it cannot open one (no camera found,
 access blocked, camera busy in another app). On the development laptop Windows currently lists the built-in camera

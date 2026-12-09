@@ -31,7 +31,7 @@ function add(cls, text, meta, cards) {
   $("log").appendChild(d); $("log").scrollTop = $("log").scrollHeight;
   return d;
 }
-const describe = (it) => `${it.color} ${it.style} ${it.material} ${it.category} (${Math.round(it.price)} EGP)`;
+const describe = (it) => `${it.color} ${it.style} ${it.material} ${it.pattern && it.pattern !== 'plain' ? it.pattern + ' ' : ''}${it.category} (${Math.round(it.price)} EGP)`;
 function fmtValue(v, text) {
   if (v === null || v === undefined) return text;
   if (typeof v === "object") return "amount" in v ? `${v.amount} ${v.currency ?? ""}`.trim() : JSON.stringify(v);

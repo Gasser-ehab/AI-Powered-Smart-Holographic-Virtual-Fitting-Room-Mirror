@@ -69,9 +69,11 @@ def _fill(item: Item) -> Image.Image:
     alt = _contrast(base)
     p = item.pattern
     if p == "striped":
-        step = 44
-        for y in range(0, H, step):
-            d.rectangle([0, y, W, y + step // 3], fill=alt)
+        # Thin, softened stripes: the try-on model reads wide white bands on a dark garment as a light garment
+        # (black striped trousers came out white), so the base colour must dominate the picture.
+        line = tuple((a + 2 * b) // 3 for a, b in zip(alt, base))
+        for y in range(0, H, 44):
+            d.rectangle([0, y, W, y + 5], fill=line)
     elif p == "checked":
         dark = _shade(base, 0.62)
         for x in range(0, W, 64):

@@ -207,7 +207,10 @@ class FashionAssistant:
     # ------------------------------------------------------------------ response generation (templates)
     def _name(self, item_id: str) -> str:
         it = self.dm.by_id.get(item_id)
-        return f"{it.color} {it.style} {it.material} {it.category} ({it.price:.0f} EGP)" if it else item_id
+        if not it:
+            return item_id
+        pattern = "" if it.pattern == "plain" else f"{it.pattern} "
+        return f"{it.color} {it.style} {it.material} {pattern}{it.category} ({it.price:.0f} EGP)"
 
     # Attributes that only rank results (category and price are hard filters in DialogueManager.search).
     SOFT_ATTRS = ("color", "style", "material", "pattern")
