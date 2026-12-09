@@ -58,6 +58,16 @@ pattern, and materialises from the feet up. TRY_ON, MODIFY and SELECT wear the i
 item plus the first suggestion per slot; Undo and Reset follow the dialogue state. It is an illustration of
 category, colour and pattern only: it does not model the user's body, size or fit.
 
+**Several garments in one request** (`api/service.py`, demo layer; the evaluated executor is unchanged).
+"Try on black jeans and a white shirt" is split into one request per garment: a colour, style, material or
+pattern belongs to the garment after it ("black jeans") unless it follows a garment with no "and"/","/"with" in
+between ("jeans in black"). Each garment is looked up like a single try-on, all of them are worn on the hologram,
+and on the photo they are drawn one after another, each on the previous result (about 35 s per garment). A search
+for two garments ("black jeans and white shirts") lists results for each in turn. Garment words outside the
+catalogue ("sweatpants") are reported ("I don't have sweatpants in the catalogue") instead of being ignored, and
+a try-on by description says when the item shown is only the closest match ("I don't have a green dress, so here
+is the closest ..."). These rules were checked on a handful of sentences, not evaluated.
+
 **Garment images** (`fashion_nlu/visual/garments.py`). The catalogue is synthetic and has no product photos, so
 each item is drawn procedurally as a flat lay (768 × 1024, white background) from its category, colour and
 pattern. These drawings are used for the result cards and as the garment input of try-on. They are not real
@@ -94,7 +104,12 @@ nothing about accuracy on real voices, accents or noise (WER was not measured). 
 example person images from the CatVTON demo (CC BY-NC-SA 4.0; used only locally, not committed): a red shirt
 (upper) and striped trousers (lower) looked plausible. A plain brown dress (overall) on a person wearing jeans gave
 three different outputs for three seeds: a jumpsuit, a top with a skirt, and a dress-like garment. Full-length
-garments drawn as flat shapes are therefore unreliable.
+garments drawn as flat shapes are therefore unreliable. In a two-garment check (black jeans, then a purple shirt
+drawn on that result; 70 s) the jeans came out as black shorts and the shirt as a lighter mauve.
+
+The camera button checks for a camera first and names the reason when it cannot open one (no camera found,
+access blocked, camera busy in another app). On the development laptop Windows currently lists the built-in camera
+as not present, so camera capture could not be tested there; photo upload was used instead.
 
 ## 5. Privacy and consent
 

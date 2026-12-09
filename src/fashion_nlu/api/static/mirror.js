@@ -40,9 +40,10 @@ async function post(path, body) {
   const r = await fetch(path, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
   return r.json();
 }
-function showItem(it, note) {
+function showItem(items, note) {
+  const list = [].concat(items), it = list[0];
   $("labelImg").src = `/garment/${it.id}.png`; $("labelImg").style.display = "";
-  $("labelTitle").textContent = describe(it);
+  $("labelTitle").textContent = list.map(describe).join(" + ");
   $("labelNote").textContent = note;
 }
 
@@ -55,7 +56,7 @@ async function sendText(text, voice) {
     const r = await post("/dialogue/turn", { text, session_id: sid });
     const slots = r.nlu.slots.map((s) => `${s.label}=${fmtValue(s.value, s.text)}`).join(", ");
     const k = r.action.kind;
-    const cards = ["SEARCH", "FILTER", "RECOMMEND", "COMPARE"].includes(k)
+    const cards = ["SEARCH", "FILTER", "RECOMMEND", "COMPARE"].includes(k) || (k === "TRY_ON" && r.items.length > 1)
       ? { items: r.items, clickable: k === "SEARCH" || k === "FILTER" } : null;
     add("bot", r.reply, `intent ${r.nlu.intent} (${r.nlu.confidence.toFixed(2)})${slots ? " · " + slots : ""} · action ${k}`, cards);
     react(r);
@@ -69,9 +70,10 @@ async function sendText(text, voice) {
 function react(r) {
   const k = r.action.kind, it = r.items[0];
   if ((k === "TRY_ON" || k === "MODIFY" || k === "SELECT") && it) {
-    avatar.wear(it);
-    showItem(it, k === "SELECT" ? "Selected. Say \"try it on\" to see it." : "Virtual preview only. It does not show your size or fit.");
-    if (k !== "SELECT") photoTryOn(it);
+    const items = k === "TRY_ON" ? r.items : [it]; // "try on black jeans and a white shirt" -> both
+    items.forEach((x) => avatar.wear(x));
+    showItem(items, k === "SELECT" ? "Selected. Say \"try it on\" to see it." : "Virtual preview only. It does not show your size or fit.");
+    if (k !== "SELECT") photoTryOn(items);
   } else if (k === "RECOMMEND" && r.items.length) {
     if (r.active_item) avatar.wear(r.active_item);
     // One suggestion per body slot (two bottoms would just replace each other); the rest stay as cards.
@@ -151,7 +153,10 @@ async function transcribe(blob) {
 
 // ------------------------------------------------------------------ photo try-on
 $("photoBtn").onclick = () => { pendingPhoto = "file"; photoConsent ? $("photoFile").click() : $("consentPhoto").showModal(); };
-$("cameraBtn").onclick = () => { pendingPhoto = "camera"; photoConsent ? openCamera() : $("consentPhoto").showModal(); };
+$("cameraBtn").onclick = async () => {
+  if (!(await hasCamera())) { add("bot", cameraHelp("NotFoundError")); return; } // no point asking for consent
+  pendingPhoto = "camera"; photoConsent ? openCamera() : $("consentPhoto").showModal();
+};
 $("photoYes").onclick = () => { photoConsent = true; $("consentPhoto").close(); pendingPhoto === "camera" ? openCamera() : $("photoFile").click(); };
 $("photoNo").onclick = () => $("consentPhoto").close();
 $("photoFile").onchange = async (e) => { const f = e.target.files[0]; e.target.value = ""; if (f) setPhoto(await shrink(f)); };
@@ -176,9 +181,26 @@ function setPhoto(blob) {
     : "Photo added, but the GPU try-on service is not ready, so items are shown on the hologram only.");
 }
 let camStream = null;
+async function hasCamera() {
+  if (!navigator.mediaDevices?.getUserMedia) return false;
+  try { return (await navigator.mediaDevices.enumerateDevices()).some((d) => d.kind === "videoinput"); }
+  catch { return true; } // cannot tell: let getUserMedia report the reason
+}
+function cameraHelp(name) { // say why, so the user can fix it (the browser only gives an error name)
+  const why = {
+    NotFoundError: "No camera was found. The browser sees no camera on this computer: check that the camera is " +
+      "switched on (some laptops have a camera key or privacy switch) and that it works in the Windows Camera app.",
+    OverconstrainedError: "The camera does not support the requested picture size.",
+    NotAllowedError: "Camera access is blocked. Allow the camera for this page (browser address bar) and in " +
+      "Windows Settings > Privacy & security > Camera, then try again.",
+    NotReadableError: "The camera could not start: another app (Teams, Zoom, the Camera app, ...) may be using it. " +
+      "Close that app and try again.",
+  }[name] || `The camera could not be opened (${name}).`;
+  return `${why} You can upload a photo instead.`;
+}
 async function openCamera() {
-  try { camStream = await navigator.mediaDevices.getUserMedia({ video: { width: 960, height: 1280 } }); }
-  catch { add("bot", "I could not open the camera. You can upload a photo instead."); return; }
+  try { camStream = await navigator.mediaDevices.getUserMedia({ video: { width: { ideal: 960 }, height: { ideal: 1280 } } }); }
+  catch (e) { add("bot", cameraHelp(e.name)); return; }
   $("video").srcObject = camStream; $("cameraDlg").showModal();
 }
 function closeCamera() { if (camStream) camStream.getTracks().forEach((t) => t.stop()); camStream = null; $("cameraDlg").close(); }
@@ -190,23 +212,33 @@ $("snap").onclick = async () => {
   closeCamera(); setPhoto(await shrink(blob));
 };
 
-async function photoTryOn(item) {
+async function photoTryOn(items) {
+  items = [].concat(items);
   if (!photoBlob || !photoConsent) return;
-  if (!CLOTHING.has(slotOf(item.category))) {
-    resultNote(`Photo try-on covers clothing only; the ${item.category} is shown on the hologram.`); return;
+  const wearable = items.filter((it) => CLOTHING.has(slotOf(it.category)));
+  if (!wearable.length) {
+    resultNote(`Photo try-on covers clothing only; the ${items.map((i) => i.category).join(" and ")} ${items.length > 1 ? "are" : "is"} shown on the hologram.`);
+    return;
   }
   if (!tryonReady) { resultNote("The GPU try-on service is not ready; showing the hologram only."); return; }
-  if (tryonRunning) { tryonQueued = item; return; } // keep only the latest request
+  if (tryonRunning) { tryonQueued = items; return; } // keep only the latest request
   tryonRunning = true;
   $("photoResult").style.display = "block"; $("resultImg").style.opacity = 0.35;
-  $("resultNote").textContent = `Drawing the ${item.color} ${item.category} on your photo…`;
   try {
-    const fd = new FormData(); fd.append("item_id", item.id); fd.append("consent", "true"); fd.append("photo", photoBlob, "photo.jpg");
-    const r = await fetch("/tryon", { method: "POST", body: fd });
-    const j = await r.json();
-    if (!r.ok) throw new Error(j.detail || r.status);
-    $("resultImg").src = j.image; $("resultImg").style.opacity = 1;
-    $("resultNote").textContent = `${describe(item)} · ${(j.processing_ms / 1000).toFixed(0)} s on the GPU. ${j.notice}`;
+    // Several garments: draw them one after another, each on the previous result (about 35 s each).
+    let input = photoBlob, total = 0, notice = "";
+    for (const [n, item] of wearable.entries()) {
+      $("resultNote").textContent = `Drawing the ${item.color} ${item.category} on your photo` +
+        (wearable.length > 1 ? ` (${n + 1} of ${wearable.length})…` : "…");
+      const fd = new FormData(); fd.append("item_id", item.id); fd.append("consent", "true"); fd.append("photo", input, "photo.jpg");
+      const r = await fetch("/tryon", { method: "POST", body: fd });
+      const j = await r.json();
+      if (!r.ok) throw new Error(j.detail || r.status);
+      $("resultImg").src = j.image; total += j.processing_ms; notice = j.notice;
+      if (n < wearable.length - 1) input = await (await fetch(j.image)).blob();
+    }
+    $("resultImg").style.opacity = 1;
+    $("resultNote").textContent = `${wearable.map(describe).join(" + ")} · ${(total / 1000).toFixed(0)} s on the GPU. ${notice}`;
   } catch (e) {
     $("resultNote").textContent = `Photo try-on failed: ${e.message}`; $("resultImg").style.opacity = 1;
   } finally {

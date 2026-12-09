@@ -88,3 +88,53 @@ def test_http_endpoints():
     assert client.post("/dialogue/turn", json={"text": "show me black shirts", "session_id": "t1"}).json()["action"]["kind"] == "SEARCH"
     assert client.post("/nlp/understand", json={"text": "", "session_id": "t1"}).status_code == 422
     assert "<title>" in client.get("/").text
+
+
+class _ScriptedNLU:
+    """Stands in for the transformer, which (unlike the rule model) tags garment words outside the catalogue."""
+    name = "scripted"
+
+    def predict(self, texts):
+        from fashion_nlu.models.base import PredSpan, Prediction
+        out = []
+        for t in texts:
+            spans = []
+            for word, label, value in (("black", "COLOR", "black"), ("white", "COLOR", "white"),
+                                       ("sweatpants", "CATEGORY", None), ("shirt", "CATEGORY", "shirt")):
+                i = t.find(word)
+                if i >= 0:
+                    spans.append(PredSpan(i, i + len(word), label, value))
+            intent = "TRY_ON_ITEM" if t.startswith("try") else "SEARCH_CLOTHING"
+            out.append(Prediction(intent, spans, {intent: 1.0}))
+        return out
+
+
+def test_try_on_several_garments_pairs_each_colour_with_its_garment(assistant):
+    r = assistant.turn("f", "try on black jeans and a white shirt")
+    got = [(i["category"], i["color"]) for i in r["items"]]
+    assert r["action"]["kind"] == "TRY_ON" and got == [("jeans", "black"), ("shirt", "white")]
+    assert "not guarantee fit" in r["reply"]
+    r = assistant.turn("g", "try on jeans in black and a white shirt")
+    assert [(i["category"], i["color"]) for i in r["items"]] == [("jeans", "black"), ("shirt", "white")]
+
+
+def test_search_for_two_garments_lists_both(assistant):
+    r = assistant.turn("h", "show me black jeans and white shirts")
+    assert {i["category"] for i in r["items"]} == {"jeans", "shirt"}
+    assert assistant.state("h").last_results == tuple(i["id"] for i in r["items"])  # "the second one" refers to this list
+
+
+def test_garments_outside_the_catalogue_are_reported_not_replaced():
+    a = FashionAssistant(_ScriptedNLU())
+    r = a.turn("i", "try on black sweatpants")
+    assert r["action"]["kind"] == "NOT_IN_CATALOG" and "don't have sweatpants" in r["reply"] and not r["items"]
+    assert a.state("i").active_item is None
+    r = a.turn("i", "try on black sweatpants and white shirt")  # 'black' belongs to the sweatpants: dropped with them
+    assert [(i["category"], i["color"]) for i in r["items"]] == [("shirt", "white")]
+    assert r["reply"].startswith("I don't have sweatpants in the catalogue.")
+
+
+def test_try_on_by_description_says_when_it_is_only_the_closest(assistant):
+    r = assistant.turn("j", "try on a green dress")
+    if r["items"][0]["color"] != "green":
+        assert r["reply"].startswith("I don't have a green dress")
