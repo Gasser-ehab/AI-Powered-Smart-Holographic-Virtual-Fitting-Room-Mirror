@@ -49,7 +49,7 @@ allow it on *private* networks only. Guest and many university Wi-Fi networks st
 other; a phone hotspot or a home router works.
 
 Environment variables: `FASHION_NLU_MODEL` (rules | transformer | path), `FASHION_TRYON_URL`
-(default `http://127.0.0.1:8001`), `FASHION_TRYON_STEPS` (default 30), `FASHION_STT_MODEL` (default `base.en`),
+(default `http://127.0.0.1:8001`), `FASHION_TRYON_STEPS` (default 20; was 30), `FASHION_STT_MODEL` (default `base.en`),
 `FASHION_WARMUP=0` to skip loading models at start-up.
 
 ## 3. Components
@@ -68,13 +68,22 @@ turning the camera off clears it. This computer's own webcam can be used instead
 layout (camera on top, conversation below) is used on tall screens such as a mirror display.
 
 **Building an outfit.** Try-ons add up: the first takes the picture, and each later garment is drawn on the previous
-result, so "try on a red shirt" and then "try on black trousers" ends with both (about 35 s per garment; requests
+result, so "try on a red shirt" and then "try on black trousers" ends with both (about 25 s per garment; requests
 made while one is drawing wait their turn). A garment for a slot already taken replaces it; a dress replaces top and
 bottom, and a top or bottom after a dress redraws the outfit on the original picture. **Undo** also takes back the
 last try-on, **New picture** draws the whole outfit again on a fresh camera picture (if the person moved), and
 **Start over**, Reset, a new photo or turning the camera off begin a new outfit. Each step re-draws an already
 generated image, so small changes can build up over several garments; this was checked only with a two-garment
 outfit (shirt, then trousers) on one example image.
+
+**Speed and the progress display.** The try-on default is 20 denoising steps instead of 30 (about 25 s per garment
+instead of 35). Judged by eye on one example image with one garment, 20 and 15 steps looked about the same as 30
+and 10 steps gave a faded garment; this is not a quality measurement. While a garment is drawn, the page shows the
+stage (taking the picture, finding the outline, drawing, checking the picture), the step ("step 8 of 20"), an
+estimate of the time left from the steps done so far, and a progress bar. The GPU service reports the step by
+counting calls to the scheduler's `step` (CatVTON's loop has no progress callback; its code is not changed), at
+`/progress`, which the main API forwards at `/tryon/progress`. There is one record for the GPU because it draws one
+image at a time.
 
 **Voice input** (`fashion_nlu/speech/stt.py`, `static/listen.js`). Hands-free: after consent the mirror keeps
 listening (green 🎤). An adaptive loudness threshold on the raw microphone signal (AudioWorklet) finds each spoken
@@ -100,7 +109,7 @@ category, colour and pattern only: it does not model the user's body, size or fi
 "Try on black jeans and a white shirt" is split into one request per garment: a colour, style, material or
 pattern belongs to the garment after it ("black jeans") unless it follows a garment with no "and"/","/"with" in
 between ("jeans in black"). Each garment is looked up like a single try-on, all of them are worn on the hologram,
-and on the photo they are drawn one after another, each on the previous result (about 35 s per garment). A search
+and on the photo they are drawn one after another, each on the previous result (about 25 s per garment). A search
 for two garments ("black jeans and white shirts") lists results for each in turn. Garment words outside the
 catalogue ("sweatpants") are reported ("I don't have sweatpants in the catalogue") instead of being ignored, and
 a try-on by description says when the item shown is only the closest match ("I don't have a green dress, so here
@@ -131,6 +140,8 @@ RTX 4060 Laptop GPU (8 GB), driver 560.94 / CUDA 12.6; CPU inference for speech.
 |---|---|
 | Try-on service load (all models) | 26–60 s (60 s first time, 26 s with warm disk cache) |
 | Try-on, one image, 30 steps, 768 × 1024 | 35–37 s on the GPU; 37.6 s end to end through the main API |
+| Try-on, same red shirt on one example image, 30 / 20 / 15 / 10 steps | 35.3 / 24.6 / 19.4 / 14.2 s |
+| Try-on through the mirror page with the live status, 20 steps | 26 s on the GPU |
 | Try-on peak GPU memory | 4.56 GB |
 | Speech warm-up at start-up | 12.8 s (of which voice-activity model 8.8 s) |
 | Speech, 3.4 s clip after warm-up | 1.1–1.4 s |
@@ -204,6 +215,6 @@ The non-commercial CatVTON licence and the research-only parser limit this demo 
 3. Garment images are procedural drawings of a synthetic catalogue, not product photos; CatVTON was trained on
    real garment photos, so results are rougher than in its paper, and full-length garments are unreliable.
 4. The repaint mask uses a SegFormer clothes parser instead of CatVTON's DensePose + SCHP masks.
-5. Try-on takes about 35 s per image on a laptop GPU, too slow for a live mirror; the hologram gives the immediate
+5. Try-on takes about 25 s per garment on a laptop GPU (20 steps), too slow for a live mirror; the hologram gives the immediate
    feedback. No real-time video try-on.
 6. The hologram is a stylised mannequin, not the user's body, and shows no size or fit.

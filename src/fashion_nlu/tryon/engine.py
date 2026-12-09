@@ -15,6 +15,7 @@ The output is an illustration of a garment on a photo. It is NOT a fit or size p
 
 from __future__ import annotations
 
+import functools
 import os
 import sys
 import threading
@@ -108,12 +109,14 @@ class TryOnResult:
 
 
 class TryOnEngine:
-    def __init__(self, device: str = "cuda", steps: int = 30, safety_check: bool = True) -> None:
+    def __init__(self, device: str = "cuda", steps: int = 20, safety_check: bool = True) -> None:
         if not torch.cuda.is_available() and device == "cuda":
             raise RuntimeError("CUDA is not available: photo try-on needs the GPU environment (.venv-tryon)")
         if not (CATVTON_CODE / "model" / "pipeline.py").exists():
             raise RuntimeError("CatVTON code missing: run scripts/setup_demo_models.py")
         self.device, self.steps = device, steps
+        # What the GPU is doing now, for the page's progress display (one generation at a time, so one record).
+        self.progress: dict = {"stage": "idle", "step": 0, "total": 0, "t0": 0.0, "draw_t0": 0.0}
         self.dtype = torch.bfloat16 if torch.cuda.is_bf16_supported() else torch.float16
         self._lock = threading.Lock()
         t0 = time.perf_counter()
@@ -177,14 +180,32 @@ class TryOnEngine:
             raise ValueError(f"cloth_type must be one of {sorted(GARMENT)}")
         person = resize_crop(ImageOps.exif_transpose(person).convert("RGB"))
         garment = ImageOps.pad(garment.convert("RGB"), SIZE, color=(255, 255, 255))
+        n = steps or self.steps
         with self._lock:  # one generation at a time on an 8 GB GPU
             t0 = time.perf_counter()
-            mask = Image.fromarray(agnostic_mask(self.parse(person), cloth_type).astype(np.uint8) * 255)
-            if self._unsafe(person):
-                return TryOnResult(None, mask, round((time.perf_counter() - t0) * 1000, 1), True)
-            gen = torch.Generator(device=self.device).manual_seed(seed)
-            out = self.pipe(image=person, condition_image=garment, mask=mask,
-                            num_inference_steps=steps or self.steps, guidance_scale=2.5,
-                            height=SIZE[1], width=SIZE[0], generator=gen)[0]
-            blocked = self._unsafe(out)
-            return TryOnResult(None if blocked else out, mask, round((time.perf_counter() - t0) * 1000, 1), blocked)
+            prog = self.progress
+            prog.update(stage="outline", step=0, total=n, t0=time.time(), draw_t0=0.0)
+            sched = self.pipe.noise_scheduler
+            original_step = sched.step
+
+            @functools.wraps(original_step)  # keeps the signature: CatVTON inspects it for eta/generator
+            def counted_step(*args, **kwargs):  # CatVTON's loop has no callback: count scheduler steps instead
+                prog["step"] += 1
+                return original_step(*args, **kwargs)
+            try:
+                mask = Image.fromarray(agnostic_mask(self.parse(person), cloth_type).astype(np.uint8) * 255)
+                if self._unsafe(person):
+                    return TryOnResult(None, mask, round((time.perf_counter() - t0) * 1000, 1), True)
+                gen = torch.Generator(device=self.device).manual_seed(seed)
+                prog.update(stage="drawing", draw_t0=time.time())
+                sched.step = counted_step
+                out = self.pipe(image=person, condition_image=garment, mask=mask,
+                                num_inference_steps=n, guidance_scale=2.5,
+                                height=SIZE[1], width=SIZE[0], generator=gen)[0]
+                prog["stage"] = "checking"
+                blocked = self._unsafe(out)
+                return TryOnResult(None if blocked else out, mask, round((time.perf_counter() - t0) * 1000, 1), blocked)
+            finally:
+                if "step" in sched.__dict__:
+                    del sched.step  # back to the class method
+                prog["stage"] = "idle"

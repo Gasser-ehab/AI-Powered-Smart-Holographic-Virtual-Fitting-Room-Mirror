@@ -121,3 +121,54 @@ def test_tryon_mask_covers_garment_and_reach_but_protects_face_and_other_clothes
     assert not m[20, 60] and not m[150, 60]                 # face and trousers kept
     low = E.agnostic_mask(parse, "lower")
     assert low[150, 60] and not low[60, 60] and not low[20, 60]
+
+
+def test_tryon_progress_is_forwarded_and_degrades_quietly(client, monkeypatch):
+    c, _ = client
+    assert c.get("/tryon/progress").json()["stage"] == "unavailable"  # no GPU service
+    import httpx
+    monkeypatch.setattr(httpx, "get", lambda url, timeout: httpx.Response(200, json={"stage": "drawing", "step": 7, "total": 20}))
+    assert c.get("/tryon/progress").json() == {"stage": "drawing", "step": 7, "total": 20}
+
+
+def test_engine_counts_denoising_steps_without_changing_the_scheduler():
+    pytest.importorskip("torch")
+    import inspect
+    import threading
+
+    import numpy as np
+
+    from fashion_nlu.tryon import engine as E
+    from fashion_nlu.tryon import server
+
+    seen = []
+
+    class Scheduler:
+        def step(self, model_output, timestep, sample, eta=0.0, generator=None):
+            return sample
+
+    class Pipe:  # stands in for CatVTON: checks the step signature, then denoises
+        def __init__(self):
+            self.noise_scheduler = Scheduler()
+
+        def __call__(self, num_inference_steps, **kw):
+            assert "eta" in inspect.signature(self.noise_scheduler.step).parameters  # CatVTON's own check
+            for _ in range(num_inference_steps):
+                self.noise_scheduler.step(None, 0, None)
+                seen.append(eng.progress["step"])
+            return [Image.new("RGB", E.SIZE)]
+
+    eng = E.TryOnEngine.__new__(E.TryOnEngine)
+    eng.steps, eng.device, eng._lock, eng.pipe = 20, "cpu", threading.Lock(), Pipe()
+    eng.progress = {"stage": "idle", "step": 0, "total": 0, "t0": 0.0, "draw_t0": 0.0}
+    eng.parse = lambda person: np.zeros(person.size[::-1], dtype=np.int64)
+    eng._unsafe = lambda image: False
+    res = eng(Image.new("RGB", (300, 400)), Image.new("RGB", (300, 400)), "upper", steps=12)
+    assert res.image is not None and seen == list(range(1, 13))
+    assert eng.progress["total"] == 12 and eng.progress["stage"] == "idle"
+    assert "step" not in eng.pipe.noise_scheduler.__dict__  # the scheduler is left as it was
+    server._state["engine"] = eng
+    try:
+        assert server.progress()["stage"] == "idle" and server.progress()["step"] == 12
+    finally:
+        server._state["engine"] = None

@@ -168,7 +168,7 @@ function setPhoto(blob) {
   $("photoClear").style.display = blob ? "" : "none";
   $("photoBtn").textContent = blob ? "Change photo" : "Add my photo for try-on";
   if (!blob) $("photoResult").style.display = "none";
-  else add("bot", tryonReady ? "Photo added. Each try-on will also be drawn on your photo (about 20–60 s on the GPU)."
+  else add("bot", tryonReady ? "Photo added. Each try-on will also be drawn on your photo (about 25 s per garment on the GPU)."
     : "Photo added, but the GPU try-on service is not ready, so items are shown on the hologram only.");
 }
 // ------------------------------------------------------------------ mirror camera (the phone in the mirror)
@@ -305,6 +305,7 @@ async function drawOutfit(newItems, fresh, turn) {
   }
   let base = fit.base, mirrored = fit.mirrored;
   if (fresh || !fit.base) { // a new picture: the live camera wins over an uploaded photo (the person is standing there)
+    if (cam.on && cam.source) showStatus("📸 Taking your picture…", 0);
     const live = await snapshot();
     base = live || (photoConsent ? photoBlob : null); mirrored = !!live;
     if (!base) { resultNote("The mirror camera has no picture yet; showing the hologram only."); return; }
@@ -313,15 +314,16 @@ async function drawOutfit(newItems, fresh, turn) {
   let input = rebuild ? base : fit.result;
   $("resultImg").classList.toggle("mirrored", mirrored); // match the mirror-image live view
   $("resultImg").src = URL.createObjectURL(input);
-  $("photoResult").style.display = "block"; $("resultImg").style.opacity = 0.35;
+  $("photoResult").style.display = "block"; $("photoResult").classList.add("drawing");
   try {
     let total = 0, notice = "";
     for (const [n, item] of todo.entries()) {
-      $("resultNote").textContent = `Drawing the ${item.color} ${item.category}` +
+      const label = `Putting on the ${item.color} ${item.category}` +
         (kept.length ? ` (keeping the ${kept.map((w) => `${w.color} ${w.category}`).join(" and ")})` : "") +
-        (todo.length > 1 ? ` · ${n + 1} of ${todo.length}…` : "…");
+        (todo.length > 1 ? ` · ${n + 1} of ${todo.length}` : "");
+      const stop = watchProgress(label, n, todo.length);
       const fd = new FormData(); fd.append("item_id", item.id); fd.append("consent", "true"); fd.append("photo", input, "photo.jpg");
-      const r = await fetch("/tryon", { method: "POST", body: fd });
+      const r = await fetch("/tryon", { method: "POST", body: fd }).finally(stop);
       const j = await r.json();
       if (!r.ok) throw new Error(j.detail || r.status);
       $("resultImg").src = j.image; total += j.processing_ms; notice = j.notice;
@@ -329,12 +331,42 @@ async function drawOutfit(newItems, fresh, turn) {
     }
     fit.history.push({ turn, base: fit.base, result: fit.result, mirrored: fit.mirrored, worn: fit.worn });
     Object.assign(fit, { base, result: input, mirrored, worn });
-    $("resultImg").style.opacity = 1;
-    $("resultNote").textContent = `Wearing: ${worn.map(describe).join(" + ")} · ${(total / 1000).toFixed(0)} s on the GPU. ${notice}`;
+    showStatus(`✅ Wearing: ${worn.map(describe).join(" + ")} · ${(total / 1000).toFixed(0)} s on the GPU. ${notice}`, null);
   } catch (e) {
-    $("resultNote").textContent = `Photo try-on failed: ${e.message}`; $("resultImg").style.opacity = 1;
+    showStatus(`Photo try-on failed: ${e.message}`, null);
     if (fit.result) $("resultImg").src = URL.createObjectURL(fit.result);
-  } finally { fitButtons(); }
+  } finally { $("photoResult").classList.remove("drawing"); fitButtons(); }
+}
+// Status while the GPU draws: the stage and denoising step come from the try-on service (polled), the time left
+// is estimated from the steps done so far. frac = share of the whole outfit done (null hides the bar).
+function showStatus(text, frac) {
+  $("resultNote").textContent = text;
+  const bar = $("fitBar");
+  bar.style.display = frac === null ? "none" : "";
+  if (frac !== null) bar.firstElementChild.style.width = `${Math.round(Math.min(1, frac) * 100)}%`;
+}
+function watchProgress(label, n, count) {
+  let on = true;
+  showStatus(`👕 ${label}…`, n / count);
+  (async () => {
+    while (on) {
+      try {
+        const p = await (await fetch("/tryon/progress", { cache: "no-store" })).json();
+        if (!on) break;
+        let part = 0, text = `👕 ${label}…`;
+        if (p.stage === "outline") { part = 0.04; text = `👕 ${label} · finding your outline…`; }
+        else if (p.stage === "drawing" && p.total) {
+          part = 0.05 + 0.9 * p.step / p.total;
+          const left = p.step >= 2 ? Math.max(1, Math.round(p.drawing_s / p.step * (p.total - p.step) + 1)) : null;
+          text = p.step ? `👕 ${label} · step ${p.step} of ${p.total}` + (left ? ` · about ${left} s left` : "")
+            : `👕 ${label} · starting to draw…`;
+        } else if (p.stage === "checking") { part = 0.97; text = `👕 ${label} · checking the picture…`; }
+        showStatus(text, (n + part) / count);
+      } catch { /* keep the last status */ }
+      await sleep(400);
+    }
+  })();
+  return () => { on = false; };
 }
 function showFit() { // after undo: the outfit as it was
   if (!fit.result) { $("photoResult").style.display = "none"; return; }

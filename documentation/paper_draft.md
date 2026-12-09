@@ -137,7 +137,7 @@ benchmark.
   item. Optional photo try-on runs CatVTON on a GPU in a separate service, with the repaint region taken from a
   SegFormer clothes parser (Xie et al., 2021) instead of CatVTON's DensePose/SCHP masks; the garment inputs are
   procedural drawings of the synthetic catalogue. Camera and microphone use require consent, and nothing is
-  stored. Details, licences and single-run timings (about 35 s per try-on image on a laptop GPU, about 1.3 s per
+  stored. Details, licences and single-run timings (about 25 s per try-on image at 20 denoising steps on a laptop GPU, about 1.3 s per
   short voice command on CPU) are in `documentation/demo_integration.md`.
 
 ## 6. Experimental setup

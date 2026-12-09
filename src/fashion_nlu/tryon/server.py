@@ -25,7 +25,7 @@ MAX_BYTES = 12 * 1024 * 1024
 def _load() -> None:
     try:
         from fashion_nlu.tryon.engine import TryOnEngine
-        _state["engine"] = TryOnEngine(steps=int(os.environ.get("FASHION_TRYON_STEPS", "30")))
+        _state["engine"] = TryOnEngine(steps=int(os.environ.get("FASHION_TRYON_STEPS", "20")))
     except Exception as e:  # reported by /health; the main app then shows try-on as unavailable
         _state["error"] = f"{type(e).__name__}: {e}"
 
@@ -48,6 +48,20 @@ def health() -> dict:
         info.update(device=torch.cuda.get_device_name(0), dtype=str(eng.dtype).replace("torch.", ""),
                     steps=eng.steps, load_s=eng.load_s)
     return info
+
+
+@app.get("/progress")
+def progress() -> dict:
+    """What the GPU is doing now: stage (idle | outline | drawing | checking), denoising step and total."""
+    import time
+    eng = _state["engine"]
+    if eng is None:
+        return {"stage": "loading", "step": 0, "total": 0, "elapsed_s": 0.0, "drawing_s": 0.0}
+    p = dict(eng.progress)
+    now = time.time()
+    return {"stage": p["stage"], "step": p["step"], "total": p["total"],
+            "elapsed_s": round(now - p["t0"], 2) if p["t0"] else 0.0,
+            "drawing_s": round(now - p["draw_t0"], 2) if p["draw_t0"] and p["stage"] == "drawing" else 0.0}
 
 
 def _image(data: bytes, what: str) -> Image.Image:

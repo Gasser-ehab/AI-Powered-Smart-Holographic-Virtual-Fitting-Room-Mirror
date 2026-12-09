@@ -198,6 +198,16 @@ def tryon_status() -> dict:
         return {"available": False, "ready": False, "error": "try-on service is not running"}
 
 
+@app.get("/tryon/progress")
+def tryon_progress() -> dict:
+    """The GPU's current stage and denoising step, polled by the page while a try-on is drawn."""
+    import httpx
+    try:
+        return httpx.get(f"{TRYON_URL}/progress", timeout=1.0).json()
+    except Exception:
+        return {"stage": "unavailable", "step": 0, "total": 0, "elapsed_s": 0.0, "drawing_s": 0.0}
+
+
 @app.post("/tryon")
 def tryon(item_id: str = Form(...), consent: bool = Form(False), photo: UploadFile = File(...)) -> dict:
     """Render the catalogue item on the user's photo. Requires consent=true; the photo is never stored."""
