@@ -67,6 +67,15 @@ open (it polls; after 10 s without a poll the phone is paused); only the newest 
 turning the camera off clears it. This computer's own webcam can be used instead from the same dialog. A portrait
 layout (camera on top, conversation below) is used on tall screens such as a mirror display.
 
+**Building an outfit.** Try-ons add up: the first takes the picture, and each later garment is drawn on the previous
+result, so "try on a red shirt" and then "try on black trousers" ends with both (about 35 s per garment; requests
+made while one is drawing wait their turn). A garment for a slot already taken replaces it; a dress replaces top and
+bottom, and a top or bottom after a dress redraws the outfit on the original picture. **Undo** also takes back the
+last try-on, **New picture** draws the whole outfit again on a fresh camera picture (if the person moved), and
+**Start over**, Reset, a new photo or turning the camera off begin a new outfit. Each step re-draws an already
+generated image, so small changes can build up over several garments; this was checked only with a two-garment
+outfit (shirt, then trousers) on one example image.
+
 **Voice input** (`fashion_nlu/speech/stt.py`, `static/listen.js`). Hands-free: after consent the mirror keeps
 listening (green 🎤). An adaptive loudness threshold on the raw microphone signal (AudioWorklet) finds each spoken
 command, with 0.45 s kept from before it starts so the first word is not cut, and ends it after 0.9 s of quiet

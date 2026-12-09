@@ -10,7 +10,8 @@ const avatar = createAvatar($("avatar"));
 const ORD = ["first", "second", "third", "fourth", "fifth"];
 const CLOTHING = new Set(["top", "outer", "bottom", "full"]);
 let busy = false, voiceConsent = false, photoConsent = false, cameraConsent = false, photoBlob = null, photoUrl = null;
-let tryonReady = false, tryonRunning = false, tryonQueued = null;
+let tryonReady = false;
+let turnNo = 0; const turnLog = []; // dialogue turns, so Undo can also take back a try-on
 
 // ------------------------------------------------------------------ chat log
 function add(cls, text, meta, cards) {
@@ -60,7 +61,8 @@ async function sendText(text, voice) {
     const cards = ["SEARCH", "FILTER", "RECOMMEND", "COMPARE"].includes(k) || (k === "TRY_ON" && r.items.length > 1)
       ? { items: r.items, clickable: k === "SEARCH" || k === "FILTER" } : null;
     add("bot", r.reply, `intent ${r.nlu.intent} (${r.nlu.confidence.toFixed(2)})${slots ? " · " + slots : ""} · action ${k}`, cards);
-    react(r);
+    turnLog.push(++turnNo);
+    react(r, turnNo);
   } catch (err) {
     add("bot", "Sorry, something went wrong. Please try again.");
   } finally {
@@ -68,13 +70,13 @@ async function sendText(text, voice) {
   }
 }
 
-function react(r) {
+function react(r, turn) {
   const k = r.action.kind, it = r.items[0];
   if ((k === "TRY_ON" || k === "MODIFY" || k === "SELECT") && it) {
     const items = k === "TRY_ON" ? r.items : [it]; // "try on black jeans and a white shirt" -> both
     items.forEach((x) => avatar.wear(x));
     showItem(items, k === "SELECT" ? "Selected. Say \"try it on\" to see it." : "Virtual preview only. It does not show your size or fit.");
-    if (k !== "SELECT") photoTryOn(items);
+    if (k !== "SELECT") photoTryOn(items, turn);
   } else if (k === "RECOMMEND" && r.items.length) {
     if (r.active_item) avatar.wear(r.active_item);
     // One suggestion per body slot (two bottoms would just replace each other); the rest stay as cards.
@@ -88,13 +90,18 @@ $("f").addEventListener("submit", (e) => { e.preventDefault(); const t = $("t");
 $("undo").onclick = async () => {
   const r = await post("/dialogue/undo", { session_id: sid });
   add("bot", r.reply);
-  avatar.reset();
+  const turn = turnLog.pop();
+  await fitChain; // a try-on still drawing finishes first, then is taken back
+  if (turn && fit.history.length && fit.history[fit.history.length - 1].turn === turn) {
+    Object.assign(fit, fit.history.pop()); showFit(); fitButtons();
+  }
+  avatar.reset(); fit.worn.forEach((w) => avatar.wear(w));
   const id = r.state && r.state.active_item;
   if (id) { const it = await (await fetch(`/catalog/${id}`)).json(); avatar.wear(it); showItem(it, "Back to the previous item."); }
 };
 $("reset").onclick = async () => {
   await post("/dialogue/reset", { session_id: sid });
-  $("log").innerHTML = ""; avatar.reset(); $("photoResult").style.display = "none";
+  $("log").innerHTML = ""; avatar.reset(); clearFit(); turnLog.length = 0;
   $("labelImg").style.display = "none"; $("labelTitle").textContent = "Nothing selected yet";
   $("labelNote").textContent = "Say or type what you are looking for."; greet();
 };
@@ -156,7 +163,7 @@ async function shrink(fileOrBlob) { // at most 1280 px tall, JPEG: smaller uploa
 }
 function setPhoto(blob) {
   if (photoUrl) URL.revokeObjectURL(photoUrl);
-  photoBlob = blob; photoUrl = blob ? URL.createObjectURL(blob) : null;
+  photoBlob = blob; photoUrl = blob ? URL.createObjectURL(blob) : null; clearFit(); // a new photo: a new outfit
   $("photoThumb").src = photoUrl || ""; $("photoThumb").style.display = blob ? "" : "none";
   $("photoClear").style.display = blob ? "" : "none";
   $("photoBtn").textContent = blob ? "Change photo" : "Add my photo for try-on";
@@ -213,6 +220,7 @@ function cameraOff() {
   if (cam.stream) cam.stream.getTracks().forEach((t) => t.stop());
   cam.stream = null; cam.source = null; cam.last = null;
   if (cam.url) URL.revokeObjectURL(cam.url); cam.url = null; $("live").removeAttribute("src");
+  if (fit.mirrored) clearFit(); // the person left: their pictures go too
   setLive();
 }
 async function useLocalCamera() {
@@ -244,6 +252,7 @@ function setLive() {
   st.classList.toggle("live-local", cam.on && cam.source === "local");
   chip("chipCam", !cam.on ? "Camera: off" : cam.source === "phone" ? "Camera: phone (live)" :
     cam.source === "local" ? "Camera: this computer (live)" : "Camera: waiting for the phone", cam.on && cam.source ? "ok" : cam.on ? "warn" : "");
+  fitButtons();
 }
 async function snapshot() { // the picture used for try-on: the person as they are right now
   if (!cam.on || !cameraConsent) return null;
@@ -258,7 +267,24 @@ async function snapshot() { // the picture used for try-on: the person as they a
   return blob;
 }
 
-async function photoTryOn(items) {
+// ------------------------------------------------------------------ photo try-on: one outfit, built up garment by garment
+// The first try-on takes the picture; every later garment is drawn on the previous result, so "a red shirt" and then
+// "black trousers" ends with both on. A garment for a slot that is taken replaces it (a dress replaces top and
+// bottom; a top or bottom after a dress redraws the outfit on the original picture, since half a dress cannot be
+// taken off). "New picture" draws the whole outfit again on a fresh picture; "Start over", Reset, a new photo or
+// turning the camera off start a new outfit. Pictures stay in this page's memory only.
+const fit = { base: null, result: null, mirrored: false, worn: [], history: [] };
+const CLEARS = { full: ["full", "top", "bottom", "outer"], top: ["top", "full"], bottom: ["bottom", "full"], outer: ["outer"] };
+let fitChain = Promise.resolve();
+function clearFit() {
+  fit.base = fit.result = null; fit.worn = []; fit.history = []; fit.mirrored = false;
+  $("photoResult").style.display = "none"; fitButtons();
+}
+function fitButtons() {
+  $("retake").style.display = fit.worn.length && cam.on && cam.source ? "" : "none";
+  $("startOver").style.display = fit.worn.length ? "" : "none";
+}
+function photoTryOn(items, turn) {
   items = [].concat(items);
   if (!(cam.on && cam.source) && !(photoBlob && photoConsent)) return;
   const wearable = items.filter((it) => CLOTHING.has(slotOf(it.category)));
@@ -267,36 +293,56 @@ async function photoTryOn(items) {
     return;
   }
   if (!tryonReady) { resultNote("The GPU try-on service is not ready; showing the hologram only."); return; }
-  if (tryonRunning) { tryonQueued = items; return; } // keep only the latest request
-  const live = await snapshot(); // the live camera wins over an uploaded photo: the person is standing there
-  const input0 = live || (photoConsent ? photoBlob : null);
-  if (!input0) { resultNote("The mirror camera has no picture yet; showing the hologram only."); return; }
-  tryonRunning = true;
-  $("resultImg").classList.toggle("mirrored", !!live); // match the mirror-image live view
-  if (live) $("resultImg").src = URL.createObjectURL(live);
+  // One after another: each request builds on the outfit the previous one left.
+  fitChain = fitChain.then(() => drawOutfit(wearable, false, turn)).catch(() => {});
+}
+async function drawOutfit(newItems, fresh, turn) {
+  let worn = fit.worn.slice(), rebuild = fresh || !fit.result;
+  for (const it of newItems) {
+    const slot = slotOf(it.category), gone = worn.filter((w) => CLEARS[slot].includes(slotOf(w.category)));
+    if (slot !== "full" && gone.some((w) => slotOf(w.category) === "full")) rebuild = true;
+    worn = worn.filter((w) => !gone.includes(w) && w.id !== it.id).concat(it);
+  }
+  let base = fit.base, mirrored = fit.mirrored;
+  if (fresh || !fit.base) { // a new picture: the live camera wins over an uploaded photo (the person is standing there)
+    const live = await snapshot();
+    base = live || (photoConsent ? photoBlob : null); mirrored = !!live;
+    if (!base) { resultNote("The mirror camera has no picture yet; showing the hologram only."); return; }
+  }
+  const todo = rebuild ? worn : newItems, kept = rebuild ? [] : fit.worn.filter((w) => worn.includes(w));
+  let input = rebuild ? base : fit.result;
+  $("resultImg").classList.toggle("mirrored", mirrored); // match the mirror-image live view
+  $("resultImg").src = URL.createObjectURL(input);
   $("photoResult").style.display = "block"; $("resultImg").style.opacity = 0.35;
   try {
-    // Several garments: draw them one after another, each on the previous result (about 35 s each).
-    let input = input0, total = 0, notice = "";
-    for (const [n, item] of wearable.entries()) {
-      $("resultNote").textContent = `Drawing the ${item.color} ${item.category} on your photo` +
-        (wearable.length > 1 ? ` (${n + 1} of ${wearable.length})…` : "…");
+    let total = 0, notice = "";
+    for (const [n, item] of todo.entries()) {
+      $("resultNote").textContent = `Drawing the ${item.color} ${item.category}` +
+        (kept.length ? ` (keeping the ${kept.map((w) => `${w.color} ${w.category}`).join(" and ")})` : "") +
+        (todo.length > 1 ? ` · ${n + 1} of ${todo.length}…` : "…");
       const fd = new FormData(); fd.append("item_id", item.id); fd.append("consent", "true"); fd.append("photo", input, "photo.jpg");
       const r = await fetch("/tryon", { method: "POST", body: fd });
       const j = await r.json();
       if (!r.ok) throw new Error(j.detail || r.status);
       $("resultImg").src = j.image; total += j.processing_ms; notice = j.notice;
-      if (n < wearable.length - 1) input = await (await fetch(j.image)).blob();
+      input = await (await fetch(j.image)).blob();
     }
+    fit.history.push({ turn, base: fit.base, result: fit.result, mirrored: fit.mirrored, worn: fit.worn });
+    Object.assign(fit, { base, result: input, mirrored, worn });
     $("resultImg").style.opacity = 1;
-    $("resultNote").textContent = `${wearable.map(describe).join(" + ")} · ${(total / 1000).toFixed(0)} s on the GPU. ${notice}`;
+    $("resultNote").textContent = `Wearing: ${worn.map(describe).join(" + ")} · ${(total / 1000).toFixed(0)} s on the GPU. ${notice}`;
   } catch (e) {
     $("resultNote").textContent = `Photo try-on failed: ${e.message}`; $("resultImg").style.opacity = 1;
-  } finally {
-    tryonRunning = false;
-    if (tryonQueued) { const next = tryonQueued; tryonQueued = null; photoTryOn(next); }
-  }
+    if (fit.result) $("resultImg").src = URL.createObjectURL(fit.result);
+  } finally { fitButtons(); }
 }
+function showFit() { // after undo: the outfit as it was
+  if (!fit.result) { $("photoResult").style.display = "none"; return; }
+  $("resultImg").classList.toggle("mirrored", fit.mirrored); $("resultImg").src = URL.createObjectURL(fit.result);
+  resultNote(`Wearing: ${fit.worn.map(describe).join(" + ")}.`);
+}
+$("retake").onclick = () => { fitChain = fitChain.then(() => drawOutfit([], true)).catch(() => {}); };
+$("startOver").onclick = () => { clearFit(); avatar.reset(); };
 function resultNote(text) { $("photoResult").style.display = "block"; $("resultNote").textContent = text; }
 
 // ------------------------------------------------------------------ status chips

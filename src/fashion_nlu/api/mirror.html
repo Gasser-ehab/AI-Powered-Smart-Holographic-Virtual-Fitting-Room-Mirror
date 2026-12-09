@@ -26,6 +26,8 @@
   #photoResult img { width:100%; border-radius:8px; display:block; }
   #photoResult .n { font-size:11.5px; color:var(--mute); margin-top:6px; }
   #photoResult .x { position:absolute; top:4px; right:8px; cursor:pointer; color:var(--mute); }
+  #photoResult .fitbar { display:flex; gap:8px; margin-top:6px; }
+  #photoResult .fitbar button { font-size:12px; padding:4px 10px; }
   .tag { position:absolute; top:16px; left:18px; font-size:12px; color:var(--mute); }
   #side { display:flex; flex-direction:column; min-height:0; }
   #log { flex:1; overflow:auto; padding:16px 18px; display:flex; flex-direction:column; gap:10px; }
@@ -56,7 +58,7 @@
   #stage.live .tag { z-index:2; text-shadow:0 1px 3px #000; color:#dfe9f7; }
   #stage.live #itemLabel { z-index:3; }
   #stage.live #photoResult { inset:12px 12px 96px 12px; width:auto; z-index:4; }
-  #stage.live #photoResult img { height:calc(100% - 64px); object-fit:contain; background:#000; }
+  #stage.live #photoResult img { height:calc(100% - 100px); object-fit:contain; background:#000; }
   img.mirrored { transform:scaleX(-1); }
   #flash { position:absolute; inset:0; background:#fff; opacity:0; pointer-events:none; z-index:5; }
   #flash.on { animation: flash .45s ease-out; } @keyframes flash { 15% { opacity:.8; } 100% { opacity:0; } }
@@ -86,7 +88,7 @@
     <canvas id="avatar" aria-label="3D hologram avatar showing the selected item"></canvas>
     <div id="flash"></div>
     <span class="tag">3D hologram · drag to turn</span>
-    <div id="photoResult"><span class="x" id="closeResult" title="Hide">✕</span><img id="resultImg" alt="Photo try-on result"><div class="n" id="resultNote"></div></div>
+    <div id="photoResult"><span class="x" id="closeResult" title="Hide">✕</span><img id="resultImg" alt="Photo try-on result"><div class="n" id="resultNote"></div><div class="fitbar"><button type="button" id="retake" style="display:none" title="Take a new picture and draw the whole outfit on it">New picture</button><button type="button" id="startOver" style="display:none" title="Take everything off and start a new outfit">Start over</button></div></div>
     <div id="itemLabel"><img id="labelImg" alt="" style="display:none"><div><div class="t" id="labelTitle">Nothing selected yet</div>
       <div class="n" id="labelNote">Say or type what you are looking for, then "try the second one".</div></div></div>
   </section>
