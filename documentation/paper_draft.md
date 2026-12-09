@@ -66,7 +66,7 @@ paths. Fashion IQ (Wu et al., 2021) collects human-written relative captions bet
 
 **Virtual try-on.** Diffusion-based try-on models such as IDM-VTON (ECCV 2024) and CatVTON (ICLR 2025) render
 garments on a person image. Both are released under CC BY-NC-SA 4.0. Try-on is an integration layer in our
-system and not part of this paper's evaluation.
+system and not part of this paper's evaluation; our demo uses CatVTON (§5, *System integration*).
 
 *Positioning (to be checked against the surveys above before submission):* we did not find a public dataset
 that annotates single-turn fashion try-on commands with intents, slots, canonical values and expected actions.
@@ -130,6 +130,15 @@ benchmark.
   frame on a synthetic catalogue of 480 items and returns a canonical outcome (results shown, item tried on,
   variant chosen, ...). A clarification policy asks instead of acting when a reference cannot be resolved or
   intent confidence is below a threshold τ, with τ tuned on validation dialogues.
+- **System integration (demonstration only, not evaluated).** The NLU and dialogue manager are served by an HTTP
+  API behind a smart-mirror web page. Voice commands are transcribed locally with Whisper base.en (Radford et al.,
+  2022) through faster-whisper and then take the same path as typed text, so the transcript is visible and can be
+  corrected. A procedural 3D hologram mannequin (Three.js) shows the category, colour and pattern of the active
+  item. Optional photo try-on runs CatVTON on a GPU in a separate service, with the repaint region taken from a
+  SegFormer clothes parser (Xie et al., 2021) instead of CatVTON's DensePose/SCHP masks; the garment inputs are
+  procedural drawings of the synthetic catalogue. Camera and microphone use require consent, and nothing is
+  stored. Details, licences and single-run timings (about 35 s per try-on image on a laptop GPU, about 1.3 s per
+  short voice command on CPU) are in `documentation/demo_integration.md`.
 
 ## 6. Experimental setup
 
@@ -257,17 +266,21 @@ speech-transcription style (5–9).
 3. The test set is small (254 utterances, 42 templates), and some labels are thin (PRICE_RELATIVE has 3 test spans).
 4. Dialogues are simulated: the transition weights are hand-written, the utterances were written as single
    turns, and the catalogue is synthetic.
-5. The ASR-style variation is simulated text. Speech recognition errors (WER) are not measured.
+5. The ASR-style variation is simulated text. The demo's speech recogniser was only checked on two synthetic
+   text-to-speech clips; recognition errors (WER) on real speech, and their effect on NLU, are not measured.
 6. The system is English only, although the deployment context is Egypt.
 7. Clarification is evaluated with a fixed cost of 1 for a wrong action. Other costs could change τ.
 8. Transformers were trained on CPU only. BERT-base (E3b) was not run, the DistilBERT learning rate is at the
    edge of the grid, and one seed was used for tuning.
 9. The synthetic test set was evaluated twice (Stage 3, Stage 4); no model was changed using Stage 4 test results.
+10. The voice, hologram and photo try-on layers are demonstrated, not evaluated. Try-on uses drawn garments and a
+    substitute mask; full-length garments gave inconsistent results across seeds in our checks.
 
 ## 10. Ethics and privacy
 
-The NLU components process text only. Camera and microphone use, which belongs to the integration layers, require
-explicit consent. Personal images and audio are not stored, and trained models never use personal images. Try-on
+The NLU components process text only. Camera and microphone use, which belongs to the integration layers, requires
+explicit consent in the interface and is refused by the server without it; audio and photos are processed in
+memory on the local machine and are not sent to external services. Personal images and audio are not stored, and trained models never use personal images. Try-on
 output is labelled as a preview that does not guarantee fit (the API attaches this notice to every try-on
 action). No sensitive attributes are inferred from appearance or voice. A text interface is provided as a manual
 alternative to voice, and the API offers an undo endpoint so users can correct misunderstood commands. Dialogue
@@ -287,7 +300,8 @@ human-written test set; BERT-base on a GPU is the second. [PENDING: conclusions 
 
 Entries were checked against the source pages listed in `documentation/00_audit_and_research_plan.md` §13.
 BERT and DistilBERT arXiv IDs were confirmed on their Hugging Face model cards on 2026-12-08; IDM-VTON and
-CatVTON titles, authors and venues on their arXiv abstract pages on 2026-12-09.
+CatVTON titles, authors and venues on their arXiv abstract pages on 2026-12-09; Whisper and SegFormer titles,
+authors and arXiv IDs on their Hugging Face paper pages on 2026-12-09 (venues not checked, so not given).
 
 - Q. Chen, Z. Zhuo, W. Wang, "BERT for Joint Intent Classification and Slot Filling," arXiv:1902.10909, 2019.
 - J. Devlin, M.-W. Chang, K. Lee, K. Toutanova, "BERT: Pre-training of Deep Bidirectional Transformers for
@@ -308,3 +322,7 @@ CatVTON titles, authors and venues on their arXiv abstract pages on 2026-12-09.
   Wild" (IDM-VTON), ECCV 2024; arXiv:2403.05139.
 - Z. Chong, X. Dong, H. Li, S. Zhang, W. Zhang, X. Zhang, H. Zhao, D. Jiang, X. Liang, "CatVTON: Concatenation
   Is All You Need for Virtual Try-On with Diffusion Models," ICLR 2025; arXiv:2407.15886.
+- A. Radford, J. W. Kim, T. Xu, G. Brockman, C. McLeavey, I. Sutskever, "Robust Speech Recognition via
+  Large-Scale Weak Supervision" (Whisper), arXiv:2212.04356, 2022.
+- E. Xie, W. Wang, Z. Yu, A. Anandkumar, J. M. Alvarez, P. Luo, "SegFormer: Simple and Efficient Design for
+  Semantic Segmentation with Transformers," arXiv:2105.15203, 2021.

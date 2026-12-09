@@ -1,4 +1,5 @@
 .venv/
+.venv-tryon/
 __pycache__/
 *.pyc
 *.egg-info/
@@ -13,3 +14,6 @@ user_media/
 # Trained model weights (large; reproducible from configs)
 artifacts/
 *.pt
+# Local launcher config and Office lock files
+.claude/
+~$*

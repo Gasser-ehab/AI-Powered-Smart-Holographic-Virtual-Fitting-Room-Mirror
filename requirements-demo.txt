@@ -1,0 +1,5 @@
+# Demo integration layers in the main environment (.venv): voice input and the mirror page.
+# Install after requirements.txt, requirements-api.txt and `pip install -e .`.
+# Tested with faster-whisper 1.2.1 (CTranslate2 4.9.2, CPU int8) and python-multipart 0.0.34.
+faster-whisper>=1.1      # speech-to-text (Whisper base.en); optional: without it voice input is disabled
+python-multipart>=0.0.9  # form uploads (audio, photo) for /speech/transcribe and /tryon

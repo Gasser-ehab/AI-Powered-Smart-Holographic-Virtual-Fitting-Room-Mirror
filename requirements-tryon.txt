@@ -1,0 +1,18 @@
+# Photo try-on service (CatVTON) in its OWN environment, so the experiments' CPU torch in .venv stays unchanged.
+# Needs an NVIDIA GPU (tested: RTX 4060 Laptop, 8 GB, CUDA 12.6 driver). Setup (Windows, Python 3.11):
+#   py -3.11 -m venv .venv-tryon
+#   .venv-tryon\Scripts\python -m pip install torch --index-url https://download.pytorch.org/whl/cu126
+#   .venv-tryon\Scripts\python -m pip install -r requirements-tryon.txt
+#   .venv-tryon\Scripts\python -m pip install -e . --no-deps
+#   .venv-tryon\Scripts\python scripts\setup_demo_models.py --skip-speech
+# Tested with torch 2.14.1+cu126, diffusers 0.43.0, transformers 5.27.0, accelerate 1.16.0, fastapi 0.166.0.
+diffusers>=0.30
+transformers>=4.40
+accelerate>=0.30
+safetensors>=0.4
+huggingface_hub>=0.23
+pillow>=10
+numpy>=1.26
+fastapi>=0.110
+uvicorn>=0.29
+python-multipart>=0.0.9

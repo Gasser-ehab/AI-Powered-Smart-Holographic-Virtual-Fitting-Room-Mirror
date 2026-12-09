@@ -16,6 +16,9 @@ slot filling, dialogue state tracking and reference resolution for fashion-shopp
   DistilBERT on simulated dialogues. See `documentation/stage5_context_report.md`.
 - Stage 7 (HTTP API + text chat demo) works and is tested; it uses the saved DistilBERT model if present
   (`artifacts/`, not committed; recreate with `run_stage4.py`), otherwise the rule model.
+- Demo integration layers (2026-12-09) are built and tested for function, **not evaluated**: the smart-mirror
+  page with voice input (faster-whisper, local CPU), a 3D hologram avatar (Three.js) and photo virtual try-on
+  (CatVTON on the GPU, separate service). See `documentation/demo_integration.md`.
 - Paper draft: `documentation/paper_draft.md` (what still waits on the human test set is marked [PENDING]).
 - Human test set: the freeze-and-evaluate pipeline is ready and tested (`scripts/freeze_human_test.py`,
   `experiments/run_human_eval.py`); it waits for the team's annotated sheets
@@ -41,7 +44,11 @@ src/fashion_nlu/
   evaluation/                  metrics (intent, span F1, frame acc., ECE, bootstrap incl. template-level,
                                McNemar), experiment runner, dialogue evaluation
   dialogue/                    synthetic catalogue, dialogue state + reference resolver + executor, simulator
-  api/                         service layer, FastAPI app, text chat page (chat.html)
+  api/                         service layer, FastAPI app, mirror page (mirror.html + static/: avatar, voice,
+                               photo try-on), text chat page (chat.html)
+  speech/                      speech-to-text wrapper (faster-whisper)          [demo layer]
+  visual/                      procedural garment drawings of catalogue items  [demo layer]
+  tryon/                       CatVTON try-on engine + GPU service             [demo layer, .venv-tryon]
 configs/experiments/           baselines.yaml, transformers.yaml, e4_context.yaml
 experiments/                   run_baselines / analyze_baselines / plot_baselines (Stage 3),
                                tune_transformers / run_stage4 / analyze_run / plot_stage4 (Stage 4),
@@ -69,6 +76,9 @@ py -3.11 -m venv .venv
 .venv\Scripts\python -m pip install torch --index-url https://download.pytorch.org/whl/cu126
 # Stage 7 (API)
 .venv\Scripts\python -m pip install -r requirements-api.txt
+# Demo layers: voice input (+ models), and optionally photo try-on in a separate GPU env (requirements-tryon.txt)
+.venv\Scripts\python -m pip install -r requirements-demo.txt
+.venv\Scripts\python scripts\setup_demo_models.py --skip-tryon
 ```
 
 ## Commands
@@ -93,14 +103,23 @@ py -3.11 -m venv .venv
 .venv\Scripts\python experiments\run_human_eval.py configs\experiments\human_eval.yaml
 .venv\Scripts\python experiments\analyze_run.py results\human\human_test_v1 data\splits\human_test_v1\test.jsonl human_test
 .venv\Scripts\python experiments\run_e4.py configs\experiments\e4_context_human.yaml
-# Stage 7: API + chat demo at http://localhost:8000 (FASHION_NLU_MODEL=rules|transformer|<path>)
+# Stage 7: API + smart-mirror page at http://localhost:8000, text chat at /text
+#   (FASHION_NLU_MODEL=rules|transformer|<path>)
 .venv\Scripts\python -m uvicorn fashion_nlu.api.app:app --port 8000
+# optional, NVIDIA GPU: photo try-on service used by the mirror page
+.venv-tryon\Scripts\python -m uvicorn fashion_nlu.tryon.server:app --port 8001
 ```
 
 API: `GET /health`, `POST /nlp/understand` {text}, `POST /dialogue/turn` {text, session_id},
-`POST /dialogue/undo`, `POST /dialogue/reset`. Every try-on action carries a notice that the preview does not
-guarantee fit. The chat page is also the manual (non-voice) way to use the assistant.
+`POST /dialogue/undo`, `POST /dialogue/reset`; demo layers: `GET /catalog/{id}`, `GET /garment/{id}.png`,
+`POST /speech/transcribe` (audio, consent), `GET /tryon/status`, `POST /tryon` (photo, item_id, consent).
+Every try-on action carries a notice that the preview does not guarantee fit. Typing is always available as the
+manual (non-voice) way to use the assistant.
 
 ## Privacy
-No camera or microphone input is processed by this code. No personal images, audio or names are stored in
-`data/`. API sessions are held in memory only (item IDs and dialogue state) and are dropped on reset or restart. See §14 of the plan for the commitments that apply to later stages.
+The NLU experiments process text only. The mirror page uses the microphone or a photo only after a consent dialog
+(the server also refuses these requests without consent); audio and photos are processed in memory on this
+computer, never stored and never sent to an external service, and no model is trained on them. No personal
+images, audio or names are stored in `data/`. API sessions are held in memory only (item IDs and dialogue state)
+and are dropped on reset or restart. Third-party model licences (CatVTON is CC BY-NC-SA 4.0, non-commercial) are
+listed in `documentation/demo_integration.md`. See §14 of the plan for the full commitments.

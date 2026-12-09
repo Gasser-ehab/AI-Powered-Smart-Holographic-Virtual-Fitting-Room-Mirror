@@ -1,0 +1,136 @@
+# Demo integration layers: voice input, 3D hologram avatar, photo try-on
+
+Status 2026-12-09. These layers wrap the context-aware NLU engine (the research contribution) so the mirror can be
+demonstrated end to end. **They are built and tested for function, not evaluated.** No accuracy, WER or try-on
+quality metric was measured; the timings below are single measurements on one laptop. Nothing in this document
+should be read as a result of the paper.
+
+## 1. Architecture
+
+```
+browser (mirror.html + static/mirror.js + static/avatar.js)
+   │  text / voice / photo (each only after consent)
+   ▼
+main API  :8000  (.venv, CPU)            fashion_nlu.api.app
+   ├─ /dialogue/turn, /undo, /reset ─── NLU (DistilBERT or rules) + dialogue manager   (unchanged research code)
+   ├─ /speech/transcribe ────────────── faster-whisper base.en, CPU int8               (fashion_nlu.speech)
+   ├─ /catalog/{id}, /garment/{id}.png ─ procedural garment drawing of a catalogue item (fashion_nlu.visual)
+   └─ /tryon, /tryon/status ─────────── forwards photo + garment drawing ──┐
+                                                                            ▼
+                                      try-on service :8001 (.venv-tryon, CUDA)  fashion_nlu.tryon.server
+                                         SegFormer clothes parser → mask → CatVTON (SD 1.5 inpainting) → JPEG
+```
+
+The try-on service runs in its own environment so the experiments' CPU build of torch in `.venv` is never
+changed (the Stage 3–5 results stay reproducible). The main API works without it: the page then shows
+"Photo try-on: unavailable", and voice, text and the hologram keep working.
+
+## 2. Running it
+
+```powershell
+# one-time: demo packages and models (see requirements-demo.txt / requirements-tryon.txt for the GPU env)
+.venv\Scripts\python -m pip install -r requirements-demo.txt
+.venv\Scripts\python scripts\setup_demo_models.py --skip-tryon
+# terminal 1 (optional, NVIDIA GPU): photo try-on service
+$env:HF_HUB_OFFLINE = "1"; .venv-tryon\Scripts\python -m uvicorn fashion_nlu.tryon.server:app --port 8001
+# terminal 2: main API and mirror page at http://localhost:8000 (text-only chat at /text)
+.venv\Scripts\python -m uvicorn fashion_nlu.api.app:app --port 8000
+```
+
+Environment variables: `FASHION_NLU_MODEL` (rules | transformer | path), `FASHION_TRYON_URL`
+(default `http://127.0.0.1:8001`), `FASHION_TRYON_STEPS` (default 30), `FASHION_STT_MODEL` (default `base.en`),
+`FASHION_WARMUP=0` to skip loading models at start-up.
+
+## 3. Components
+
+**Voice input** (`fashion_nlu/speech/stt.py`). The page records with the browser's MediaRecorder after the user
+agrees, stops 1.3 s after the speaker goes quiet (or after 10 s), and sends the clip to `/speech/transcribe`. faster-whisper
+(`base.en`, CPU int8, beam 5, voice-activity filter, a short fashion-vocabulary prompt) decodes it from memory;
+no file is written. The text is shown in the chat ("🎤 …") and then goes through exactly the same `/dialogue/turn`
+path as typed text, so the user can see and correct what was heard (Undo, or retype). Clips over 30 s or 5 MB are
+refused. The models load at start-up, including one pass over silence, because the voice-activity model alone
+took 8.8 s on first use.
+
+**3D hologram avatar** (`static/avatar.js`, Three.js 0.187.0, MIT, vendored in `static/vendor/`). A procedural
+mannequin (no third-party model files) with a fresnel/scan-line hologram shader. Each catalogue item is drawn as a
+simple garment for its slot (top, outerwear, full-length, bottom, shoes, hat, scarf, bag, belt) in its colour and
+pattern, and materialises from the feet up. TRY_ON, MODIFY and SELECT wear the item; RECOMMEND wears the active
+item plus the first suggestion per slot; Undo and Reset follow the dialogue state. It is an illustration of
+category, colour and pattern only: it does not model the user's body, size or fit.
+
+**Garment images** (`fashion_nlu/visual/garments.py`). The catalogue is synthetic and has no product photos, so
+each item is drawn procedurally as a flat lay (768 × 1024, white background) from its category, colour and
+pattern. These drawings are used for the result cards and as the garment input of try-on. They are not real
+products.
+
+**Photo try-on** (`fashion_nlu/tryon/engine.py`, `server.py`). After consent the user uploads a photo or takes
+one with the camera; the page shrinks it to at most 1280 px and keeps it only in the browser tab. When an item is
+tried on, the main API renders the garment drawing and forwards both images to the GPU service, which:
+1. parses the person with SegFormer-B2 fine-tuned for clothes (`mattmdjaga/segformer_b2_clothes`, ATR labels);
+2. builds the region to repaint for the garment type (upper / lower / overall): the convex hull of the current
+   garment and the limbs it may cover, dilated, with face, hair and other garments protected. CatVTON's own
+   code uses DensePose + SCHP for this; detectron2 does not install on Windows, so this is our substitute;
+3. runs CatVTON (mix-48k-1024 attention weights on Stable Diffusion 1.5 inpainting, fp16 weights run in
+   bfloat16, 30 DDIM steps, guidance 2.5) at 768 × 1024;
+4. passes the result through the Stable Diffusion safety checker; a flagged image is not returned (HTTP 422).
+Only one try-on request is kept queued in the page; a newer request replaces an older one.
+
+## 4. Measured on the development laptop (single runs, not a benchmark)
+
+RTX 4060 Laptop GPU (8 GB), driver 560.94 / CUDA 12.6; CPU inference for speech.
+
+| What | Measurement |
+|---|---|
+| Try-on service load (all models) | 26–60 s (60 s first time, 26 s with warm disk cache) |
+| Try-on, one image, 30 steps, 768 × 1024 | 35–37 s on the GPU; 37.6 s end to end through the main API |
+| Try-on peak GPU memory | 4.56 GB |
+| Speech warm-up at start-up | 12.8 s (of which voice-activity model 8.8 s) |
+| Speech, 3.4 s clip after warm-up | 1.1–1.4 s |
+
+Functional checks that were run: two synthetic clips made with Windows text-to-speech ("Show me black jeans under
+800 pounds.", "Can I try the second one in size XL?") were transcribed word for word, both through the API and,
+for the first, through the page with the clip fed in as the microphone. This shows the path works; it says
+nothing about accuracy on real voices, accents or noise (WER was not measured). Try-on was checked by eye on two
+example person images from the CatVTON demo (CC BY-NC-SA 4.0; used only locally, not committed): a red shirt
+(upper) and striped trousers (lower) looked plausible. A plain brown dress (overall) on a person wearing jeans gave
+three different outputs for three seeds: a jumpsuit, a top with a skirt, and a dress-like garment. Full-length
+garments drawn as flat shapes are therefore unreliable.
+
+## 5. Privacy and consent
+
+- The microphone and camera/photo are used only after a consent dialog in the page; the server also refuses
+  `/speech/transcribe` and `/tryon` without `consent=true` (HTTP 403).
+- Audio and photos are processed in memory on this computer and are not stored by either server; the photo
+  lives only in the browser tab until it is removed or the tab is closed. Audio and photos are never sent to an
+  external service: all models run locally (they are downloaded once by the setup script).
+- No model is trained or fine-tuned on user images or audio. No attribute of the user (age, gender, body shape,
+  skin tone, emotion, …) is inferred from the photo or the voice; the parser labels clothing and body parts only
+  to decide which pixels to repaint.
+- Typing always works as the manual alternative to voice; Undo and Reset let the user correct a misunderstood
+  command.
+- Every try-on result, on the hologram and on the photo, is labelled as a virtual preview that does not guarantee
+  fit or show exact measurements.
+
+## 6. Licences of third-party parts (downloaded by `scripts/setup_demo_models.py`, not redistributed)
+
+| Part | Source | Licence |
+|---|---|---|
+| CatVTON code and attention weights | HF `zhengchong/CatVTON` (model and Space) | CC BY-NC-SA 4.0 (non-commercial) |
+| Stable Diffusion 1.5 inpainting UNet, scheduler, safety checker | HF `stable-diffusion-v1-5/stable-diffusion-inpainting` | CreativeML OpenRAIL-M |
+| VAE | HF `stabilityai/sd-vae-ft-mse` | MIT |
+| Clothes parser | HF `mattmdjaga/segformer_b2_clothes` (trained on ATR) | "other"; research use |
+| Speech model | HF `Systran/faster-whisper-base.en` (Whisper base.en) | MIT |
+| Three.js 0.187.0 | npm `three` (vendored) | MIT |
+
+The non-commercial CatVTON licence and the research-only parser limit this demo to non-commercial research use.
+
+## 7. Limitations
+
+1. Nothing here is evaluated: no WER, no try-on quality metric (e.g. FID/SSIM), no user study.
+2. Speech is English only (`base.en`) and was only tried on synthetic text-to-speech audio.
+3. Garment images are procedural drawings of a synthetic catalogue, not product photos; CatVTON was trained on
+   real garment photos, so results are rougher than in its paper, and full-length garments are unreliable.
+4. The repaint mask uses a SegFormer clothes parser instead of CatVTON's DensePose + SCHP masks.
+5. Try-on takes about 35 s per image on a laptop GPU, too slow for a live mirror; the hologram gives the immediate
+   feedback. No real-time video try-on.
+6. The hologram is a stylised mannequin, not the user's body, and shows no size or fit.

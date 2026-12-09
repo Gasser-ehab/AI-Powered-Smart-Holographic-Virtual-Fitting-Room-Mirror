@@ -79,7 +79,7 @@ def test_http_endpoints():
 
     import fashion_nlu.api.app as app_module
 
-    app_module.assistant.cache_clear()
+    app_module._singletons.clear()
     app_module.assistant = lambda a=FashionAssistant(RuleBasedNLU()): a  # rule model: no weights needed
     client = TestClient(app_module.app)
     assert client.get("/health").json()["status"] == "ok"

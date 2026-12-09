@@ -91,10 +91,13 @@ class FashionAssistant:
         if out.kind not in ("UNRESOLVED", "CLARIFY", "RESPOND"):
             self.sessions[session_id].append(new)
         reply = self.reply(out, nlu, wanted if out.kind in ("SEARCH", "FILTER", "MODIFY") else None)
+        cur = self.state(session_id)
+        active = self.dm.by_id.get(cur.active_item) if cur.active_item else None
         return {"nlu": nlu.model_dump(mode="json"), "action": {"kind": out.kind, "items": list(out.items),
                 "extra": list(out.extra)}, "reply": reply, "items": [asdict(self.dm.by_id[i]) for i in out.items
                                                                                     if i in self.dm.by_id],
-                "state": asdict(self.state(session_id)), "notice": TRY_ON_NOTICE if out.kind == "TRY_ON" else None}
+                "state": asdict(cur), "active_item": asdict(active) if active else None,
+                "notice": TRY_ON_NOTICE if out.kind in ("TRY_ON", "MODIFY") else None}
 
     def undo(self, session_id: str) -> dict[str, Any]:
         stack = self.sessions.setdefault(session_id, [DialogueState()])

@@ -255,6 +255,12 @@ scope decision.
 11. VTON integration (CatVTON if it fits 8 GB).
 12. PostgreSQL (a JSON catalogue is sufficient for the research prototype).
 
+*Status update 2026-12-09 (the plan above is kept as written):* 8 is covered by a plain HTML/JS mirror page instead
+of React (typing is the manual control); 9 has STT only (faster-whisper base.en, CPU), no TTS, and the WER study on
+consented recordings was **not** done; 10 is done as a procedural Three.js hologram; 11 is done with CatVTON on the
+8 GB GPU in a separate service (peak 4.56 GB), with a SegFormer mask instead of DensePose/SCHP; 12 was not needed.
+None of 8–11 is evaluated. See `documentation/demo_integration.md`.
+
 ---
 
 ## 13. Literature
