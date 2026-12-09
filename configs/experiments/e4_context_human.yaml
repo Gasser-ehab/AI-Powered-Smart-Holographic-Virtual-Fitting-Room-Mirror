@@ -1,0 +1,18 @@
+# E4 with the HUMAN-written utterances as the test pool of the dialogue simulator.
+# The clarification threshold is still tuned on synthetic validation dialogues (nothing is tuned on human data).
+name: e4_context_human_v1
+seed: 20261208
+data:
+  train: data/splits/synthetic_v1/train.jsonl
+  validation: data/splits/synthetic_v1/validation.jsonl
+  test: data/splits/human_test_v1/test.jsonl
+catalog: {path: data/catalog/catalog_v1.json, seed: 20261208, models_per_category: 4, colors_per_model: 5}
+dialogues:
+  validation: {n: 150, seed: 1}
+  test: {n: 300, seed: 2}
+  min_turns: 4
+  max_turns: 7
+models: [GOLD_NLU, E1_rules, E2a_tfidf_lr+crf, E2b_tfidf_svm+crf]
+transformer_dir: artifacts/nlu/E3a_distilbert
+bootstrap_resamples: 2000
+output_dir: results/e4/human_test_v1

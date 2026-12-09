@@ -284,7 +284,8 @@ human-written test set; BERT-base on a GPU is the second. [PENDING: conclusions 
 ## References
 
 Entries were checked against the source pages listed in `documentation/00_audit_and_research_plan.md` §13.
-BERT and DistilBERT arXiv IDs were confirmed on their Hugging Face model cards on 2026-12-08.
+BERT and DistilBERT arXiv IDs were confirmed on their Hugging Face model cards on 2026-12-08; IDM-VTON and
+CatVTON titles, authors and venues on their arXiv abstract pages on 2026-12-09.
 
 - Q. Chen, Z. Zhuo, W. Wang, "BERT for Joint Intent Classification and Slot Filling," arXiv:1902.10909, 2019.
 - J. Devlin, M.-W. Chang, K. Lee, K. Toutanova, "BERT: Pre-training of Deep Bidirectional Transformers for
@@ -301,5 +302,7 @@ BERT and DistilBERT arXiv IDs were confirmed on their Hugging Face model cards o
   natural language understanding," arXiv:2101.08091, 2021.
 - S. Larson, K. Leach, "A Survey of Intent Classification and Slot-Filling Datasets for Task-Oriented Dialog,"
   arXiv:2207.13211, 2022.
-- IDM-VTON, ECCV 2024, arXiv:2403.05139 (authors to be recorded from the paper).
-- CatVTON, ICLR 2025, arXiv:2407.15886 (authors to be recorded from the paper).
+- Y. Choi, S. Kwak, K. Lee, H. Choi, J. Shin, "Improving Diffusion Models for Authentic Virtual Try-on in the
+  Wild" (IDM-VTON), ECCV 2024; arXiv:2403.05139.
+- Z. Chong, X. Dong, H. Li, S. Zhang, W. Zhang, X. Zhang, H. Zhao, D. Jiang, X. Liang, "CatVTON: Concatenation
+  Is All You Need for Virtual Try-On with Diffusion Models," ICLR 2025; arXiv:2407.15886.

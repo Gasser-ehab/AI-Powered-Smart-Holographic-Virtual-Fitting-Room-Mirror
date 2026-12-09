@@ -17,6 +17,12 @@ slot filling, dialogue state tracking and reference resolution for fashion-shopp
 - Stage 7 (HTTP API + text chat demo) works and is tested; it uses the saved DistilBERT model if present
   (`artifacts/`, not committed; recreate with `run_stage4.py`), otherwise the rule model.
 - Paper draft: `documentation/paper_draft.md` (what still waits on the human test set is marked [PENDING]).
+- Human test set: the freeze-and-evaluate pipeline is ready and tested (`scripts/freeze_human_test.py`,
+  `experiments/run_human_eval.py`); it waits for the team's annotated sheets
+  (`documentation/data_collection_protocol.md`, steps 7–8).
+- Reproducibility check (2026-12-09): a fresh clone of commit 52af015 in a new venv installed cleanly, passed
+  the tests, rebuilt identical corpus splits and reproduced the E4 rows for E1, E2 and gold NLU exactly. The
+  DistilBERT row needs the trained model, which is not in the repository; recreate it with `run_stage4.py`.
 
 The human-written test set (the primary benchmark) is still being collected by the team, so no claim about
 real-user performance can be made yet. See `documentation/00_audit_and_research_plan.md` for the audit, design
@@ -82,6 +88,11 @@ py -3.11 -m venv .venv
 .venv\Scripts\python experiments\plot_stage4.py results\stage4\synthetic_v1 synthetic_test
 # Stage 5: simulated dialogues, stateless vs stateful vs chained, clarification threshold
 .venv\Scripts\python experiments\run_e4.py configs\experiments\e4_context.yaml
+# Human test set (primary benchmark): freeze once, then evaluate every model once
+.venv\Scripts\python scripts\freeze_human_test.py data\raw\human\annotation_final.csv
+.venv\Scripts\python experiments\run_human_eval.py configs\experiments\human_eval.yaml
+.venv\Scripts\python experiments\analyze_run.py results\human\human_test_v1 data\splits\human_test_v1\test.jsonl human_test
+.venv\Scripts\python experiments\run_e4.py configs\experiments\e4_context_human.yaml
 # Stage 7: API + chat demo at http://localhost:8000 (FASHION_NLU_MODEL=rules|transformer|<path>)
 .venv\Scripts\python -m uvicorn fashion_nlu.api.app:app --port 8000
 ```

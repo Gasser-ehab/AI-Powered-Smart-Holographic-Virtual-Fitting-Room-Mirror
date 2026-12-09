@@ -41,6 +41,20 @@ consenting volunteers). It cannot be generated.
    Adjudicate every row in `results/iaa/round1/disagreements.csv` (fill the `resolution` column). Update the
    guidelines if a rule was unclear, and record the change in their change log.
 7. The adjudicated file becomes `data/splits/human_test_v1/test.jsonl`. **It is frozen before any model is evaluated on it.**
+   ```powershell
+   .venv\Scripts\python scripts\freeze_human_test.py data\raw\human\annotation_final.csv
+   ```
+   The script imports and validates the sheet(s), refuses on any error, and writes `test.jsonl` plus `FROZEN.json`
+   (SHA-256, counts, date). It never overwrites a frozen set; a correction becomes `human_test_v2`. Use
+   `--source user_study` for volunteer data.
+8. **Evaluate every model once** (no tuning on the human set; hyper-parameters are Stage 4's):
+   ```powershell
+   .venv\Scripts\python experiments\run_human_eval.py configs\experiments\human_eval.yaml
+   .venv\Scripts\python experiments\analyze_run.py results\human\human_test_v1 data\splits\human_test_v1\test.jsonl human_test
+   .venv\Scripts\python experiments\run_e4.py configs\experiments\e4_context_human.yaml
+   ```
+   `run_human_eval.py` refuses to run if the file's hash no longer matches `FROZEN.json`. Intervals are clustered
+   by scenario card. The run is logged in `results/human/human_test_v1/RUN_LOG.md`.
 
 ## Markup quick reference
 ```

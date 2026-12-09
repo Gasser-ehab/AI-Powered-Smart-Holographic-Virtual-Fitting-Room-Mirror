@@ -1,0 +1,18 @@
+# Primary benchmark: all Stage 4 models on the frozen human-written test set.
+# Nothing here is tuned on the human set; hyper-parameters come from Stage 4.
+name: human_eval_v1
+seed: 20261208
+data:
+  train: data/splits/synthetic_v1/train.jsonl
+  validation: data/splits/synthetic_v1/validation.jsonl
+test_set: {name: human_test, path: data/splits/human_test_v1/test.jsonl}
+tuning: results/stage4/synthetic_v1/tuning.json
+training_config: configs/experiments/transformers.yaml   # same training block as Stage 4
+encoders:
+  E3a_distilbert: distilbert/distilbert-base-uncased
+  # E3b_bert: google-bert/bert-base-uncased   # only after it has been tuned and run in Stage 4
+seeds: [0, 1, 2, 3, 4]
+model_store: artifacts/nlu
+bootstrap_resamples: 1000
+latency_warmup: 20
+output_dir: results/human/human_test_v1
