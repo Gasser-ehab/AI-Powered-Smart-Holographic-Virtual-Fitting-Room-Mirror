@@ -206,8 +206,8 @@ The non-commercial CatVTON licence and the research-only parser limit this demo 
 ## 7. Limitations
 
 1. Nothing here is evaluated: no WER, no try-on quality metric (e.g. FID/SSIM), no user study.
-1a. The phone camera link was tested with a simulated phone (a browser tab whose camera was replaced by a test
-    image) and with HTTPS requests to the network address on the development laptop, **not yet with a real phone**.
+1a. The phone camera link was tested with a simulated phone and then used by the team with one real phone
+    (9 December); no other phones, browsers or networks were tried.
     Hands-free voice was tested with a synthetic text-to-speech clip played in as the microphone, not in a real room:
     the loudness threshold may need tuning for noisy places, and with no wake word any nearby speech can be taken
     as a command.

@@ -1,0 +1,5416 @@
+{
+  "experiment": "challenge_eval_v1",
+  "seed": 20261208,
+  "environment": {
+    "python": "3.11.9",
+    "platform": "Windows-10-10.0.26300-SP0",
+    "processor": "Intel64 Family 6 Model 186 Stepping 2, GenuineIntel",
+    "packages": {
+      "numpy": "2.4.6",
+      "scikit-learn": "1.9.1",
+      "sklearn-crfsuite": "0.5.0",
+      "python-crfsuite": "0.9.12",
+      "pydantic": "2.14.4",
+      "torch": "2.15.0",
+      "transformers": "5.27.0"
+    },
+    "timestamp": "2026-12-16T10:35:05"
+  },
+  "data": {
+    "train": {
+      "path": "C:\\Users\\ehabg\\Downloads\\AI-Powered Smart Holographic Virtual Fitting Room Mirror\\data\\splits\\synthetic_v1\\train.jsonl",
+      "sha256": "612193b9fdf47d479156a9989ec7b88b01c953dd410a97ca4d6fd1c43479f9e2"
+    },
+    "validation": {
+      "path": "C:\\Users\\ehabg\\Downloads\\AI-Powered Smart Holographic Virtual Fitting Room Mirror\\data\\splits\\synthetic_v1\\validation.jsonl",
+      "sha256": "326ac31ce9b1b5adfab31f934678aaaedc7d7912362deb79d45d3656a5d7b48a"
+    },
+    "challenge_test": {
+      "path": "C:\\Users\\ehabg\\Downloads\\AI-Powered Smart Holographic Virtual Fitting Room Mirror\\data\\splits\\challenge_v1\\test.jsonl",
+      "sha256": "14e98de030072e081ee48f504c3de35178463e7eae8d8e961b6f8bc6f644a97e"
+    }
+  },
+  "intent_labels": [
+    "SEARCH_CLOTHING",
+    "TRY_ON_ITEM",
+    "CHANGE_ATTRIBUTE",
+    "FILTER_PRICE",
+    "RECOMMEND_OUTFIT",
+    "COMPARE_ITEMS",
+    "SELECT_ITEM",
+    "SMALL_TALK_HELP"
+  ],
+  "models": {
+    "E1_rules": {
+      "config": {},
+      "fit_seconds": 0.00016679999680491164,
+      "validation": {
+        "n": 250,
+        "intent": {
+          "accuracy": 0.98,
+          "macro_precision": 0.9777616564452607,
+          "macro_recall": 0.9826754385964913,
+          "macro_f1": 0.9798269944094125,
+          "weighted_f1": 0.9799413693872143,
+          "per_class": {
+            "SEARCH_CLOTHING": {
+              "precision": 0.9795918367346939,
+              "recall": 1.0,
+              "f1": 0.9896907216494846,
+              "support": 48
+            },
+            "TRY_ON_ITEM": {
+              "precision": 1.0,
+              "recall": 1.0,
+              "f1": 1.0,
+              "support": 28
+            },
+            "CHANGE_ATTRIBUTE": {
+              "precision": 0.9736842105263158,
+              "recall": 0.9736842105263158,
+              "f1": 0.9736842105263158,
+              "support": 38
+            },
+            "FILTER_PRICE": {
+              "precision": 1.0,
+              "recall": 1.0,
+              "f1": 1.0,
+              "support": 28
+            },
+            "RECOMMEND_OUTFIT": {
+              "precision": 1.0,
+              "recall": 0.9210526315789473,
+              "f1": 0.958904109589041,
+              "support": 38
+            },
+            "COMPARE_ITEMS": {
+              "precision": 1.0,
+              "recall": 1.0,
+              "f1": 1.0,
+              "support": 26
+            },
+            "SELECT_ITEM": {
+              "precision": 0.9354838709677419,
+              "recall": 0.9666666666666667,
+              "f1": 0.9508196721311475,
+              "support": 30
+            },
+            "SMALL_TALK_HELP": {
+              "precision": 0.9333333333333333,
+              "recall": 1.0,
+              "f1": 0.9655172413793104,
+              "support": 14
+            }
+          },
+          "labels": [
+            "SEARCH_CLOTHING",
+            "TRY_ON_ITEM",
+            "CHANGE_ATTRIBUTE",
+            "FILTER_PRICE",
+            "RECOMMEND_OUTFIT",
+            "COMPARE_ITEMS",
+            "SELECT_ITEM",
+            "SMALL_TALK_HELP"
+          ],
+          "confusion_matrix": [
+            [
+              48,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              28,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              0,
+              37,
+              0,
+              0,
+              0,
+              0,
+              1
+            ],
+            [
+              0,
+              0,
+              0,
+              28,
+              0,
+              0,
+              0,
+              0
+            ],
+            [
+              1,
+              0,
+              0,
+              0,
+              35,
+              0,
+              2,
+              0
+            ],
+            [
+              0,
+              0,
+              0,
+              0,
+              0,
+              26,
+              0,
+              0
+            ],
+            [
+              0,
+              0,
+              1,
+              0,
+              0,
+              0,
+              29,
+              0
+            ],
+            [
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              14
+            ]
+          ]
+        },
+        "slots": {
+          "micro": {
+            "precision": 0.9951923076923077,
+            "recall": 0.9833729216152018,
+            "f1": 0.989247311827957,
+            "support": 421
+          },
+          "per_label": {
+            "ATTRIBUTE_TARGET": {
+              "precision": 0.9523809523809523,
+              "recall": 1.0,
+              "f1": 0.975609756097561,
+              "support": 20
+            },
+            "CATEGORY": {
+              "precision": 1.0,
+              "recall": 1.0,
+              "f1": 1.0,
+              "support": 92
+            },
+            "COLOR": {
+              "precision": 1.0,
+              "recall": 1.0,
+              "f1": 1.0,
+              "support": 39
+            },
+            "ITEM_POSITION": {
+              "precision": 1.0,
+              "recall": 0.990990990990991,
+              "f1": 0.9954751131221719,
+              "support": 111
+            },
+            "ITEM_REFERENCE": {
+              "precision": 1.0,
+              "recall": 1.0,
+              "f1": 1.0,
+              "support": 37
+            },
+            "MATERIAL": {
+              "precision": 1.0,
+              "recall": 1.0,
+              "f1": 1.0,
+              "support": 12
+            },
+            "PATTERN": {
+              "precision": 1.0,
+              "recall": 0.95,
+              "f1": 0.9743589743589743,
+              "support": 20
+            },
+            "PREFERENCE": {
+              "precision": 1.0,
+              "recall": 1.0,
+              "f1": 1.0,
+              "support": 8
+            },
+            "PRICE_MAX": {
+              "precision": 0.9642857142857143,
+              "recall": 1.0,
+              "f1": 0.9818181818181818,
+              "support": 27
+            },
+            "PRICE_MIN": {
+              "precision": 1.0,
+              "recall": 0.8333333333333334,
+              "f1": 0.9090909090909091,
+              "support": 6
+            },
+            "PRICE_RELATIVE": {
+              "precision": 1.0,
+              "recall": 1.0,
+              "f1": 1.0,
+              "support": 1
+            },
+            "SEASON": {
+              "precision": 1.0,
+              "recall": 0.8666666666666667,
+              "f1": 0.9285714285714286,
+              "support": 15
+            },
+            "SIZE": {
+              "precision": 1.0,
+              "recall": 0.9583333333333334,
+              "f1": 0.9787234042553191,
+              "support": 24
+            },
+            "STYLE": {
+              "precision": 1.0,
+              "recall": 0.8888888888888888,
+              "f1": 0.9411764705882353,
+              "support": 9
+            }
+          },
+          "value_accuracy_on_matched": 1.0,
+          "n_matched_spans": 414
+        },
+        "frame_accuracy": 0.956
+      },
+      "test": {
+        "challenge_test": {
+          "n": 162,
+          "intent": {
+            "accuracy": 0.691358024691358,
+            "macro_precision": 0.7964653485737823,
+            "macro_recall": 0.6213068181818182,
+            "macro_f1": 0.6757801022506904,
+            "weighted_f1": 0.6888718882182935,
+            "per_class": {
+              "SEARCH_CLOTHING": {
+                "precision": 0.6144578313253012,
+                "recall": 0.85,
+                "f1": 0.7132867132867133,
+                "support": 60
+              },
+              "TRY_ON_ITEM": {
+                "precision": 1.0,
+                "recall": 0.7333333333333333,
+                "f1": 0.8461538461538461,
+                "support": 15
+              },
+              "CHANGE_ATTRIBUTE": {
+                "precision": 0.7777777777777778,
+                "recall": 0.6666666666666666,
+                "f1": 0.717948717948718,
+                "support": 21
+              },
+              "FILTER_PRICE": {
+                "precision": 0.5,
+                "recall": 0.6666666666666666,
+                "f1": 0.5714285714285714,
+                "support": 15
+              },
+              "RECOMMEND_OUTFIT": {
+                "precision": 0.8461538461538461,
+                "recall": 0.55,
+                "f1": 0.6666666666666666,
+                "support": 20
+              },
+              "COMPARE_ITEMS": {
+                "precision": 1.0,
+                "recall": 0.5454545454545454,
+                "f1": 0.7058823529411765,
+                "support": 11
+              },
+              "SELECT_ITEM": {
+                "precision": 0.8,
+                "recall": 0.3333333333333333,
+                "f1": 0.47058823529411764,
+                "support": 12
+              },
+              "SMALL_TALK_HELP": {
+                "precision": 0.8333333333333334,
+                "recall": 0.625,
+                "f1": 0.7142857142857143,
+                "support": 8
+              }
+            },
+            "labels": [
+              "SEARCH_CLOTHING",
+              "TRY_ON_ITEM",
+              "CHANGE_ATTRIBUTE",
+              "FILTER_PRICE",
+              "RECOMMEND_OUTFIT",
+              "COMPARE_ITEMS",
+              "SELECT_ITEM",
+              "SMALL_TALK_HELP"
+            ],
+            "confusion_matrix": [
+              [
+                51,
+                0,
+                0,
+                7,
+                2,
+                0,
+                0,
+                0
+              ],
+              [
+                4,
+                11,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0
+              ],
+              [
+                7,
+                0,
+                14,
+                0,
+                0,
+                0,
+                0,
+                0
+              ],
+              [
+                3,
+                0,
+                0,
+                10,
+                0,
+                0,
+                1,
+                1
+              ],
+              [
+                9,
+                0,
+                0,
+                0,
+                11,
+                0,
+                0,
+                0
+              ],
+              [
+                3,
+                0,
+                1,
+                1,
+                0,
+                6,
+                0,
+                0
+              ],
+              [
+                5,
+                0,
+                1,
+                2,
+                0,
+                0,
+                4,
+                0
+              ],
+              [
+                1,
+                0,
+                2,
+                0,
+                0,
+                0,
+                0,
+                5
+              ]
+            ]
+          },
+          "slots": {
+            "micro": {
+              "precision": 0.943502824858757,
+              "recall": 0.7545180722891566,
+              "f1": 0.8384937238493724,
+              "support": 664
+            },
+            "per_label": {
+              "ATTRIBUTE_TARGET": {
+                "precision": 0.8,
+                "recall": 0.3333333333333333,
+                "f1": 0.47058823529411764,
+                "support": 12
+              },
+              "CATEGORY": {
+                "precision": 0.9702970297029703,
+                "recall": 0.8235294117647058,
+                "f1": 0.8909090909090909,
+                "support": 119
+              },
+              "COLOR": {
+                "precision": 0.8942307692307693,
+                "recall": 0.8454545454545455,
+                "f1": 0.8691588785046728,
+                "support": 110
+              },
+              "ITEM_POSITION": {
+                "precision": 0.9333333333333333,
+                "recall": 1.0,
+                "f1": 0.9655172413793104,
+                "support": 28
+              },
+              "ITEM_REFERENCE": {
+                "precision": 0.8888888888888888,
+                "recall": 0.6666666666666666,
+                "f1": 0.761904761904762,
+                "support": 24
+              },
+              "MATERIAL": {
+                "precision": 1.0,
+                "recall": 0.7413793103448276,
+                "f1": 0.8514851485148515,
+                "support": 58
+              },
+              "OCCASION": {
+                "precision": 0.88,
+                "recall": 0.4583333333333333,
+                "f1": 0.6027397260273972,
+                "support": 48
+              },
+              "PATTERN": {
+                "precision": 0.8,
+                "recall": 0.6,
+                "f1": 0.6857142857142857,
+                "support": 20
+              },
+              "PREFERENCE": {
+                "precision": 1.0,
+                "recall": 1.0,
+                "f1": 1.0,
+                "support": 2
+              },
+              "PRICE_MAX": {
+                "precision": 1.0,
+                "recall": 0.9148936170212766,
+                "f1": 0.9555555555555556,
+                "support": 47
+              },
+              "PRICE_MIN": {
+                "precision": 0.9230769230769231,
+                "recall": 0.8,
+                "f1": 0.8571428571428571,
+                "support": 15
+              },
+              "PRICE_RELATIVE": {
+                "precision": 0.8333333333333334,
+                "recall": 0.45454545454545453,
+                "f1": 0.5882352941176471,
+                "support": 11
+              },
+              "SEASON": {
+                "precision": 1.0,
+                "recall": 0.9259259259259259,
+                "f1": 0.9615384615384615,
+                "support": 27
+              },
+              "SIZE": {
+                "precision": 0.9848484848484849,
+                "recall": 0.9701492537313433,
+                "f1": 0.9774436090225564,
+                "support": 67
+              },
+              "STYLE": {
+                "precision": 0.9428571428571428,
+                "recall": 0.4342105263157895,
+                "f1": 0.5945945945945946,
+                "support": 76
+              }
+            },
+            "value_accuracy_on_matched": 1.0,
+            "n_matched_spans": 501
+          },
+          "frame_accuracy": 0.2654320987654321,
+          "ci95": {
+            "intent_accuracy": [
+              0.6172839506172839,
+              0.7592592592592593
+            ],
+            "intent_macro_f1": [
+              0.5752911122803466,
+              0.7466197796517942
+            ],
+            "slot_f1": [
+              0.8136981172443303,
+              0.8630045225580533
+            ],
+            "frame_accuracy": [
+              0.19753086419753085,
+              0.3333333333333333
+            ]
+          },
+          "ci95_template_cluster": {
+            "intent_accuracy": [
+              0.6172839506172839,
+              0.7592592592592593
+            ],
+            "intent_macro_f1": [
+              0.5752911122803466,
+              0.7466197796517942
+            ],
+            "slot_f1": [
+              0.8136981172443303,
+              0.8630045225580533
+            ],
+            "frame_accuracy": [
+              0.19753086419753085,
+              0.3333333333333333
+            ],
+            "n_clusters": 162
+          },
+          "slices": {
+            "context:none": {
+              "n": 110,
+              "intent_accuracy": 0.7272727272727273,
+              "slot_f1": 0.8242280285035629,
+              "frame_accuracy": 0.2636363636363636
+            },
+            "context:required": {
+              "n": 52,
+              "intent_accuracy": 0.6153846153846154,
+              "slot_f1": 0.8725212464589235,
+              "frame_accuracy": 0.2692307692307692
+            },
+            "source:external_synthetic": {
+              "n": 162,
+              "intent_accuracy": 0.691358024691358,
+              "slot_f1": 0.8384937238493724,
+              "frame_accuracy": 0.2654320987654321
+            },
+            "tag:none": {
+              "n": 162,
+              "intent_accuracy": 0.691358024691358,
+              "slot_f1": 0.8384937238493724,
+              "frame_accuracy": 0.2654320987654321
+            }
+          },
+          "latency_ms": {
+            "median": 0.6201500036695506,
+            "p95": 0.9044600010383871,
+            "mean": 0.6220191356044745,
+            "n": 162
+          }
+        }
+      }
+    },
+    "E2a_tfidf_lr+crf": {
+      "config": {
+        "intent_model": "lr",
+        "C": 100.0,
+        "C_grid": [
+          0.1,
+          0.3,
+          1.0,
+          3.0,
+          10.0,
+          30.0,
+          100.0
+        ],
+        "intent_tuning": [
+          {
+            "C": 0.1,
+            "val_macro_f1": 0.7278134860562351
+          },
+          {
+            "C": 0.3,
+            "val_macro_f1": 0.7683457563174544
+          },
+          {
+            "C": 1.0,
+            "val_macro_f1": 0.8265702604574039
+          },
+          {
+            "C": 3.0,
+            "val_macro_f1": 0.8730970776349662
+          },
+          {
+            "C": 10.0,
+            "val_macro_f1": 0.8858471304523936
+          },
+          {
+            "C": 30.0,
+            "val_macro_f1": 0.9084327975359768
+          },
+          {
+            "C": 100.0,
+            "val_macro_f1": 0.9157017594194476
+          }
+        ],
+        "features": "tfidf word(1,2) sublinear + char_wb(2,5) min_df=2 on normalised text",
+        "svm_calibration": null,
+        "crf": {
+          "c1": 0.5,
+          "c2": 0.1,
+          "grid": [
+            0.0,
+            0.05,
+            0.1,
+            0.5
+          ],
+          "max_iterations": 200,
+          "tuning": [
+            {
+              "c1": 0.0,
+              "c2": 0.05,
+              "val_slot_f1": 0.9833333333333334
+            },
+            {
+              "c1": 0.0,
+              "c2": 0.1,
+              "val_slot_f1": 0.9833333333333334
+            },
+            {
+              "c1": 0.0,
+              "c2": 0.5,
+              "val_slot_f1": 0.9820788530465949
+            },
+            {
+              "c1": 0.05,
+              "c2": 0.0,
+              "val_slot_f1": 0.9845053635280095
+            },
+            {
+              "c1": 0.05,
+              "c2": 0.05,
+              "val_slot_f1": 0.9857142857142857
+            },
+            {
+              "c1": 0.05,
+              "c2": 0.1,
+              "val_slot_f1": 0.9857142857142857
+            },
+            {
+              "c1": 0.05,
+              "c2": 0.5,
+              "val_slot_f1": 0.977299880525687
+            },
+            {
+              "c1": 0.1,
+              "c2": 0.0,
+              "val_slot_f1": 0.9685230024213074
+            },
+            {
+              "c1": 0.1,
+              "c2": 0.05,
+              "val_slot_f1": 0.9857142857142857
+            },
+            {
+              "c1": 0.1,
+              "c2": 0.1,
+              "val_slot_f1": 0.9857142857142857
+            },
+            {
+              "c1": 0.1,
+              "c2": 0.5,
+              "val_slot_f1": 0.977299880525687
+            },
+            {
+              "c1": 0.5,
+              "c2": 0.0,
+              "val_slot_f1": 0.9722557297949337
+            },
+            {
+              "c1": 0.5,
+              "c2": 0.05,
+              "val_slot_f1": 0.9857142857142857
+            },
+            {
+              "c1": 0.5,
+              "c2": 0.1,
+              "val_slot_f1": 0.9857142857142857
+            },
+            {
+              "c1": 0.5,
+              "c2": 0.5,
+              "val_slot_f1": 0.984468339307049
+            }
+          ]
+        }
+      },
+      "fit_seconds": 114.1524389000042,
+      "validation": {
+        "n": 250,
+        "intent": {
+          "accuracy": 0.924,
+          "macro_precision": 0.9344323179144608,
+          "macro_recall": 0.907452224310777,
+          "macro_f1": 0.9157017594194476,
+          "weighted_f1": 0.9226944605298751,
+          "per_class": {
+            "SEARCH_CLOTHING": {
+              "precision": 0.8775510204081632,
+              "recall": 0.8958333333333334,
+              "f1": 0.8865979381443299,
+              "support": 48
+            },
+            "TRY_ON_ITEM": {
+              "precision": 1.0,
+              "recall": 0.9642857142857143,
+              "f1": 0.9818181818181818,
+              "support": 28
+            },
+            "CHANGE_ATTRIBUTE": {
+              "precision": 0.9743589743589743,
+              "recall": 1.0,
+              "f1": 0.987012987012987,
+              "support": 38
+            },
+            "FILTER_PRICE": {
+              "precision": 0.8666666666666667,
+              "recall": 0.9285714285714286,
+              "f1": 0.896551724137931,
+              "support": 28
+            },
+            "RECOMMEND_OUTFIT": {
+              "precision": 0.918918918918919,
+              "recall": 0.8947368421052632,
+              "f1": 0.9066666666666666,
+              "support": 38
+            },
+            "COMPARE_ITEMS": {
+              "precision": 0.9629629629629629,
+              "recall": 1.0,
+              "f1": 0.9811320754716981,
+              "support": 26
+            },
+            "SELECT_ITEM": {
+              "precision": 0.875,
+              "recall": 0.9333333333333333,
+              "f1": 0.9032258064516129,
+              "support": 30
+            },
+            "SMALL_TALK_HELP": {
+              "precision": 1.0,
+              "recall": 0.6428571428571429,
+              "f1": 0.782608695652174,
+              "support": 14
+            }
+          },
+          "labels": [
+            "SEARCH_CLOTHING",
+            "TRY_ON_ITEM",
+            "CHANGE_ATTRIBUTE",
+            "FILTER_PRICE",
+            "RECOMMEND_OUTFIT",
+            "COMPARE_ITEMS",
+            "SELECT_ITEM",
+            "SMALL_TALK_HELP"
+          ],
+          "confusion_matrix": [
+            [
+              43,
+              0,
+              1,
+              4,
+              0,
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              27,
+              0,
+              0,
+              0,
+              0,
+              1,
+              0
+            ],
+            [
+              0,
+              0,
+              38,
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            [
+              2,
+              0,
+              0,
+              26,
+              0,
+              0,
+              0,
+              0
+            ],
+            [
+              3,
+              0,
+              0,
+              0,
+              34,
+              0,
+              1,
+              0
+            ],
+            [
+              0,
+              0,
+              0,
+              0,
+              0,
+              26,
+              0,
+              0
+            ],
+            [
+              0,
+              0,
+              0,
+              0,
+              1,
+              1,
+              28,
+              0
+            ],
+            [
+              1,
+              0,
+              0,
+              0,
+              2,
+              0,
+              2,
+              9
+            ]
+          ],
+          "ece": 0.09126420616730363
+        },
+        "slots": {
+          "micro": {
+            "precision": 0.9928057553956835,
+            "recall": 0.9833729216152018,
+            "f1": 0.9880668257756564,
+            "support": 421
+          },
+          "per_label": {
+            "ATTRIBUTE_TARGET": {
+              "precision": 0.9523809523809523,
+              "recall": 1.0,
+              "f1": 0.975609756097561,
+              "support": 20
+            },
+            "CATEGORY": {
+              "precision": 1.0,
+              "recall": 1.0,
+              "f1": 1.0,
+              "support": 92
+            },
+            "COLOR": {
+              "precision": 1.0,
+              "recall": 1.0,
+              "f1": 1.0,
+              "support": 39
+            },
+            "ITEM_POSITION": {
+              "precision": 1.0,
+              "recall": 0.990990990990991,
+              "f1": 0.9954751131221719,
+              "support": 111
+            },
+            "ITEM_REFERENCE": {
+              "precision": 0.9736842105263158,
+              "recall": 1.0,
+              "f1": 0.9866666666666666,
+              "support": 37
+            },
+            "MATERIAL": {
+              "precision": 1.0,
+              "recall": 1.0,
+              "f1": 1.0,
+              "support": 12
+            },
+            "PATTERN": {
+              "precision": 1.0,
+              "recall": 0.95,
+              "f1": 0.9743589743589743,
+              "support": 20
+            },
+            "PREFERENCE": {
+              "precision": 1.0,
+              "recall": 1.0,
+              "f1": 1.0,
+              "support": 8
+            },
+            "PRICE_MAX": {
+              "precision": 0.9642857142857143,
+              "recall": 1.0,
+              "f1": 0.9818181818181818,
+              "support": 27
+            },
+            "PRICE_MIN": {
+              "precision": 1.0,
+              "recall": 0.8333333333333334,
+              "f1": 0.9090909090909091,
+              "support": 6
+            },
+            "PRICE_RELATIVE": {
+              "precision": 1.0,
+              "recall": 1.0,
+              "f1": 1.0,
+              "support": 1
+            },
+            "SEASON": {
+              "precision": 1.0,
+              "recall": 0.8666666666666667,
+              "f1": 0.9285714285714286,
+              "support": 15
+            },
+            "SIZE": {
+              "precision": 1.0,
+              "recall": 0.9583333333333334,
+              "f1": 0.9787234042553191,
+              "support": 24
+            },
+            "STYLE": {
+              "precision": 1.0,
+              "recall": 0.8888888888888888,
+              "f1": 0.9411764705882353,
+              "support": 9
+            }
+          },
+          "value_accuracy_on_matched": 1.0,
+          "n_matched_spans": 414
+        },
+        "frame_accuracy": 0.896
+      },
+      "test": {
+        "challenge_test": {
+          "n": 162,
+          "intent": {
+            "accuracy": 0.7098765432098766,
+            "macro_precision": 0.7893097858010599,
+            "macro_recall": 0.6255275974025973,
+            "macro_f1": 0.6756590943534018,
+            "weighted_f1": 0.696524059598945,
+            "per_class": {
+              "SEARCH_CLOTHING": {
+                "precision": 0.6707317073170732,
+                "recall": 0.9166666666666666,
+                "f1": 0.7746478873239436,
+                "support": 60
+              },
+              "TRY_ON_ITEM": {
+                "precision": 1.0,
+                "recall": 0.6666666666666666,
+                "f1": 0.8,
+                "support": 15
+              },
+              "CHANGE_ATTRIBUTE": {
+                "precision": 0.5862068965517241,
+                "recall": 0.8095238095238095,
+                "f1": 0.68,
+                "support": 21
+              },
+              "FILTER_PRICE": {
+                "precision": 0.8333333333333334,
+                "recall": 0.6666666666666666,
+                "f1": 0.7407407407407407,
+                "support": 15
+              },
+              "RECOMMEND_OUTFIT": {
+                "precision": 0.7777777777777778,
+                "recall": 0.35,
+                "f1": 0.4827586206896552,
+                "support": 20
+              },
+              "COMPARE_ITEMS": {
+                "precision": 0.875,
+                "recall": 0.6363636363636364,
+                "f1": 0.7368421052631579,
+                "support": 11
+              },
+              "SELECT_ITEM": {
+                "precision": 0.5714285714285714,
+                "recall": 0.3333333333333333,
+                "f1": 0.42105263157894735,
+                "support": 12
+              },
+              "SMALL_TALK_HELP": {
+                "precision": 1.0,
+                "recall": 0.625,
+                "f1": 0.7692307692307693,
+                "support": 8
+              }
+            },
+            "labels": [
+              "SEARCH_CLOTHING",
+              "TRY_ON_ITEM",
+              "CHANGE_ATTRIBUTE",
+              "FILTER_PRICE",
+              "RECOMMEND_OUTFIT",
+              "COMPARE_ITEMS",
+              "SELECT_ITEM",
+              "SMALL_TALK_HELP"
+            ],
+            "confusion_matrix": [
+              [
+                55,
+                0,
+                3,
+                1,
+                1,
+                0,
+                0,
+                0
+              ],
+              [
+                4,
+                10,
+                1,
+                0,
+                0,
+                0,
+                0,
+                0
+              ],
+              [
+                3,
+                0,
+                17,
+                0,
+                1,
+                0,
+                0,
+                0
+              ],
+              [
+                3,
+                0,
+                1,
+                10,
+                0,
+                0,
+                1,
+                0
+              ],
+              [
+                13,
+                0,
+                0,
+                0,
+                7,
+                0,
+                0,
+                0
+              ],
+              [
+                1,
+                0,
+                1,
+                1,
+                0,
+                7,
+                1,
+                0
+              ],
+              [
+                2,
+                0,
+                5,
+                0,
+                0,
+                1,
+                4,
+                0
+              ],
+              [
+                1,
+                0,
+                1,
+                0,
+                0,
+                0,
+                1,
+                5
+              ]
+            ],
+            "ece": 0.09348730106274833
+          },
+          "slots": {
+            "micro": {
+              "precision": 0.9400749063670412,
+              "recall": 0.7560240963855421,
+              "f1": 0.8380634390651085,
+              "support": 664
+            },
+            "per_label": {
+              "ATTRIBUTE_TARGET": {
+                "precision": 1.0,
+                "recall": 0.3333333333333333,
+                "f1": 0.5,
+                "support": 12
+              },
+              "CATEGORY": {
+                "precision": 0.9702970297029703,
+                "recall": 0.8235294117647058,
+                "f1": 0.8909090909090909,
+                "support": 119
+              },
+              "COLOR": {
+                "precision": 0.8773584905660378,
+                "recall": 0.8454545454545455,
+                "f1": 0.861111111111111,
+                "support": 110
+              },
+              "ITEM_POSITION": {
+                "precision": 0.9032258064516129,
+                "recall": 1.0,
+                "f1": 0.9491525423728813,
+                "support": 28
+              },
+              "ITEM_REFERENCE": {
+                "precision": 0.9047619047619048,
+                "recall": 0.7916666666666666,
+                "f1": 0.8444444444444444,
+                "support": 24
+              },
+              "MATERIAL": {
+                "precision": 1.0,
+                "recall": 0.7413793103448276,
+                "f1": 0.8514851485148515,
+                "support": 58
+              },
+              "OCCASION": {
+                "precision": 0.88,
+                "recall": 0.4583333333333333,
+                "f1": 0.6027397260273972,
+                "support": 48
+              },
+              "PATTERN": {
+                "precision": 0.8,
+                "recall": 0.6,
+                "f1": 0.6857142857142857,
+                "support": 20
+              },
+              "PREFERENCE": {
+                "precision": 0.0,
+                "recall": 0.0,
+                "f1": 0.0,
+                "support": 2
+              },
+              "PRICE_MAX": {
+                "precision": 1.0,
+                "recall": 0.9148936170212766,
+                "f1": 0.9555555555555556,
+                "support": 47
+              },
+              "PRICE_MIN": {
+                "precision": 0.9230769230769231,
+                "recall": 0.8,
+                "f1": 0.8571428571428571,
+                "support": 15
+              },
+              "PRICE_RELATIVE": {
+                "precision": 0.8333333333333334,
+                "recall": 0.45454545454545453,
+                "f1": 0.5882352941176471,
+                "support": 11
+              },
+              "SEASON": {
+                "precision": 1.0,
+                "recall": 0.9259259259259259,
+                "f1": 0.9615384615384615,
+                "support": 27
+              },
+              "SIZE": {
+                "precision": 0.9848484848484849,
+                "recall": 0.9701492537313433,
+                "f1": 0.9774436090225564,
+                "support": 67
+              },
+              "STYLE": {
+                "precision": 0.9428571428571428,
+                "recall": 0.4342105263157895,
+                "f1": 0.5945945945945946,
+                "support": 76
+              }
+            },
+            "value_accuracy_on_matched": 0.9960159362549801,
+            "n_matched_spans": 502
+          },
+          "frame_accuracy": 0.24691358024691357,
+          "ci95": {
+            "intent_accuracy": [
+              0.6358024691358025,
+              0.7717592592592591
+            ],
+            "intent_macro_f1": [
+              0.5745407877067313,
+              0.7414626234295479
+            ],
+            "slot_f1": [
+              0.8122922170693819,
+              0.8633259253778911
+            ],
+            "frame_accuracy": [
+              0.17901234567901234,
+              0.3148148148148148
+            ]
+          },
+          "ci95_template_cluster": {
+            "intent_accuracy": [
+              0.6358024691358025,
+              0.7717592592592591
+            ],
+            "intent_macro_f1": [
+              0.5745407877067313,
+              0.7414626234295479
+            ],
+            "slot_f1": [
+              0.8122922170693819,
+              0.8633259253778911
+            ],
+            "frame_accuracy": [
+              0.17901234567901234,
+              0.3148148148148148
+            ],
+            "n_clusters": 162
+          },
+          "slices": {
+            "context:none": {
+              "n": 110,
+              "intent_accuracy": 0.7363636363636363,
+              "slot_f1": 0.821301775147929,
+              "frame_accuracy": 0.2636363636363636
+            },
+            "context:required": {
+              "n": 52,
+              "intent_accuracy": 0.6538461538461539,
+              "slot_f1": 0.8781869688385269,
+              "frame_accuracy": 0.21153846153846154
+            },
+            "source:external_synthetic": {
+              "n": 162,
+              "intent_accuracy": 0.7098765432098766,
+              "slot_f1": 0.8380634390651085,
+              "frame_accuracy": 0.24691358024691357
+            },
+            "tag:none": {
+              "n": 162,
+              "intent_accuracy": 0.7098765432098766,
+              "slot_f1": 0.8380634390651085,
+              "frame_accuracy": 0.24691358024691357
+            }
+          },
+          "latency_ms": {
+            "median": 4.976449999958277,
+            "p95": 6.003635000161011,
+            "mean": 5.08242160476921,
+            "n": 162
+          }
+        }
+      }
+    },
+    "E2b_tfidf_svm+crf": {
+      "config": {
+        "intent_model": "svm",
+        "C": 10.0,
+        "C_grid": [
+          0.1,
+          0.3,
+          1.0,
+          3.0,
+          10.0,
+          30.0,
+          100.0
+        ],
+        "intent_tuning": [
+          {
+            "C": 0.1,
+            "val_macro_f1": 0.8439759448612734
+          },
+          {
+            "C": 0.3,
+            "val_macro_f1": 0.8650965888747844
+          },
+          {
+            "C": 1.0,
+            "val_macro_f1": 0.8804000578354922
+          },
+          {
+            "C": 3.0,
+            "val_macro_f1": 0.8990454069632976
+          },
+          {
+            "C": 10.0,
+            "val_macro_f1": 0.9020445100228611
+          },
+          {
+            "C": 30.0,
+            "val_macro_f1": 0.9020445100228611
+          },
+          {
+            "C": 100.0,
+            "val_macro_f1": 0.9020445100228611
+          }
+        ],
+        "features": "tfidf word(1,2) sublinear + char_wb(2,5) min_df=2 on normalised text",
+        "svm_calibration": "sigmoid, 5-fold",
+        "crf": {
+          "c1": 0.5,
+          "c2": 0.1,
+          "grid": [
+            0.0,
+            0.05,
+            0.1,
+            0.5
+          ],
+          "max_iterations": 200,
+          "tuning": [
+            {
+              "c1": 0.0,
+              "c2": 0.05,
+              "val_slot_f1": 0.9833333333333334
+            },
+            {
+              "c1": 0.0,
+              "c2": 0.1,
+              "val_slot_f1": 0.9833333333333334
+            },
+            {
+              "c1": 0.0,
+              "c2": 0.5,
+              "val_slot_f1": 0.9820788530465949
+            },
+            {
+              "c1": 0.05,
+              "c2": 0.0,
+              "val_slot_f1": 0.9845053635280095
+            },
+            {
+              "c1": 0.05,
+              "c2": 0.05,
+              "val_slot_f1": 0.9857142857142857
+            },
+            {
+              "c1": 0.05,
+              "c2": 0.1,
+              "val_slot_f1": 0.9857142857142857
+            },
+            {
+              "c1": 0.05,
+              "c2": 0.5,
+              "val_slot_f1": 0.977299880525687
+            },
+            {
+              "c1": 0.1,
+              "c2": 0.0,
+              "val_slot_f1": 0.9685230024213074
+            },
+            {
+              "c1": 0.1,
+              "c2": 0.05,
+              "val_slot_f1": 0.9857142857142857
+            },
+            {
+              "c1": 0.1,
+              "c2": 0.1,
+              "val_slot_f1": 0.9857142857142857
+            },
+            {
+              "c1": 0.1,
+              "c2": 0.5,
+              "val_slot_f1": 0.977299880525687
+            },
+            {
+              "c1": 0.5,
+              "c2": 0.0,
+              "val_slot_f1": 0.9722557297949337
+            },
+            {
+              "c1": 0.5,
+              "c2": 0.05,
+              "val_slot_f1": 0.9857142857142857
+            },
+            {
+              "c1": 0.5,
+              "c2": 0.1,
+              "val_slot_f1": 0.9857142857142857
+            },
+            {
+              "c1": 0.5,
+              "c2": 0.5,
+              "val_slot_f1": 0.984468339307049
+            }
+          ]
+        }
+      },
+      "fit_seconds": 4.070470099999511,
+      "validation": {
+        "n": 250,
+        "intent": {
+          "accuracy": 0.92,
+          "macro_precision": 0.9311022120518688,
+          "macro_recall": 0.9029879385964912,
+          "macro_f1": 0.9111251006802951,
+          "weighted_f1": 0.9194436140722148,
+          "per_class": {
+            "SEARCH_CLOTHING": {
+              "precision": 0.9347826086956522,
+              "recall": 0.8958333333333334,
+              "f1": 0.9148936170212766,
+              "support": 48
+            },
+            "TRY_ON_ITEM": {
+              "precision": 1.0,
+              "recall": 0.9285714285714286,
+              "f1": 0.9629629629629629,
+              "support": 28
+            },
+            "CHANGE_ATTRIBUTE": {
+              "precision": 0.9473684210526315,
+              "recall": 0.9473684210526315,
+              "f1": 0.9473684210526315,
+              "support": 38
+            },
+            "FILTER_PRICE": {
+              "precision": 0.8666666666666667,
+              "recall": 0.9285714285714286,
+              "f1": 0.896551724137931,
+              "support": 28
+            },
+            "RECOMMEND_OUTFIT": {
+              "precision": 0.9,
+              "recall": 0.9473684210526315,
+              "f1": 0.9230769230769231,
+              "support": 38
+            },
+            "COMPARE_ITEMS": {
+              "precision": 1.0,
+              "recall": 1.0,
+              "f1": 1.0,
+              "support": 26
+            },
+            "SELECT_ITEM": {
+              "precision": 0.8,
+              "recall": 0.9333333333333333,
+              "f1": 0.8615384615384616,
+              "support": 30
+            },
+            "SMALL_TALK_HELP": {
+              "precision": 1.0,
+              "recall": 0.6428571428571429,
+              "f1": 0.782608695652174,
+              "support": 14
+            }
+          },
+          "labels": [
+            "SEARCH_CLOTHING",
+            "TRY_ON_ITEM",
+            "CHANGE_ATTRIBUTE",
+            "FILTER_PRICE",
+            "RECOMMEND_OUTFIT",
+            "COMPARE_ITEMS",
+            "SELECT_ITEM",
+            "SMALL_TALK_HELP"
+          ],
+          "confusion_matrix": [
+            [
+              43,
+              0,
+              1,
+              4,
+              0,
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              26,
+              0,
+              0,
+              0,
+              0,
+              2,
+              0
+            ],
+            [
+              0,
+              0,
+              36,
+              0,
+              0,
+              0,
+              2,
+              0
+            ],
+            [
+              2,
+              0,
+              0,
+              26,
+              0,
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              0,
+              1,
+              0,
+              36,
+              0,
+              1,
+              0
+            ],
+            [
+              0,
+              0,
+              0,
+              0,
+              0,
+              26,
+              0,
+              0
+            ],
+            [
+              0,
+              0,
+              0,
+              0,
+              2,
+              0,
+              28,
+              0
+            ],
+            [
+              1,
+              0,
+              0,
+              0,
+              2,
+              0,
+              2,
+              9
+            ]
+          ],
+          "ece": 0.21790388114405426
+        },
+        "slots": {
+          "micro": {
+            "precision": 0.9928057553956835,
+            "recall": 0.9833729216152018,
+            "f1": 0.9880668257756564,
+            "support": 421
+          },
+          "per_label": {
+            "ATTRIBUTE_TARGET": {
+              "precision": 0.9523809523809523,
+              "recall": 1.0,
+              "f1": 0.975609756097561,
+              "support": 20
+            },
+            "CATEGORY": {
+              "precision": 1.0,
+              "recall": 1.0,
+              "f1": 1.0,
+              "support": 92
+            },
+            "COLOR": {
+              "precision": 1.0,
+              "recall": 1.0,
+              "f1": 1.0,
+              "support": 39
+            },
+            "ITEM_POSITION": {
+              "precision": 1.0,
+              "recall": 0.990990990990991,
+              "f1": 0.9954751131221719,
+              "support": 111
+            },
+            "ITEM_REFERENCE": {
+              "precision": 0.9736842105263158,
+              "recall": 1.0,
+              "f1": 0.9866666666666666,
+              "support": 37
+            },
+            "MATERIAL": {
+              "precision": 1.0,
+              "recall": 1.0,
+              "f1": 1.0,
+              "support": 12
+            },
+            "PATTERN": {
+              "precision": 1.0,
+              "recall": 0.95,
+              "f1": 0.9743589743589743,
+              "support": 20
+            },
+            "PREFERENCE": {
+              "precision": 1.0,
+              "recall": 1.0,
+              "f1": 1.0,
+              "support": 8
+            },
+            "PRICE_MAX": {
+              "precision": 0.9642857142857143,
+              "recall": 1.0,
+              "f1": 0.9818181818181818,
+              "support": 27
+            },
+            "PRICE_MIN": {
+              "precision": 1.0,
+              "recall": 0.8333333333333334,
+              "f1": 0.9090909090909091,
+              "support": 6
+            },
+            "PRICE_RELATIVE": {
+              "precision": 1.0,
+              "recall": 1.0,
+              "f1": 1.0,
+              "support": 1
+            },
+            "SEASON": {
+              "precision": 1.0,
+              "recall": 0.8666666666666667,
+              "f1": 0.9285714285714286,
+              "support": 15
+            },
+            "SIZE": {
+              "precision": 1.0,
+              "recall": 0.9583333333333334,
+              "f1": 0.9787234042553191,
+              "support": 24
+            },
+            "STYLE": {
+              "precision": 1.0,
+              "recall": 0.8888888888888888,
+              "f1": 0.9411764705882353,
+              "support": 9
+            }
+          },
+          "value_accuracy_on_matched": 1.0,
+          "n_matched_spans": 414
+        },
+        "frame_accuracy": 0.892
+      },
+      "test": {
+        "challenge_test": {
+          "n": 162,
+          "intent": {
+            "accuracy": 0.7345679012345679,
+            "macro_precision": 0.7763871334986348,
+            "macro_recall": 0.6698187229437229,
+            "macro_f1": 0.6993338231650239,
+            "weighted_f1": 0.7283102875786602,
+            "per_class": {
+              "SEARCH_CLOTHING": {
+                "precision": 0.7611940298507462,
+                "recall": 0.85,
+                "f1": 0.8031496062992126,
+                "support": 60
+              },
+              "TRY_ON_ITEM": {
+                "precision": 1.0,
+                "recall": 0.7333333333333333,
+                "f1": 0.8461538461538461,
+                "support": 15
+              },
+              "CHANGE_ATTRIBUTE": {
+                "precision": 0.5588235294117647,
+                "recall": 0.9047619047619048,
+                "f1": 0.6909090909090909,
+                "support": 21
+              },
+              "FILTER_PRICE": {
+                "precision": 0.7647058823529411,
+                "recall": 0.8666666666666667,
+                "f1": 0.8125,
+                "support": 15
+              },
+              "RECOMMEND_OUTFIT": {
+                "precision": 0.7692307692307693,
+                "recall": 0.5,
+                "f1": 0.6060606060606061,
+                "support": 20
+              },
+              "COMPARE_ITEMS": {
+                "precision": 0.8571428571428571,
+                "recall": 0.5454545454545454,
+                "f1": 0.6666666666666666,
+                "support": 11
+              },
+              "SELECT_ITEM": {
+                "precision": 0.5,
+                "recall": 0.3333333333333333,
+                "f1": 0.4,
+                "support": 12
+              },
+              "SMALL_TALK_HELP": {
+                "precision": 1.0,
+                "recall": 0.625,
+                "f1": 0.7692307692307693,
+                "support": 8
+              }
+            },
+            "labels": [
+              "SEARCH_CLOTHING",
+              "TRY_ON_ITEM",
+              "CHANGE_ATTRIBUTE",
+              "FILTER_PRICE",
+              "RECOMMEND_OUTFIT",
+              "COMPARE_ITEMS",
+              "SELECT_ITEM",
+              "SMALL_TALK_HELP"
+            ],
+            "confusion_matrix": [
+              [
+                51,
+                0,
+                5,
+                2,
+                2,
+                0,
+                0,
+                0
+              ],
+              [
+                3,
+                11,
+                1,
+                0,
+                0,
+                0,
+                0,
+                0
+              ],
+              [
+                1,
+                0,
+                19,
+                0,
+                1,
+                0,
+                0,
+                0
+              ],
+              [
+                0,
+                0,
+                1,
+                13,
+                0,
+                0,
+                1,
+                0
+              ],
+              [
+                8,
+                0,
+                1,
+                1,
+                10,
+                0,
+                0,
+                0
+              ],
+              [
+                1,
+                0,
+                1,
+                1,
+                0,
+                6,
+                2,
+                0
+              ],
+              [
+                2,
+                0,
+                5,
+                0,
+                0,
+                1,
+                4,
+                0
+              ],
+              [
+                1,
+                0,
+                1,
+                0,
+                0,
+                0,
+                1,
+                5
+              ]
+            ],
+            "ece": 0.10752690598856914
+          },
+          "slots": {
+            "micro": {
+              "precision": 0.9400749063670412,
+              "recall": 0.7560240963855421,
+              "f1": 0.8380634390651085,
+              "support": 664
+            },
+            "per_label": {
+              "ATTRIBUTE_TARGET": {
+                "precision": 1.0,
+                "recall": 0.3333333333333333,
+                "f1": 0.5,
+                "support": 12
+              },
+              "CATEGORY": {
+                "precision": 0.9702970297029703,
+                "recall": 0.8235294117647058,
+                "f1": 0.8909090909090909,
+                "support": 119
+              },
+              "COLOR": {
+                "precision": 0.8773584905660378,
+                "recall": 0.8454545454545455,
+                "f1": 0.861111111111111,
+                "support": 110
+              },
+              "ITEM_POSITION": {
+                "precision": 0.9032258064516129,
+                "recall": 1.0,
+                "f1": 0.9491525423728813,
+                "support": 28
+              },
+              "ITEM_REFERENCE": {
+                "precision": 0.9047619047619048,
+                "recall": 0.7916666666666666,
+                "f1": 0.8444444444444444,
+                "support": 24
+              },
+              "MATERIAL": {
+                "precision": 1.0,
+                "recall": 0.7413793103448276,
+                "f1": 0.8514851485148515,
+                "support": 58
+              },
+              "OCCASION": {
+                "precision": 0.88,
+                "recall": 0.4583333333333333,
+                "f1": 0.6027397260273972,
+                "support": 48
+              },
+              "PATTERN": {
+                "precision": 0.8,
+                "recall": 0.6,
+                "f1": 0.6857142857142857,
+                "support": 20
+              },
+              "PREFERENCE": {
+                "precision": 0.0,
+                "recall": 0.0,
+                "f1": 0.0,
+                "support": 2
+              },
+              "PRICE_MAX": {
+                "precision": 1.0,
+                "recall": 0.9148936170212766,
+                "f1": 0.9555555555555556,
+                "support": 47
+              },
+              "PRICE_MIN": {
+                "precision": 0.9230769230769231,
+                "recall": 0.8,
+                "f1": 0.8571428571428571,
+                "support": 15
+              },
+              "PRICE_RELATIVE": {
+                "precision": 0.8333333333333334,
+                "recall": 0.45454545454545453,
+                "f1": 0.5882352941176471,
+                "support": 11
+              },
+              "SEASON": {
+                "precision": 1.0,
+                "recall": 0.9259259259259259,
+                "f1": 0.9615384615384615,
+                "support": 27
+              },
+              "SIZE": {
+                "precision": 0.9848484848484849,
+                "recall": 0.9701492537313433,
+                "f1": 0.9774436090225564,
+                "support": 67
+              },
+              "STYLE": {
+                "precision": 0.9428571428571428,
+                "recall": 0.4342105263157895,
+                "f1": 0.5945945945945946,
+                "support": 76
+              }
+            },
+            "value_accuracy_on_matched": 0.9960159362549801,
+            "n_matched_spans": 502
+          },
+          "frame_accuracy": 0.2654320987654321,
+          "ci95": {
+            "intent_accuracy": [
+              0.6604938271604939,
+              0.8024691358024691
+            ],
+            "intent_macro_f1": [
+              0.6014019089089324,
+              0.7659640166739127
+            ],
+            "slot_f1": [
+              0.8122922170693819,
+              0.8633259253778911
+            ],
+            "frame_accuracy": [
+              0.19753086419753085,
+              0.3333333333333333
+            ]
+          },
+          "ci95_template_cluster": {
+            "intent_accuracy": [
+              0.6604938271604939,
+              0.8024691358024691
+            ],
+            "intent_macro_f1": [
+              0.6014019089089324,
+              0.7659640166739127
+            ],
+            "slot_f1": [
+              0.8122922170693819,
+              0.8633259253778911
+            ],
+            "frame_accuracy": [
+              0.19753086419753085,
+              0.3333333333333333
+            ],
+            "n_clusters": 162
+          },
+          "slices": {
+            "context:none": {
+              "n": 110,
+              "intent_accuracy": 0.7363636363636363,
+              "slot_f1": 0.821301775147929,
+              "frame_accuracy": 0.2818181818181818
+            },
+            "context:required": {
+              "n": 52,
+              "intent_accuracy": 0.7307692307692307,
+              "slot_f1": 0.8781869688385269,
+              "frame_accuracy": 0.23076923076923078
+            },
+            "source:external_synthetic": {
+              "n": 162,
+              "intent_accuracy": 0.7345679012345679,
+              "slot_f1": 0.8380634390651085,
+              "frame_accuracy": 0.2654320987654321
+            },
+            "tag:none": {
+              "n": 162,
+              "intent_accuracy": 0.7345679012345679,
+              "slot_f1": 0.8380634390651085,
+              "frame_accuracy": 0.2654320987654321
+            }
+          },
+          "latency_ms": {
+            "median": 15.989250001439359,
+            "p95": 19.62601000086579,
+            "mean": 16.373932715923953,
+            "n": 162
+          }
+        }
+      }
+    },
+    "E3a_distilbert_s0": {
+      "config": {
+        "pretrained": "distilbert/distilbert-base-uncased",
+        "lr": 0.0001,
+        "batch_size": 16,
+        "max_epochs": 20,
+        "patience": 4,
+        "warmup_ratio": 0.1,
+        "weight_decay": 0.01,
+        "dropout": 0.1,
+        "slot_loss_weight": 1.0,
+        "max_length": 64,
+        "seed": 0,
+        "fp16": true,
+        "history": [],
+        "best_epoch": null,
+        "train_seconds": null,
+        "device": "cpu",
+        "gpu": null,
+        "n_parameters": 66392871,
+        "loaded_from_disk": true,
+        "model_dir": "C:\\Users\\ehabg\\Downloads\\AI-Powered Smart Holographic Virtual Fitting Room Mirror\\artifacts\\nlu\\E3a_distilbert_seeds\\s0"
+      },
+      "fit_seconds": 56.39294629999495,
+      "validation": {
+        "n": 250,
+        "intent": {
+          "accuracy": 0.956,
+          "macro_precision": 0.9593127967367319,
+          "macro_recall": 0.9445030846346636,
+          "macro_f1": 0.9496020482836678,
+          "weighted_f1": 0.9557839989450588,
+          "per_class": {
+            "SEARCH_CLOTHING": {
+              "precision": 1.0,
+              "recall": 1.0,
+              "f1": 1.0,
+              "support": 48
+            },
+            "TRY_ON_ITEM": {
+              "precision": 0.9655172413793104,
+              "recall": 1.0,
+              "f1": 0.9824561403508771,
+              "support": 28
+            },
+            "CHANGE_ATTRIBUTE": {
+              "precision": 0.9714285714285714,
+              "recall": 0.8947368421052632,
+              "f1": 0.9315068493150684,
+              "support": 38
+            },
+            "FILTER_PRICE": {
+              "precision": 1.0,
+              "recall": 1.0,
+              "f1": 1.0,
+              "support": 28
+            },
+            "RECOMMEND_OUTFIT": {
+              "precision": 0.9230769230769231,
+              "recall": 0.9473684210526315,
+              "f1": 0.935064935064935,
+              "support": 38
+            },
+            "COMPARE_ITEMS": {
+              "precision": 0.9615384615384616,
+              "recall": 0.9615384615384616,
+              "f1": 0.9615384615384616,
+              "support": 26
+            },
+            "SELECT_ITEM": {
+              "precision": 0.8529411764705882,
+              "recall": 0.9666666666666667,
+              "f1": 0.90625,
+              "support": 30
+            },
+            "SMALL_TALK_HELP": {
+              "precision": 1.0,
+              "recall": 0.7857142857142857,
+              "f1": 0.88,
+              "support": 14
+            }
+          },
+          "labels": [
+            "SEARCH_CLOTHING",
+            "TRY_ON_ITEM",
+            "CHANGE_ATTRIBUTE",
+            "FILTER_PRICE",
+            "RECOMMEND_OUTFIT",
+            "COMPARE_ITEMS",
+            "SELECT_ITEM",
+            "SMALL_TALK_HELP"
+          ],
+          "confusion_matrix": [
+            [
+              48,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              28,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              0,
+              34,
+              0,
+              0,
+              0,
+              4,
+              0
+            ],
+            [
+              0,
+              0,
+              0,
+              28,
+              0,
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              0,
+              1,
+              0,
+              36,
+              0,
+              1,
+              0
+            ],
+            [
+              0,
+              0,
+              0,
+              0,
+              1,
+              25,
+              0,
+              0
+            ],
+            [
+              0,
+              0,
+              0,
+              0,
+              0,
+              1,
+              29,
+              0
+            ],
+            [
+              0,
+              1,
+              0,
+              0,
+              2,
+              0,
+              0,
+              11
+            ]
+          ],
+          "ece": 0.02744679629802701
+        },
+        "slots": {
+          "micro": {
+            "precision": 0.9149425287356322,
+            "recall": 0.9453681710213777,
+            "f1": 0.9299065420560748,
+            "support": 421
+          },
+          "per_label": {
+            "ATTRIBUTE_TARGET": {
+              "precision": 1.0,
+              "recall": 0.65,
+              "f1": 0.787878787878788,
+              "support": 20
+            },
+            "CATEGORY": {
+              "precision": 0.9787234042553191,
+              "recall": 1.0,
+              "f1": 0.989247311827957,
+              "support": 92
+            },
+            "COLOR": {
+              "precision": 0.9285714285714286,
+              "recall": 1.0,
+              "f1": 0.962962962962963,
+              "support": 39
+            },
+            "ITEM_POSITION": {
+              "precision": 1.0,
+              "recall": 0.990990990990991,
+              "f1": 0.9954751131221719,
+              "support": 111
+            },
+            "ITEM_REFERENCE": {
+              "precision": 0.7291666666666666,
+              "recall": 0.9459459459459459,
+              "f1": 0.8235294117647058,
+              "support": 37
+            },
+            "MATERIAL": {
+              "precision": 1.0,
+              "recall": 1.0,
+              "f1": 1.0,
+              "support": 12
+            },
+            "OCCASION": {
+              "precision": 0.0,
+              "recall": 0.0,
+              "f1": 0.0,
+              "support": 0
+            },
+            "PATTERN": {
+              "precision": 1.0,
+              "recall": 0.7,
+              "f1": 0.8235294117647058,
+              "support": 20
+            },
+            "PREFERENCE": {
+              "precision": 0.47058823529411764,
+              "recall": 1.0,
+              "f1": 0.6399999999999999,
+              "support": 8
+            },
+            "PRICE_MAX": {
+              "precision": 0.84375,
+              "recall": 1.0,
+              "f1": 0.9152542372881356,
+              "support": 27
+            },
+            "PRICE_MIN": {
+              "precision": 1.0,
+              "recall": 0.16666666666666666,
+              "f1": 0.2857142857142857,
+              "support": 6
+            },
+            "PRICE_RELATIVE": {
+              "precision": 1.0,
+              "recall": 1.0,
+              "f1": 1.0,
+              "support": 1
+            },
+            "SEASON": {
+              "precision": 1.0,
+              "recall": 0.8666666666666667,
+              "f1": 0.9285714285714286,
+              "support": 15
+            },
+            "SIZE": {
+              "precision": 1.0,
+              "recall": 1.0,
+              "f1": 1.0,
+              "support": 24
+            },
+            "STYLE": {
+              "precision": 0.6923076923076923,
+              "recall": 1.0,
+              "f1": 0.8181818181818181,
+              "support": 9
+            }
+          },
+          "value_accuracy_on_matched": 0.9949748743718593,
+          "n_matched_spans": 398
+        },
+        "frame_accuracy": 0.796
+      },
+      "test": {
+        "challenge_test": {
+          "n": 162,
+          "intent": {
+            "accuracy": 0.7962962962962963,
+            "macro_precision": 0.8433049541782418,
+            "macro_recall": 0.7173566017316018,
+            "macro_f1": 0.7521608273019145,
+            "weighted_f1": 0.7836447333506666,
+            "per_class": {
+              "SEARCH_CLOTHING": {
+                "precision": 0.7808219178082192,
+                "recall": 0.95,
+                "f1": 0.8571428571428571,
+                "support": 60
+              },
+              "TRY_ON_ITEM": {
+                "precision": 0.9090909090909091,
+                "recall": 0.6666666666666666,
+                "f1": 0.7692307692307693,
+                "support": 15
+              },
+              "CHANGE_ATTRIBUTE": {
+                "precision": 0.7307692307692307,
+                "recall": 0.9047619047619048,
+                "f1": 0.8085106382978723,
+                "support": 21
+              },
+              "FILTER_PRICE": {
+                "precision": 1.0,
+                "recall": 0.7333333333333333,
+                "f1": 0.8461538461538461,
+                "support": 15
+              },
+              "RECOMMEND_OUTFIT": {
+                "precision": 0.6666666666666666,
+                "recall": 0.7,
+                "f1": 0.6829268292682927,
+                "support": 20
+              },
+              "COMPARE_ITEMS": {
+                "precision": 0.9090909090909091,
+                "recall": 0.9090909090909091,
+                "f1": 0.9090909090909091,
+                "support": 11
+              },
+              "SELECT_ITEM": {
+                "precision": 0.75,
+                "recall": 0.25,
+                "f1": 0.375,
+                "support": 12
+              },
+              "SMALL_TALK_HELP": {
+                "precision": 1.0,
+                "recall": 0.625,
+                "f1": 0.7692307692307693,
+                "support": 8
+              }
+            },
+            "labels": [
+              "SEARCH_CLOTHING",
+              "TRY_ON_ITEM",
+              "CHANGE_ATTRIBUTE",
+              "FILTER_PRICE",
+              "RECOMMEND_OUTFIT",
+              "COMPARE_ITEMS",
+              "SELECT_ITEM",
+              "SMALL_TALK_HELP"
+            ],
+            "confusion_matrix": [
+              [
+                57,
+                0,
+                1,
+                0,
+                2,
+                0,
+                0,
+                0
+              ],
+              [
+                2,
+                10,
+                1,
+                0,
+                2,
+                0,
+                0,
+                0
+              ],
+              [
+                2,
+                0,
+                19,
+                0,
+                0,
+                0,
+                0,
+                0
+              ],
+              [
+                4,
+                0,
+                0,
+                11,
+                0,
+                0,
+                0,
+                0
+              ],
+              [
+                6,
+                0,
+                0,
+                0,
+                14,
+                0,
+                0,
+                0
+              ],
+              [
+                1,
+                0,
+                0,
+                0,
+                0,
+                10,
+                0,
+                0
+              ],
+              [
+                1,
+                1,
+                4,
+                0,
+                2,
+                1,
+                3,
+                0
+              ],
+              [
+                0,
+                0,
+                1,
+                0,
+                1,
+                0,
+                1,
+                5
+              ]
+            ],
+            "ece": 0.16991108545550587
+          },
+          "slots": {
+            "micro": {
+              "precision": 0.7482614742698191,
+              "recall": 0.8102409638554217,
+              "f1": 0.7780187997107737,
+              "support": 664
+            },
+            "per_label": {
+              "ATTRIBUTE_TARGET": {
+                "precision": 0.5714285714285714,
+                "recall": 0.3333333333333333,
+                "f1": 0.4210526315789474,
+                "support": 12
+              },
+              "CATEGORY": {
+                "precision": 0.7762237762237763,
+                "recall": 0.9327731092436975,
+                "f1": 0.8473282442748091,
+                "support": 119
+              },
+              "COLOR": {
+                "precision": 0.7862595419847328,
+                "recall": 0.9363636363636364,
+                "f1": 0.8547717842323652,
+                "support": 110
+              },
+              "ITEM_POSITION": {
+                "precision": 0.8235294117647058,
+                "recall": 1.0,
+                "f1": 0.9032258064516129,
+                "support": 28
+              },
+              "ITEM_REFERENCE": {
+                "precision": 0.6521739130434783,
+                "recall": 0.625,
+                "f1": 0.6382978723404256,
+                "support": 24
+              },
+              "MATERIAL": {
+                "precision": 0.8181818181818182,
+                "recall": 0.7758620689655172,
+                "f1": 0.7964601769911505,
+                "support": 58
+              },
+              "OCCASION": {
+                "precision": 0.5769230769230769,
+                "recall": 0.625,
+                "f1": 0.6,
+                "support": 48
+              },
+              "PATTERN": {
+                "precision": 0.6363636363636364,
+                "recall": 0.35,
+                "f1": 0.45161290322580644,
+                "support": 20
+              },
+              "PREFERENCE": {
+                "precision": 0.0,
+                "recall": 0.0,
+                "f1": 0.0,
+                "support": 2
+              },
+              "PRICE_MAX": {
+                "precision": 0.7049180327868853,
+                "recall": 0.9148936170212766,
+                "f1": 0.7962962962962963,
+                "support": 47
+              },
+              "PRICE_MIN": {
+                "precision": 1.0,
+                "recall": 0.26666666666666666,
+                "f1": 0.4210526315789474,
+                "support": 15
+              },
+              "PRICE_RELATIVE": {
+                "precision": 0.6923076923076923,
+                "recall": 0.8181818181818182,
+                "f1": 0.7500000000000001,
+                "support": 11
+              },
+              "SEASON": {
+                "precision": 0.8125,
+                "recall": 0.9629629629629629,
+                "f1": 0.8813559322033898,
+                "support": 27
+              },
+              "SIZE": {
+                "precision": 0.8529411764705882,
+                "recall": 0.8656716417910447,
+                "f1": 0.8592592592592593,
+                "support": 67
+              },
+              "STYLE": {
+                "precision": 0.6626506024096386,
+                "recall": 0.7236842105263158,
+                "f1": 0.6918238993710693,
+                "support": 76
+              }
+            },
+            "value_accuracy_on_matched": 0.9739776951672863,
+            "n_matched_spans": 538
+          },
+          "frame_accuracy": 0.2037037037037037,
+          "ci95": {
+            "intent_accuracy": [
+              0.7344135802469136,
+              0.8518518518518519
+            ],
+            "intent_macro_f1": [
+              0.6582199414114616,
+              0.8170657156177163
+            ],
+            "slot_f1": [
+              0.750732662912309,
+              0.8069208994421617
+            ],
+            "frame_accuracy": [
+              0.1419753086419753,
+              0.2654320987654321
+            ]
+          },
+          "ci95_template_cluster": {
+            "intent_accuracy": [
+              0.7344135802469136,
+              0.8518518518518519
+            ],
+            "intent_macro_f1": [
+              0.6582199414114616,
+              0.8170657156177163
+            ],
+            "slot_f1": [
+              0.750732662912309,
+              0.8069208994421617
+            ],
+            "frame_accuracy": [
+              0.1419753086419753,
+              0.2654320987654321
+            ],
+            "n_clusters": 162
+          },
+          "slices": {
+            "context:none": {
+              "n": 110,
+              "intent_accuracy": 0.8272727272727273,
+              "slot_f1": 0.7527527527527528,
+              "frame_accuracy": 0.17272727272727273
+            },
+            "context:required": {
+              "n": 52,
+              "intent_accuracy": 0.7307692307692307,
+              "slot_f1": 0.84375,
+              "frame_accuracy": 0.2692307692307692
+            },
+            "source:external_synthetic": {
+              "n": 162,
+              "intent_accuracy": 0.7962962962962963,
+              "slot_f1": 0.7780187997107737,
+              "frame_accuracy": 0.2037037037037037
+            },
+            "tag:none": {
+              "n": 162,
+              "intent_accuracy": 0.7962962962962963,
+              "slot_f1": 0.7780187997107737,
+              "frame_accuracy": 0.2037037037037037
+            }
+          },
+          "latency_ms": {
+            "median": 20.772100000613136,
+            "p95": 25.81880500583793,
+            "mean": 21.246214814496337,
+            "n": 162
+          }
+        }
+      }
+    },
+    "E3a_distilbert_s1": {
+      "config": {
+        "pretrained": "distilbert/distilbert-base-uncased",
+        "lr": 0.0001,
+        "batch_size": 16,
+        "max_epochs": 20,
+        "patience": 4,
+        "warmup_ratio": 0.1,
+        "weight_decay": 0.01,
+        "dropout": 0.1,
+        "slot_loss_weight": 1.0,
+        "max_length": 64,
+        "seed": 1,
+        "fp16": true,
+        "history": [],
+        "best_epoch": null,
+        "train_seconds": null,
+        "device": "cpu",
+        "gpu": null,
+        "n_parameters": 66392871,
+        "loaded_from_disk": true,
+        "model_dir": "C:\\Users\\ehabg\\Downloads\\AI-Powered Smart Holographic Virtual Fitting Room Mirror\\artifacts\\nlu\\E3a_distilbert_seeds\\s1"
+      },
+      "fit_seconds": 1.2893308000057004,
+      "validation": {
+        "n": 250,
+        "intent": {
+          "accuracy": 0.936,
+          "macro_precision": 0.9415635158789697,
+          "macro_recall": 0.9169016290726817,
+          "macro_f1": 0.924353493917346,
+          "weighted_f1": 0.9358218591960118,
+          "per_class": {
+            "SEARCH_CLOTHING": {
+              "precision": 1.0,
+              "recall": 1.0,
+              "f1": 1.0,
+              "support": 48
+            },
+            "TRY_ON_ITEM": {
+              "precision": 1.0,
+              "recall": 1.0,
+              "f1": 1.0,
+              "support": 28
+            },
+            "CHANGE_ATTRIBUTE": {
+              "precision": 0.8604651162790697,
+              "recall": 0.9736842105263158,
+              "f1": 0.9135802469135802,
+              "support": 38
+            },
+            "FILTER_PRICE": {
+              "precision": 1.0,
+              "recall": 0.8928571428571429,
+              "f1": 0.9433962264150944,
+              "support": 28
+            },
+            "RECOMMEND_OUTFIT": {
+              "precision": 1.0,
+              "recall": 0.9210526315789473,
+              "f1": 0.958904109589041,
+              "support": 38
+            },
+            "COMPARE_ITEMS": {
+              "precision": 0.8387096774193549,
+              "recall": 1.0,
+              "f1": 0.9122807017543859,
+              "support": 26
+            },
+            "SELECT_ITEM": {
+              "precision": 0.8333333333333334,
+              "recall": 0.8333333333333334,
+              "f1": 0.8333333333333334,
+              "support": 30
+            },
+            "SMALL_TALK_HELP": {
+              "precision": 1.0,
+              "recall": 0.7142857142857143,
+              "f1": 0.8333333333333334,
+              "support": 14
+            }
+          },
+          "labels": [
+            "SEARCH_CLOTHING",
+            "TRY_ON_ITEM",
+            "CHANGE_ATTRIBUTE",
+            "FILTER_PRICE",
+            "RECOMMEND_OUTFIT",
+            "COMPARE_ITEMS",
+            "SELECT_ITEM",
+            "SMALL_TALK_HELP"
+          ],
+          "confusion_matrix": [
+            [
+              48,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              28,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              0,
+              37,
+              0,
+              0,
+              0,
+              1,
+              0
+            ],
+            [
+              0,
+              0,
+              3,
+              25,
+              0,
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              0,
+              2,
+              0,
+              35,
+              0,
+              1,
+              0
+            ],
+            [
+              0,
+              0,
+              0,
+              0,
+              0,
+              26,
+              0,
+              0
+            ],
+            [
+              0,
+              0,
+              0,
+              0,
+              0,
+              5,
+              25,
+              0
+            ],
+            [
+              0,
+              0,
+              1,
+              0,
+              0,
+              0,
+              3,
+              10
+            ]
+          ],
+          "ece": 0.029031492114067012
+        },
+        "slots": {
+          "micro": {
+            "precision": 0.9361702127659575,
+            "recall": 0.9406175771971497,
+            "f1": 0.9383886255924171,
+            "support": 421
+          },
+          "per_label": {
+            "ATTRIBUTE_TARGET": {
+              "precision": 1.0,
+              "recall": 0.4,
+              "f1": 0.5714285714285715,
+              "support": 20
+            },
+            "CATEGORY": {
+              "precision": 1.0,
+              "recall": 1.0,
+              "f1": 1.0,
+              "support": 92
+            },
+            "COLOR": {
+              "precision": 0.9743589743589743,
+              "recall": 0.9743589743589743,
+              "f1": 0.9743589743589743,
+              "support": 39
+            },
+            "ITEM_POSITION": {
+              "precision": 1.0,
+              "recall": 0.990990990990991,
+              "f1": 0.9954751131221719,
+              "support": 111
+            },
+            "ITEM_REFERENCE": {
+              "precision": 0.7346938775510204,
+              "recall": 0.972972972972973,
+              "f1": 0.8372093023255813,
+              "support": 37
+            },
+            "MATERIAL": {
+              "precision": 1.0,
+              "recall": 1.0,
+              "f1": 1.0,
+              "support": 12
+            },
+            "OCCASION": {
+              "precision": 0.0,
+              "recall": 0.0,
+              "f1": 0.0,
+              "support": 0
+            },
+            "PATTERN": {
+              "precision": 0.95,
+              "recall": 0.95,
+              "f1": 0.9500000000000001,
+              "support": 20
+            },
+            "PREFERENCE": {
+              "precision": 0.45454545454545453,
+              "recall": 0.625,
+              "f1": 0.5263157894736842,
+              "support": 8
+            },
+            "PRICE_MAX": {
+              "precision": 0.8709677419354839,
+              "recall": 1.0,
+              "f1": 0.9310344827586207,
+              "support": 27
+            },
+            "PRICE_MIN": {
+              "precision": 1.0,
+              "recall": 0.3333333333333333,
+              "f1": 0.5,
+              "support": 6
+            },
+            "PRICE_RELATIVE": {
+              "precision": 1.0,
+              "recall": 1.0,
+              "f1": 1.0,
+              "support": 1
+            },
+            "SEASON": {
+              "precision": 1.0,
+              "recall": 0.8666666666666667,
+              "f1": 0.9285714285714286,
+              "support": 15
+            },
+            "SIZE": {
+              "precision": 1.0,
+              "recall": 1.0,
+              "f1": 1.0,
+              "support": 24
+            },
+            "STYLE": {
+              "precision": 0.9,
+              "recall": 1.0,
+              "f1": 0.9473684210526316,
+              "support": 9
+            }
+          },
+          "value_accuracy_on_matched": 0.9949494949494949,
+          "n_matched_spans": 396
+        },
+        "frame_accuracy": 0.812
+      },
+      "test": {
+        "challenge_test": {
+          "n": 162,
+          "intent": {
+            "accuracy": 0.7901234567901234,
+            "macro_precision": 0.8182227682227682,
+            "macro_recall": 0.6962256493506493,
+            "macro_f1": 0.7215622133532581,
+            "weighted_f1": 0.7665365570285415,
+            "per_class": {
+              "SEARCH_CLOTHING": {
+                "precision": 0.7972972972972973,
+                "recall": 0.9833333333333333,
+                "f1": 0.8805970149253731,
+                "support": 60
+              },
+              "TRY_ON_ITEM": {
+                "precision": 0.9090909090909091,
+                "recall": 0.6666666666666666,
+                "f1": 0.7692307692307693,
+                "support": 15
+              },
+              "CHANGE_ATTRIBUTE": {
+                "precision": 0.6060606060606061,
+                "recall": 0.9523809523809523,
+                "f1": 0.7407407407407407,
+                "support": 21
+              },
+              "FILTER_PRICE": {
+                "precision": 1.0,
+                "recall": 0.8,
+                "f1": 0.8888888888888888,
+                "support": 15
+              },
+              "RECOMMEND_OUTFIT": {
+                "precision": 0.7333333333333333,
+                "recall": 0.55,
+                "f1": 0.6285714285714286,
+                "support": 20
+              },
+              "COMPARE_ITEMS": {
+                "precision": 1.0,
+                "recall": 0.9090909090909091,
+                "f1": 0.9523809523809523,
+                "support": 11
+              },
+              "SELECT_ITEM": {
+                "precision": 0.5,
+                "recall": 0.08333333333333333,
+                "f1": 0.14285714285714285,
+                "support": 12
+              },
+              "SMALL_TALK_HELP": {
+                "precision": 1.0,
+                "recall": 0.625,
+                "f1": 0.7692307692307693,
+                "support": 8
+              }
+            },
+            "labels": [
+              "SEARCH_CLOTHING",
+              "TRY_ON_ITEM",
+              "CHANGE_ATTRIBUTE",
+              "FILTER_PRICE",
+              "RECOMMEND_OUTFIT",
+              "COMPARE_ITEMS",
+              "SELECT_ITEM",
+              "SMALL_TALK_HELP"
+            ],
+            "confusion_matrix": [
+              [
+                59,
+                0,
+                1,
+                0,
+                0,
+                0,
+                0,
+                0
+              ],
+              [
+                1,
+                10,
+                3,
+                0,
+                1,
+                0,
+                0,
+                0
+              ],
+              [
+                1,
+                0,
+                20,
+                0,
+                0,
+                0,
+                0,
+                0
+              ],
+              [
+                3,
+                0,
+                0,
+                12,
+                0,
+                0,
+                0,
+                0
+              ],
+              [
+                9,
+                0,
+                0,
+                0,
+                11,
+                0,
+                0,
+                0
+              ],
+              [
+                0,
+                0,
+                0,
+                0,
+                1,
+                10,
+                0,
+                0
+              ],
+              [
+                0,
+                1,
+                8,
+                0,
+                2,
+                0,
+                1,
+                0
+              ],
+              [
+                1,
+                0,
+                1,
+                0,
+                0,
+                0,
+                1,
+                5
+              ]
+            ],
+            "ece": 0.18527754515777398
+          },
+          "slots": {
+            "micro": {
+              "precision": 0.7528248587570622,
+              "recall": 0.802710843373494,
+              "f1": 0.7769679300291544,
+              "support": 664
+            },
+            "per_label": {
+              "ATTRIBUTE_TARGET": {
+                "precision": 0.7142857142857143,
+                "recall": 0.4166666666666667,
+                "f1": 0.5263157894736842,
+                "support": 12
+              },
+              "CATEGORY": {
+                "precision": 0.8283582089552238,
+                "recall": 0.9327731092436975,
+                "f1": 0.8774703557312253,
+                "support": 119
+              },
+              "COLOR": {
+                "precision": 0.8225806451612904,
+                "recall": 0.9272727272727272,
+                "f1": 0.8717948717948718,
+                "support": 110
+              },
+              "ITEM_POSITION": {
+                "precision": 0.8484848484848485,
+                "recall": 1.0,
+                "f1": 0.9180327868852458,
+                "support": 28
+              },
+              "ITEM_REFERENCE": {
+                "precision": 0.7083333333333334,
+                "recall": 0.7083333333333334,
+                "f1": 0.7083333333333334,
+                "support": 24
+              },
+              "MATERIAL": {
+                "precision": 0.8727272727272727,
+                "recall": 0.8275862068965517,
+                "f1": 0.8495575221238938,
+                "support": 58
+              },
+              "OCCASION": {
+                "precision": 0.6341463414634146,
+                "recall": 0.5416666666666666,
+                "f1": 0.5842696629213483,
+                "support": 48
+              },
+              "PATTERN": {
+                "precision": 0.375,
+                "recall": 0.45,
+                "f1": 0.4090909090909091,
+                "support": 20
+              },
+              "PREFERENCE": {
+                "precision": 0.0,
+                "recall": 0.0,
+                "f1": 0.0,
+                "support": 2
+              },
+              "PRICE_MAX": {
+                "precision": 0.711864406779661,
+                "recall": 0.8936170212765957,
+                "f1": 0.7924528301886792,
+                "support": 47
+              },
+              "PRICE_MIN": {
+                "precision": 1.0,
+                "recall": 0.2,
+                "f1": 0.33333333333333337,
+                "support": 15
+              },
+              "PRICE_RELATIVE": {
+                "precision": 0.6923076923076923,
+                "recall": 0.8181818181818182,
+                "f1": 0.7500000000000001,
+                "support": 11
+              },
+              "SEASON": {
+                "precision": 0.6944444444444444,
+                "recall": 0.9259259259259259,
+                "f1": 0.7936507936507936,
+                "support": 27
+              },
+              "SIZE": {
+                "precision": 0.8181818181818182,
+                "recall": 0.9402985074626866,
+                "f1": 0.8750000000000001,
+                "support": 67
+              },
+              "STYLE": {
+                "precision": 0.5921052631578947,
+                "recall": 0.5921052631578947,
+                "f1": 0.5921052631578947,
+                "support": 76
+              }
+            },
+            "value_accuracy_on_matched": 0.9718574108818011,
+            "n_matched_spans": 533
+          },
+          "frame_accuracy": 0.19753086419753085,
+          "ci95": {
+            "intent_accuracy": [
+              0.7222222222222222,
+              0.8518518518518519
+            ],
+            "intent_macro_f1": [
+              0.6428657204989652,
+              0.7858637558725221
+            ],
+            "slot_f1": [
+              0.7469129399108652,
+              0.8076147473342438
+            ],
+            "frame_accuracy": [
+              0.13580246913580246,
+              0.25925925925925924
+            ]
+          },
+          "ci95_template_cluster": {
+            "intent_accuracy": [
+              0.7222222222222222,
+              0.8518518518518519
+            ],
+            "intent_macro_f1": [
+              0.6428657204989652,
+              0.7858637558725221
+            ],
+            "slot_f1": [
+              0.7469129399108652,
+              0.8076147473342438
+            ],
+            "frame_accuracy": [
+              0.13580246913580246,
+              0.25925925925925924
+            ],
+            "n_clusters": 162
+          },
+          "slices": {
+            "context:none": {
+              "n": 110,
+              "intent_accuracy": 0.8181818181818182,
+              "slot_f1": 0.7507568113017155,
+              "frame_accuracy": 0.17272727272727273
+            },
+            "context:required": {
+              "n": 52,
+              "intent_accuracy": 0.7307692307692307,
+              "slot_f1": 0.8451443569553805,
+              "frame_accuracy": 0.25
+            },
+            "source:external_synthetic": {
+              "n": 162,
+              "intent_accuracy": 0.7901234567901234,
+              "slot_f1": 0.7769679300291544,
+              "frame_accuracy": 0.19753086419753085
+            },
+            "tag:none": {
+              "n": 162,
+              "intent_accuracy": 0.7901234567901234,
+              "slot_f1": 0.7769679300291544,
+              "frame_accuracy": 0.19753086419753085
+            }
+          },
+          "latency_ms": {
+            "median": 28.355300000839634,
+            "p95": 43.622365006740424,
+            "mean": 29.457451851887953,
+            "n": 162
+          }
+        }
+      }
+    },
+    "E3a_distilbert_s2": {
+      "config": {
+        "pretrained": "distilbert/distilbert-base-uncased",
+        "lr": 0.0001,
+        "batch_size": 16,
+        "max_epochs": 20,
+        "patience": 4,
+        "warmup_ratio": 0.1,
+        "weight_decay": 0.01,
+        "dropout": 0.1,
+        "slot_loss_weight": 1.0,
+        "max_length": 64,
+        "seed": 2,
+        "fp16": true,
+        "history": [],
+        "best_epoch": null,
+        "train_seconds": null,
+        "device": "cpu",
+        "gpu": null,
+        "n_parameters": 66392871,
+        "loaded_from_disk": true,
+        "model_dir": "C:\\Users\\ehabg\\Downloads\\AI-Powered Smart Holographic Virtual Fitting Room Mirror\\artifacts\\nlu\\E3a_distilbert_seeds\\s2"
+      },
+      "fit_seconds": 1.4057709999979124,
+      "validation": {
+        "n": 250,
+        "intent": {
+          "accuracy": 0.936,
+          "macro_precision": 0.9375503133804841,
+          "macro_recall": 0.9243107769423559,
+          "macro_f1": 0.9273484532740576,
+          "weighted_f1": 0.9367394868945077,
+          "per_class": {
+            "SEARCH_CLOTHING": {
+              "precision": 1.0,
+              "recall": 1.0,
+              "f1": 1.0,
+              "support": 48
+            },
+            "TRY_ON_ITEM": {
+              "precision": 1.0,
+              "recall": 1.0,
+              "f1": 1.0,
+              "support": 28
+            },
+            "CHANGE_ATTRIBUTE": {
+              "precision": 0.9705882352941176,
+              "recall": 0.868421052631579,
+              "f1": 0.9166666666666666,
+              "support": 38
+            },
+            "FILTER_PRICE": {
+              "precision": 1.0,
+              "recall": 1.0,
+              "f1": 1.0,
+              "support": 28
+            },
+            "RECOMMEND_OUTFIT": {
+              "precision": 1.0,
+              "recall": 0.9736842105263158,
+              "f1": 0.9866666666666667,
+              "support": 38
+            },
+            "COMPARE_ITEMS": {
+              "precision": 0.7878787878787878,
+              "recall": 1.0,
+              "f1": 0.8813559322033898,
+              "support": 26
+            },
+            "SELECT_ITEM": {
+              "precision": 0.7419354838709677,
+              "recall": 0.7666666666666667,
+              "f1": 0.7540983606557377,
+              "support": 30
+            },
+            "SMALL_TALK_HELP": {
+              "precision": 1.0,
+              "recall": 0.7857142857142857,
+              "f1": 0.88,
+              "support": 14
+            }
+          },
+          "labels": [
+            "SEARCH_CLOTHING",
+            "TRY_ON_ITEM",
+            "CHANGE_ATTRIBUTE",
+            "FILTER_PRICE",
+            "RECOMMEND_OUTFIT",
+            "COMPARE_ITEMS",
+            "SELECT_ITEM",
+            "SMALL_TALK_HELP"
+          ],
+          "confusion_matrix": [
+            [
+              48,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              28,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              0,
+              33,
+              0,
+              0,
+              0,
+              5,
+              0
+            ],
+            [
+              0,
+              0,
+              0,
+              28,
+              0,
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              0,
+              0,
+              0,
+              37,
+              0,
+              1,
+              0
+            ],
+            [
+              0,
+              0,
+              0,
+              0,
+              0,
+              26,
+              0,
+              0
+            ],
+            [
+              0,
+              0,
+              0,
+              0,
+              0,
+              7,
+              23,
+              0
+            ],
+            [
+              0,
+              0,
+              1,
+              0,
+              0,
+              0,
+              2,
+              11
+            ]
+          ],
+          "ece": 0.046807555317878766
+        },
+        "slots": {
+          "micro": {
+            "precision": 0.9176470588235294,
+            "recall": 0.9263657957244655,
+            "f1": 0.9219858156028369,
+            "support": 421
+          },
+          "per_label": {
+            "ATTRIBUTE_TARGET": {
+              "precision": 1.0,
+              "recall": 0.3,
+              "f1": 0.4615384615384615,
+              "support": 20
+            },
+            "CATEGORY": {
+              "precision": 1.0,
+              "recall": 1.0,
+              "f1": 1.0,
+              "support": 92
+            },
+            "COLOR": {
+              "precision": 0.9743589743589743,
+              "recall": 0.9743589743589743,
+              "f1": 0.9743589743589743,
+              "support": 39
+            },
+            "ITEM_POSITION": {
+              "precision": 0.990990990990991,
+              "recall": 0.990990990990991,
+              "f1": 0.990990990990991,
+              "support": 111
+            },
+            "ITEM_REFERENCE": {
+              "precision": 0.7142857142857143,
+              "recall": 0.9459459459459459,
+              "f1": 0.813953488372093,
+              "support": 37
+            },
+            "MATERIAL": {
+              "precision": 0.9230769230769231,
+              "recall": 1.0,
+              "f1": 0.9600000000000001,
+              "support": 12
+            },
+            "PATTERN": {
+              "precision": 1.0,
+              "recall": 0.9,
+              "f1": 0.9473684210526316,
+              "support": 20
+            },
+            "PREFERENCE": {
+              "precision": 0.3333333333333333,
+              "recall": 0.625,
+              "f1": 0.43478260869565216,
+              "support": 8
+            },
+            "PRICE_MAX": {
+              "precision": 0.8181818181818182,
+              "recall": 1.0,
+              "f1": 0.9,
+              "support": 27
+            },
+            "PRICE_MIN": {
+              "precision": 0.0,
+              "recall": 0.0,
+              "f1": 0.0,
+              "support": 6
+            },
+            "PRICE_RELATIVE": {
+              "precision": 1.0,
+              "recall": 1.0,
+              "f1": 1.0,
+              "support": 1
+            },
+            "SEASON": {
+              "precision": 1.0,
+              "recall": 0.8666666666666667,
+              "f1": 0.9285714285714286,
+              "support": 15
+            },
+            "SIZE": {
+              "precision": 0.96,
+              "recall": 1.0,
+              "f1": 0.9795918367346939,
+              "support": 24
+            },
+            "STYLE": {
+              "precision": 0.9,
+              "recall": 1.0,
+              "f1": 0.9473684210526316,
+              "support": 9
+            }
+          },
+          "value_accuracy_on_matched": 0.9948717948717949,
+          "n_matched_spans": 390
+        },
+        "frame_accuracy": 0.78
+      },
+      "test": {
+        "challenge_test": {
+          "n": 162,
+          "intent": {
+            "accuracy": 0.7530864197530864,
+            "macro_precision": 0.8064153278156443,
+            "macro_recall": 0.650487012987013,
+            "macro_f1": 0.6821842279096758,
+            "weighted_f1": 0.7253979452623054,
+            "per_class": {
+              "SEARCH_CLOTHING": {
+                "precision": 0.7468354430379747,
+                "recall": 0.9833333333333333,
+                "f1": 0.8489208633093526,
+                "support": 60
+              },
+              "TRY_ON_ITEM": {
+                "precision": 0.8461538461538461,
+                "recall": 0.7333333333333333,
+                "f1": 0.7857142857142857,
+                "support": 15
+              },
+              "CHANGE_ATTRIBUTE": {
+                "precision": 0.625,
+                "recall": 0.9523809523809523,
+                "f1": 0.7547169811320755,
+                "support": 21
+              },
+              "FILTER_PRICE": {
+                "precision": 0.8333333333333334,
+                "recall": 0.6666666666666666,
+                "f1": 0.7407407407407407,
+                "support": 15
+              },
+              "RECOMMEND_OUTFIT": {
+                "precision": 0.75,
+                "recall": 0.3,
+                "f1": 0.42857142857142855,
+                "support": 20
+              },
+              "COMPARE_ITEMS": {
+                "precision": 0.9,
+                "recall": 0.8181818181818182,
+                "f1": 0.8571428571428571,
+                "support": 11
+              },
+              "SELECT_ITEM": {
+                "precision": 0.75,
+                "recall": 0.25,
+                "f1": 0.375,
+                "support": 12
+              },
+              "SMALL_TALK_HELP": {
+                "precision": 1.0,
+                "recall": 0.5,
+                "f1": 0.6666666666666666,
+                "support": 8
+              }
+            },
+            "labels": [
+              "SEARCH_CLOTHING",
+              "TRY_ON_ITEM",
+              "CHANGE_ATTRIBUTE",
+              "FILTER_PRICE",
+              "RECOMMEND_OUTFIT",
+              "COMPARE_ITEMS",
+              "SELECT_ITEM",
+              "SMALL_TALK_HELP"
+            ],
+            "confusion_matrix": [
+              [
+                59,
+                0,
+                1,
+                0,
+                0,
+                0,
+                0,
+                0
+              ],
+              [
+                1,
+                11,
+                2,
+                0,
+                1,
+                0,
+                0,
+                0
+              ],
+              [
+                0,
+                0,
+                20,
+                0,
+                1,
+                0,
+                0,
+                0
+              ],
+              [
+                4,
+                0,
+                1,
+                10,
+                0,
+                0,
+                0,
+                0
+              ],
+              [
+                14,
+                0,
+                0,
+                0,
+                6,
+                0,
+                0,
+                0
+              ],
+              [
+                0,
+                0,
+                0,
+                2,
+                0,
+                9,
+                0,
+                0
+              ],
+              [
+                0,
+                2,
+                6,
+                0,
+                0,
+                1,
+                3,
+                0
+              ],
+              [
+                1,
+                0,
+                2,
+                0,
+                0,
+                0,
+                1,
+                4
+              ]
+            ],
+            "ece": 0.21753397068859626
+          },
+          "slots": {
+            "micro": {
+              "precision": 0.7503566333808844,
+              "recall": 0.7921686746987951,
+              "f1": 0.7706959706959707,
+              "support": 664
+            },
+            "per_label": {
+              "ATTRIBUTE_TARGET": {
+                "precision": 0.5555555555555556,
+                "recall": 0.4166666666666667,
+                "f1": 0.4761904761904762,
+                "support": 12
+              },
+              "CATEGORY": {
+                "precision": 0.7985611510791367,
+                "recall": 0.9327731092436975,
+                "f1": 0.8604651162790697,
+                "support": 119
+              },
+              "COLOR": {
+                "precision": 0.8016528925619835,
+                "recall": 0.8818181818181818,
+                "f1": 0.8398268398268398,
+                "support": 110
+              },
+              "ITEM_POSITION": {
+                "precision": 0.875,
+                "recall": 1.0,
+                "f1": 0.9333333333333333,
+                "support": 28
+              },
+              "ITEM_REFERENCE": {
+                "precision": 0.5909090909090909,
+                "recall": 0.5416666666666666,
+                "f1": 0.5652173913043478,
+                "support": 24
+              },
+              "MATERIAL": {
+                "precision": 0.7258064516129032,
+                "recall": 0.7758620689655172,
+                "f1": 0.7500000000000001,
+                "support": 58
+              },
+              "OCCASION": {
+                "precision": 0.6590909090909091,
+                "recall": 0.6041666666666666,
+                "f1": 0.6304347826086956,
+                "support": 48
+              },
+              "PATTERN": {
+                "precision": 0.5625,
+                "recall": 0.45,
+                "f1": 0.5,
+                "support": 20
+              },
+              "PREFERENCE": {
+                "precision": 0.0,
+                "recall": 0.0,
+                "f1": 0.0,
+                "support": 2
+              },
+              "PRICE_MAX": {
+                "precision": 0.671875,
+                "recall": 0.9148936170212766,
+                "f1": 0.7747747747747749,
+                "support": 47
+              },
+              "PRICE_MIN": {
+                "precision": 1.0,
+                "recall": 0.06666666666666667,
+                "f1": 0.125,
+                "support": 15
+              },
+              "PRICE_RELATIVE": {
+                "precision": 0.6666666666666666,
+                "recall": 0.7272727272727273,
+                "f1": 0.6956521739130435,
+                "support": 11
+              },
+              "SEASON": {
+                "precision": 0.7878787878787878,
+                "recall": 0.9629629629629629,
+                "f1": 0.8666666666666665,
+                "support": 27
+              },
+              "SIZE": {
+                "precision": 0.8732394366197183,
+                "recall": 0.9253731343283582,
+                "f1": 0.8985507246376812,
+                "support": 67
+              },
+              "STYLE": {
+                "precision": 0.6621621621621622,
+                "recall": 0.6447368421052632,
+                "f1": 0.6533333333333333,
+                "support": 76
+              }
+            },
+            "value_accuracy_on_matched": 0.973384030418251,
+            "n_matched_spans": 526
+          },
+          "frame_accuracy": 0.21604938271604937,
+          "ci95": {
+            "intent_accuracy": [
+              0.6851851851851852,
+              0.8209876543209876
+            ],
+            "intent_macro_f1": [
+              0.586846770917797,
+              0.7595881890816131
+            ],
+            "slot_f1": [
+              0.7416227967672333,
+              0.8041237765538435
+            ],
+            "frame_accuracy": [
+              0.16049382716049382,
+              0.2777777777777778
+            ]
+          },
+          "ci95_template_cluster": {
+            "intent_accuracy": [
+              0.6851851851851852,
+              0.8209876543209876
+            ],
+            "intent_macro_f1": [
+              0.586846770917797,
+              0.7595881890816131
+            ],
+            "slot_f1": [
+              0.7416227967672333,
+              0.8041237765538435
+            ],
+            "frame_accuracy": [
+              0.16049382716049382,
+              0.2777777777777778
+            ],
+            "n_clusters": 162
+          },
+          "slices": {
+            "context:none": {
+              "n": 110,
+              "intent_accuracy": 0.7636363636363637,
+              "slot_f1": 0.746450304259635,
+              "frame_accuracy": 0.19090909090909092
+            },
+            "context:required": {
+              "n": 52,
+              "intent_accuracy": 0.7307692307692307,
+              "slot_f1": 0.8337730870712401,
+              "frame_accuracy": 0.2692307692307692
+            },
+            "source:external_synthetic": {
+              "n": 162,
+              "intent_accuracy": 0.7530864197530864,
+              "slot_f1": 0.7706959706959707,
+              "frame_accuracy": 0.21604938271604937
+            },
+            "tag:none": {
+              "n": 162,
+              "intent_accuracy": 0.7530864197530864,
+              "slot_f1": 0.7706959706959707,
+              "frame_accuracy": 0.21604938271604937
+            }
+          },
+          "latency_ms": {
+            "median": 22.743049998098286,
+            "p95": 29.114925003887038,
+            "mean": 23.154524074386615,
+            "n": 162
+          }
+        }
+      }
+    },
+    "E3a_distilbert_s3": {
+      "config": {
+        "pretrained": "distilbert/distilbert-base-uncased",
+        "lr": 0.0001,
+        "batch_size": 16,
+        "max_epochs": 20,
+        "patience": 4,
+        "warmup_ratio": 0.1,
+        "weight_decay": 0.01,
+        "dropout": 0.1,
+        "slot_loss_weight": 1.0,
+        "max_length": 64,
+        "seed": 3,
+        "fp16": true,
+        "history": [],
+        "best_epoch": null,
+        "train_seconds": null,
+        "device": "cpu",
+        "gpu": null,
+        "n_parameters": 66392871,
+        "loaded_from_disk": true,
+        "model_dir": "C:\\Users\\ehabg\\Downloads\\AI-Powered Smart Holographic Virtual Fitting Room Mirror\\artifacts\\nlu\\E3a_distilbert_seeds\\s3"
+      },
+      "fit_seconds": 1.4459650999997393,
+      "validation": {
+        "n": 250,
+        "intent": {
+          "accuracy": 0.948,
+          "macro_precision": 0.9598931532304174,
+          "macro_recall": 0.9281641604010025,
+          "macro_f1": 0.9379831331517774,
+          "weighted_f1": 0.9460165396498331,
+          "per_class": {
+            "SEARCH_CLOTHING": {
+              "precision": 0.9056603773584906,
+              "recall": 1.0,
+              "f1": 0.9504950495049505,
+              "support": 48
+            },
+            "TRY_ON_ITEM": {
+              "precision": 1.0,
+              "recall": 1.0,
+              "f1": 1.0,
+              "support": 28
+            },
+            "CHANGE_ATTRIBUTE": {
+              "precision": 0.9696969696969697,
+              "recall": 0.8421052631578947,
+              "f1": 0.9014084507042254,
+              "support": 38
+            },
+            "FILTER_PRICE": {
+              "precision": 1.0,
+              "recall": 1.0,
+              "f1": 1.0,
+              "support": 28
+            },
+            "RECOMMEND_OUTFIT": {
+              "precision": 0.925,
+              "recall": 0.9736842105263158,
+              "f1": 0.9487179487179487,
+              "support": 38
+            },
+            "COMPARE_ITEMS": {
+              "precision": 1.0,
+              "recall": 1.0,
+              "f1": 1.0,
+              "support": 26
+            },
+            "SELECT_ITEM": {
+              "precision": 0.8787878787878788,
+              "recall": 0.9666666666666667,
+              "f1": 0.9206349206349206,
+              "support": 30
+            },
+            "SMALL_TALK_HELP": {
+              "precision": 1.0,
+              "recall": 0.6428571428571429,
+              "f1": 0.782608695652174,
+              "support": 14
+            }
+          },
+          "labels": [
+            "SEARCH_CLOTHING",
+            "TRY_ON_ITEM",
+            "CHANGE_ATTRIBUTE",
+            "FILTER_PRICE",
+            "RECOMMEND_OUTFIT",
+            "COMPARE_ITEMS",
+            "SELECT_ITEM",
+            "SMALL_TALK_HELP"
+          ],
+          "confusion_matrix": [
+            [
+              48,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              28,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            [
+              5,
+              0,
+              32,
+              0,
+              0,
+              0,
+              1,
+              0
+            ],
+            [
+              0,
+              0,
+              0,
+              28,
+              0,
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              0,
+              0,
+              0,
+              37,
+              0,
+              1,
+              0
+            ],
+            [
+              0,
+              0,
+              0,
+              0,
+              0,
+              26,
+              0,
+              0
+            ],
+            [
+              0,
+              0,
+              1,
+              0,
+              0,
+              0,
+              29,
+              0
+            ],
+            [
+              0,
+              0,
+              0,
+              0,
+              3,
+              0,
+              2,
+              9
+            ]
+          ],
+          "ece": 0.04549040937423706
+        },
+        "slots": {
+          "micro": {
+            "precision": 0.9227166276346604,
+            "recall": 0.9358669833729216,
+            "f1": 0.9292452830188679,
+            "support": 421
+          },
+          "per_label": {
+            "ATTRIBUTE_TARGET": {
+              "precision": 1.0,
+              "recall": 0.8,
+              "f1": 0.888888888888889,
+              "support": 20
+            },
+            "CATEGORY": {
+              "precision": 1.0,
+              "recall": 1.0,
+              "f1": 1.0,
+              "support": 92
+            },
+            "COLOR": {
+              "precision": 0.9743589743589743,
+              "recall": 0.9743589743589743,
+              "f1": 0.9743589743589743,
+              "support": 39
+            },
+            "ITEM_POSITION": {
+              "precision": 0.990990990990991,
+              "recall": 0.990990990990991,
+              "f1": 0.990990990990991,
+              "support": 111
+            },
+            "ITEM_REFERENCE": {
+              "precision": 0.7446808510638298,
+              "recall": 0.9459459459459459,
+              "f1": 0.8333333333333334,
+              "support": 37
+            },
+            "MATERIAL": {
+              "precision": 1.0,
+              "recall": 1.0,
+              "f1": 1.0,
+              "support": 12
+            },
+            "PATTERN": {
+              "precision": 1.0,
+              "recall": 0.65,
+              "f1": 0.787878787878788,
+              "support": 20
+            },
+            "PREFERENCE": {
+              "precision": 0.8333333333333334,
+              "recall": 0.625,
+              "f1": 0.7142857142857143,
+              "support": 8
+            },
+            "PRICE_MAX": {
+              "precision": 0.7878787878787878,
+              "recall": 0.9629629629629629,
+              "f1": 0.8666666666666665,
+              "support": 27
+            },
+            "PRICE_MIN": {
+              "precision": 0.0,
+              "recall": 0.0,
+              "f1": 0.0,
+              "support": 6
+            },
+            "PRICE_RELATIVE": {
+              "precision": 1.0,
+              "recall": 1.0,
+              "f1": 1.0,
+              "support": 1
+            },
+            "SEASON": {
+              "precision": 0.9285714285714286,
+              "recall": 0.8666666666666667,
+              "f1": 0.896551724137931,
+              "support": 15
+            },
+            "SIZE": {
+              "precision": 0.8571428571428571,
+              "recall": 1.0,
+              "f1": 0.923076923076923,
+              "support": 24
+            },
+            "STYLE": {
+              "precision": 0.6428571428571429,
+              "recall": 1.0,
+              "f1": 0.782608695652174,
+              "support": 9
+            }
+          },
+          "value_accuracy_on_matched": 0.9949238578680203,
+          "n_matched_spans": 394
+        },
+        "frame_accuracy": 0.796
+      },
+      "test": {
+        "challenge_test": {
+          "n": 162,
+          "intent": {
+            "accuracy": 0.7345679012345679,
+            "macro_precision": 0.7824792294269038,
+            "macro_recall": 0.6221590909090908,
+            "macro_f1": 0.6645617127952734,
+            "weighted_f1": 0.7096561809612745,
+            "per_class": {
+              "SEARCH_CLOTHING": {
+                "precision": 0.686046511627907,
+                "recall": 0.9833333333333333,
+                "f1": 0.8082191780821918,
+                "support": 60
+              },
+              "TRY_ON_ITEM": {
+                "precision": 0.8461538461538461,
+                "recall": 0.7333333333333333,
+                "f1": 0.7857142857142857,
+                "support": 15
+              },
+              "CHANGE_ATTRIBUTE": {
+                "precision": 0.6363636363636364,
+                "recall": 0.6666666666666666,
+                "f1": 0.6511627906976745,
+                "support": 21
+              },
+              "FILTER_PRICE": {
+                "precision": 0.9166666666666666,
+                "recall": 0.7333333333333333,
+                "f1": 0.8148148148148148,
+                "support": 15
+              },
+              "RECOMMEND_OUTFIT": {
+                "precision": 0.7857142857142857,
+                "recall": 0.55,
+                "f1": 0.6470588235294118,
+                "support": 20
+              },
+              "COMPARE_ITEMS": {
+                "precision": 0.8888888888888888,
+                "recall": 0.7272727272727273,
+                "f1": 0.8,
+                "support": 11
+              },
+              "SELECT_ITEM": {
+                "precision": 0.5,
+                "recall": 0.08333333333333333,
+                "f1": 0.14285714285714285,
+                "support": 12
+              },
+              "SMALL_TALK_HELP": {
+                "precision": 1.0,
+                "recall": 0.5,
+                "f1": 0.6666666666666666,
+                "support": 8
+              }
+            },
+            "labels": [
+              "SEARCH_CLOTHING",
+              "TRY_ON_ITEM",
+              "CHANGE_ATTRIBUTE",
+              "FILTER_PRICE",
+              "RECOMMEND_OUTFIT",
+              "COMPARE_ITEMS",
+              "SELECT_ITEM",
+              "SMALL_TALK_HELP"
+            ],
+            "confusion_matrix": [
+              [
+                59,
+                0,
+                1,
+                0,
+                0,
+                0,
+                0,
+                0
+              ],
+              [
+                3,
+                11,
+                1,
+                0,
+                0,
+                0,
+                0,
+                0
+              ],
+              [
+                7,
+                0,
+                14,
+                0,
+                0,
+                0,
+                0,
+                0
+              ],
+              [
+                3,
+                0,
+                1,
+                11,
+                0,
+                0,
+                0,
+                0
+              ],
+              [
+                9,
+                0,
+                0,
+                0,
+                11,
+                0,
+                0,
+                0
+              ],
+              [
+                1,
+                0,
+                0,
+                1,
+                1,
+                8,
+                0,
+                0
+              ],
+              [
+                4,
+                2,
+                3,
+                0,
+                1,
+                1,
+                1,
+                0
+              ],
+              [
+                0,
+                0,
+                2,
+                0,
+                1,
+                0,
+                1,
+                4
+              ]
+            ],
+            "ece": 0.23525349170337487
+          },
+          "slots": {
+            "micro": {
+              "precision": 0.7763713080168776,
+              "recall": 0.8313253012048193,
+              "f1": 0.8029090909090909,
+              "support": 664
+            },
+            "per_label": {
+              "ATTRIBUTE_TARGET": {
+                "precision": 0.7,
+                "recall": 0.5833333333333334,
+                "f1": 0.6363636363636365,
+                "support": 12
+              },
+              "CATEGORY": {
+                "precision": 0.7746478873239436,
+                "recall": 0.9243697478991597,
+                "f1": 0.842911877394636,
+                "support": 119
+              },
+              "COLOR": {
+                "precision": 0.8264462809917356,
+                "recall": 0.9090909090909091,
+                "f1": 0.8658008658008658,
+                "support": 110
+              },
+              "ITEM_POSITION": {
+                "precision": 0.875,
+                "recall": 1.0,
+                "f1": 0.9333333333333333,
+                "support": 28
+              },
+              "ITEM_REFERENCE": {
+                "precision": 0.6538461538461539,
+                "recall": 0.7083333333333334,
+                "f1": 0.68,
+                "support": 24
+              },
+              "MATERIAL": {
+                "precision": 0.94,
+                "recall": 0.8103448275862069,
+                "f1": 0.8703703703703703,
+                "support": 58
+              },
+              "OCCASION": {
+                "precision": 0.6808510638297872,
+                "recall": 0.6666666666666666,
+                "f1": 0.6736842105263158,
+                "support": 48
+              },
+              "PATTERN": {
+                "precision": 0.4,
+                "recall": 0.4,
+                "f1": 0.4000000000000001,
+                "support": 20
+              },
+              "PREFERENCE": {
+                "precision": 0.0,
+                "recall": 0.0,
+                "f1": 0.0,
+                "support": 2
+              },
+              "PRICE_MAX": {
+                "precision": 0.7543859649122807,
+                "recall": 0.9148936170212766,
+                "f1": 0.8269230769230769,
+                "support": 47
+              },
+              "PRICE_MIN": {
+                "precision": 0.8571428571428571,
+                "recall": 0.4,
+                "f1": 0.5454545454545455,
+                "support": 15
+              },
+              "PRICE_RELATIVE": {
+                "precision": 0.6923076923076923,
+                "recall": 0.8181818181818182,
+                "f1": 0.7500000000000001,
+                "support": 11
+              },
+              "SEASON": {
+                "precision": 0.7878787878787878,
+                "recall": 0.9629629629629629,
+                "f1": 0.8666666666666665,
+                "support": 27
+              },
+              "SIZE": {
+                "precision": 0.8767123287671232,
+                "recall": 0.9552238805970149,
+                "f1": 0.9142857142857143,
+                "support": 67
+              },
+              "STYLE": {
+                "precision": 0.6962025316455697,
+                "recall": 0.7236842105263158,
+                "f1": 0.7096774193548387,
+                "support": 76
+              }
+            },
+            "value_accuracy_on_matched": 0.9746376811594203,
+            "n_matched_spans": 552
+          },
+          "frame_accuracy": 0.25925925925925924,
+          "ci95": {
+            "intent_accuracy": [
+              0.6604938271604939,
+              0.7962962962962963
+            ],
+            "intent_macro_f1": [
+              0.569568529811506,
+              0.7340954854746403
+            ],
+            "slot_f1": [
+              0.7722914553798784,
+              0.8354888178416512
+            ],
+            "frame_accuracy": [
+              0.19753086419753085,
+              0.3333333333333333
+            ]
+          },
+          "ci95_template_cluster": {
+            "intent_accuracy": [
+              0.6604938271604939,
+              0.7962962962962963
+            ],
+            "intent_macro_f1": [
+              0.569568529811506,
+              0.7340954854746403
+            ],
+            "slot_f1": [
+              0.7722914553798784,
+              0.8354888178416512
+            ],
+            "frame_accuracy": [
+              0.19753086419753085,
+              0.3333333333333333
+            ],
+            "n_clusters": 162
+          },
+          "slices": {
+            "context:none": {
+              "n": 110,
+              "intent_accuracy": 0.8,
+              "slot_f1": 0.782258064516129,
+              "frame_accuracy": 0.24545454545454545
+            },
+            "context:required": {
+              "n": 52,
+              "intent_accuracy": 0.5961538461538461,
+              "slot_f1": 0.8563968668407311,
+              "frame_accuracy": 0.28846153846153844
+            },
+            "source:external_synthetic": {
+              "n": 162,
+              "intent_accuracy": 0.7345679012345679,
+              "slot_f1": 0.8029090909090909,
+              "frame_accuracy": 0.25925925925925924
+            },
+            "tag:none": {
+              "n": 162,
+              "intent_accuracy": 0.7345679012345679,
+              "slot_f1": 0.8029090909090909,
+              "frame_accuracy": 0.25925925925925924
+            }
+          },
+          "latency_ms": {
+            "median": 22.58195000104024,
+            "p95": 29.219615002511993,
+            "mean": 22.87836604923934,
+            "n": 162
+          }
+        }
+      }
+    },
+    "E3a_distilbert_s4": {
+      "config": {
+        "pretrained": "distilbert/distilbert-base-uncased",
+        "lr": 0.0001,
+        "batch_size": 16,
+        "max_epochs": 20,
+        "patience": 4,
+        "warmup_ratio": 0.1,
+        "weight_decay": 0.01,
+        "dropout": 0.1,
+        "slot_loss_weight": 1.0,
+        "max_length": 64,
+        "seed": 4,
+        "fp16": true,
+        "history": [],
+        "best_epoch": null,
+        "train_seconds": null,
+        "device": "cpu",
+        "gpu": null,
+        "n_parameters": 66392871,
+        "loaded_from_disk": true,
+        "model_dir": "C:\\Users\\ehabg\\Downloads\\AI-Powered Smart Holographic Virtual Fitting Room Mirror\\artifacts\\nlu\\E3a_distilbert_seeds\\s4"
+      },
+      "fit_seconds": 1.4822343999985605,
+      "validation": {
+        "n": 250,
+        "intent": {
+          "accuracy": 0.96,
+          "macro_precision": 0.9629508268824771,
+          "macro_recall": 0.9531954887218046,
+          "macro_f1": 0.9567126531877632,
+          "weighted_f1": 0.9596648767518764,
+          "per_class": {
+            "SEARCH_CLOTHING": {
+              "precision": 0.9795918367346939,
+              "recall": 1.0,
+              "f1": 0.9896907216494846,
+              "support": 48
+            },
+            "TRY_ON_ITEM": {
+              "precision": 1.0,
+              "recall": 1.0,
+              "f1": 1.0,
+              "support": 28
+            },
+            "CHANGE_ATTRIBUTE": {
+              "precision": 0.925,
+              "recall": 0.9736842105263158,
+              "f1": 0.9487179487179487,
+              "support": 38
+            },
+            "FILTER_PRICE": {
+              "precision": 1.0,
+              "recall": 1.0,
+              "f1": 1.0,
+              "support": 28
+            },
+            "RECOMMEND_OUTFIT": {
+              "precision": 0.9714285714285714,
+              "recall": 0.8947368421052632,
+              "f1": 0.9315068493150684,
+              "support": 38
+            },
+            "COMPARE_ITEMS": {
+              "precision": 0.896551724137931,
+              "recall": 1.0,
+              "f1": 0.9454545454545454,
+              "support": 26
+            },
+            "SELECT_ITEM": {
+              "precision": 0.9310344827586207,
+              "recall": 0.9,
+              "f1": 0.9152542372881356,
+              "support": 30
+            },
+            "SMALL_TALK_HELP": {
+              "precision": 1.0,
+              "recall": 0.8571428571428571,
+              "f1": 0.9230769230769231,
+              "support": 14
+            }
+          },
+          "labels": [
+            "SEARCH_CLOTHING",
+            "TRY_ON_ITEM",
+            "CHANGE_ATTRIBUTE",
+            "FILTER_PRICE",
+            "RECOMMEND_OUTFIT",
+            "COMPARE_ITEMS",
+            "SELECT_ITEM",
+            "SMALL_TALK_HELP"
+          ],
+          "confusion_matrix": [
+            [
+              48,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              28,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              0,
+              37,
+              0,
+              0,
+              0,
+              1,
+              0
+            ],
+            [
+              0,
+              0,
+              0,
+              28,
+              0,
+              0,
+              0,
+              0
+            ],
+            [
+              1,
+              0,
+              2,
+              0,
+              34,
+              0,
+              1,
+              0
+            ],
+            [
+              0,
+              0,
+              0,
+              0,
+              0,
+              26,
+              0,
+              0
+            ],
+            [
+              0,
+              0,
+              0,
+              0,
+              0,
+              3,
+              27,
+              0
+            ],
+            [
+              0,
+              0,
+              1,
+              0,
+              1,
+              0,
+              0,
+              12
+            ]
+          ],
+          "ece": 0.030095637679100007
+        },
+        "slots": {
+          "micro": {
+            "precision": 0.8995327102803738,
+            "recall": 0.9144893111638955,
+            "f1": 0.9069493521790342,
+            "support": 421
+          },
+          "per_label": {
+            "ATTRIBUTE_TARGET": {
+              "precision": 1.0,
+              "recall": 0.35,
+              "f1": 0.5185185185185185,
+              "support": 20
+            },
+            "CATEGORY": {
+              "precision": 0.989247311827957,
+              "recall": 1.0,
+              "f1": 0.9945945945945946,
+              "support": 92
+            },
+            "COLOR": {
+              "precision": 0.8666666666666667,
+              "recall": 1.0,
+              "f1": 0.9285714285714286,
+              "support": 39
+            },
+            "ITEM_POSITION": {
+              "precision": 0.990990990990991,
+              "recall": 0.990990990990991,
+              "f1": 0.990990990990991,
+              "support": 111
+            },
+            "ITEM_REFERENCE": {
+              "precision": 0.7659574468085106,
+              "recall": 0.972972972972973,
+              "f1": 0.8571428571428571,
+              "support": 37
+            },
+            "MATERIAL": {
+              "precision": 1.0,
+              "recall": 0.9166666666666666,
+              "f1": 0.9565217391304348,
+              "support": 12
+            },
+            "OCCASION": {
+              "precision": 0.0,
+              "recall": 0.0,
+              "f1": 0.0,
+              "support": 0
+            },
+            "PATTERN": {
+              "precision": 1.0,
+              "recall": 0.5,
+              "f1": 0.6666666666666666,
+              "support": 20
+            },
+            "PREFERENCE": {
+              "precision": 0.47058823529411764,
+              "recall": 1.0,
+              "f1": 0.6399999999999999,
+              "support": 8
+            },
+            "PRICE_MAX": {
+              "precision": 0.8125,
+              "recall": 0.9629629629629629,
+              "f1": 0.8813559322033898,
+              "support": 27
+            },
+            "PRICE_MIN": {
+              "precision": 0.0,
+              "recall": 0.0,
+              "f1": 0.0,
+              "support": 6
+            },
+            "PRICE_RELATIVE": {
+              "precision": 1.0,
+              "recall": 1.0,
+              "f1": 1.0,
+              "support": 1
+            },
+            "SEASON": {
+              "precision": 1.0,
+              "recall": 0.8666666666666667,
+              "f1": 0.9285714285714286,
+              "support": 15
+            },
+            "SIZE": {
+              "precision": 0.9583333333333334,
+              "recall": 0.9583333333333334,
+              "f1": 0.9583333333333334,
+              "support": 24
+            },
+            "STYLE": {
+              "precision": 0.6,
+              "recall": 1.0,
+              "f1": 0.7499999999999999,
+              "support": 9
+            }
+          },
+          "value_accuracy_on_matched": 0.9974025974025974,
+          "n_matched_spans": 385
+        },
+        "frame_accuracy": 0.756
+      },
+      "test": {
+        "challenge_test": {
+          "n": 162,
+          "intent": {
+            "accuracy": 0.7592592592592593,
+            "macro_precision": 0.8141728913787737,
+            "macro_recall": 0.6501352813852814,
+            "macro_f1": 0.6780045464117823,
+            "weighted_f1": 0.7289157026899095,
+            "per_class": {
+              "SEARCH_CLOTHING": {
+                "precision": 0.7407407407407407,
+                "recall": 1.0,
+                "f1": 0.851063829787234,
+                "support": 60
+              },
+              "TRY_ON_ITEM": {
+                "precision": 0.7857142857142857,
+                "recall": 0.7333333333333333,
+                "f1": 0.7586206896551724,
+                "support": 15
+              },
+              "CHANGE_ATTRIBUTE": {
+                "precision": 0.6666666666666666,
+                "recall": 0.8571428571428571,
+                "f1": 0.75,
+                "support": 21
+              },
+              "FILTER_PRICE": {
+                "precision": 0.7647058823529411,
+                "recall": 0.8666666666666667,
+                "f1": 0.8125,
+                "support": 15
+              },
+              "RECOMMEND_OUTFIT": {
+                "precision": 1.0,
+                "recall": 0.35,
+                "f1": 0.5185185185185185,
+                "support": 20
+              },
+              "COMPARE_ITEMS": {
+                "precision": 0.8888888888888888,
+                "recall": 0.7272727272727273,
+                "f1": 0.8,
+                "support": 11
+              },
+              "SELECT_ITEM": {
+                "precision": 0.6666666666666666,
+                "recall": 0.16666666666666666,
+                "f1": 0.26666666666666666,
+                "support": 12
+              },
+              "SMALL_TALK_HELP": {
+                "precision": 1.0,
+                "recall": 0.5,
+                "f1": 0.6666666666666666,
+                "support": 8
+              }
+            },
+            "labels": [
+              "SEARCH_CLOTHING",
+              "TRY_ON_ITEM",
+              "CHANGE_ATTRIBUTE",
+              "FILTER_PRICE",
+              "RECOMMEND_OUTFIT",
+              "COMPARE_ITEMS",
+              "SELECT_ITEM",
+              "SMALL_TALK_HELP"
+            ],
+            "confusion_matrix": [
+              [
+                60,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0
+              ],
+              [
+                2,
+                11,
+                2,
+                0,
+                0,
+                0,
+                0,
+                0
+              ],
+              [
+                3,
+                0,
+                18,
+                0,
+                0,
+                0,
+                0,
+                0
+              ],
+              [
+                2,
+                0,
+                0,
+                13,
+                0,
+                0,
+                0,
+                0
+              ],
+              [
+                13,
+                0,
+                0,
+                0,
+                7,
+                0,
+                0,
+                0
+              ],
+              [
+                0,
+                0,
+                1,
+                2,
+                0,
+                8,
+                0,
+                0
+              ],
+              [
+                0,
+                3,
+                4,
+                2,
+                0,
+                1,
+                2,
+                0
+              ],
+              [
+                1,
+                0,
+                2,
+                0,
+                0,
+                0,
+                1,
+                4
+              ]
+            ],
+            "ece": 0.20320739311936453
+          },
+          "slots": {
+            "micro": {
+              "precision": 0.7382271468144044,
+              "recall": 0.802710843373494,
+              "f1": 0.7691197691197691,
+              "support": 664
+            },
+            "per_label": {
+              "ATTRIBUTE_TARGET": {
+                "precision": 0.5,
+                "recall": 0.3333333333333333,
+                "f1": 0.4,
+                "support": 12
+              },
+              "CATEGORY": {
+                "precision": 0.8208955223880597,
+                "recall": 0.9243697478991597,
+                "f1": 0.8695652173913043,
+                "support": 119
+              },
+              "COLOR": {
+                "precision": 0.7062937062937062,
+                "recall": 0.9181818181818182,
+                "f1": 0.7984189723320158,
+                "support": 110
+              },
+              "ITEM_POSITION": {
+                "precision": 0.8484848484848485,
+                "recall": 1.0,
+                "f1": 0.9180327868852458,
+                "support": 28
+              },
+              "ITEM_REFERENCE": {
+                "precision": 0.6666666666666666,
+                "recall": 0.5833333333333334,
+                "f1": 0.6222222222222222,
+                "support": 24
+              },
+              "MATERIAL": {
+                "precision": 0.8909090909090909,
+                "recall": 0.8448275862068966,
+                "f1": 0.8672566371681416,
+                "support": 58
+              },
+              "OCCASION": {
+                "precision": 0.58,
+                "recall": 0.6041666666666666,
+                "f1": 0.5918367346938774,
+                "support": 48
+              },
+              "PATTERN": {
+                "precision": 0.21052631578947367,
+                "recall": 0.2,
+                "f1": 0.20512820512820512,
+                "support": 20
+              },
+              "PREFERENCE": {
+                "precision": 0.0,
+                "recall": 0.0,
+                "f1": 0.0,
+                "support": 2
+              },
+              "PRICE_MAX": {
+                "precision": 0.6949152542372882,
+                "recall": 0.8723404255319149,
+                "f1": 0.7735849056603775,
+                "support": 47
+              },
+              "PRICE_MIN": {
+                "precision": 0.5,
+                "recall": 0.13333333333333333,
+                "f1": 0.2105263157894737,
+                "support": 15
+              },
+              "PRICE_RELATIVE": {
+                "precision": 0.7692307692307693,
+                "recall": 0.9090909090909091,
+                "f1": 0.8333333333333333,
+                "support": 11
+              },
+              "SEASON": {
+                "precision": 0.7714285714285715,
+                "recall": 1.0,
+                "f1": 0.870967741935484,
+                "support": 27
+              },
+              "SIZE": {
+                "precision": 0.8450704225352113,
+                "recall": 0.8955223880597015,
+                "f1": 0.8695652173913043,
+                "support": 67
+              },
+              "STYLE": {
+                "precision": 0.7105263157894737,
+                "recall": 0.7105263157894737,
+                "f1": 0.7105263157894737,
+                "support": 76
+              }
+            },
+            "value_accuracy_on_matched": 0.9718574108818011,
+            "n_matched_spans": 533
+          },
+          "frame_accuracy": 0.18518518518518517,
+          "ci95": {
+            "intent_accuracy": [
+              0.691358024691358,
+              0.8209876543209876
+            ],
+            "intent_macro_f1": [
+              0.5781163917871263,
+              0.7544206817044674
+            ],
+            "slot_f1": [
+              0.7396663416573476,
+              0.7994419994665503
+            ],
+            "frame_accuracy": [
+              0.12962962962962962,
+              0.24691358024691357
+            ]
+          },
+          "ci95_template_cluster": {
+            "intent_accuracy": [
+              0.691358024691358,
+              0.8209876543209876
+            ],
+            "intent_macro_f1": [
+              0.5781163917871263,
+              0.7544206817044674
+            ],
+            "slot_f1": [
+              0.7396663416573476,
+              0.7994419994665503
+            ],
+            "frame_accuracy": [
+              0.12962962962962962,
+              0.24691358024691357
+            ],
+            "n_clusters": 162
+          },
+          "slices": {
+            "context:none": {
+              "n": 110,
+              "intent_accuracy": 0.7818181818181819,
+              "slot_f1": 0.738095238095238,
+              "frame_accuracy": 0.14545454545454545
+            },
+            "context:required": {
+              "n": 52,
+              "intent_accuracy": 0.7115384615384616,
+              "slot_f1": 0.8518518518518519,
+              "frame_accuracy": 0.2692307692307692
+            },
+            "source:external_synthetic": {
+              "n": 162,
+              "intent_accuracy": 0.7592592592592593,
+              "slot_f1": 0.7691197691197691,
+              "frame_accuracy": 0.18518518518518517
+            },
+            "tag:none": {
+              "n": 162,
+              "intent_accuracy": 0.7592592592592593,
+              "slot_f1": 0.7691197691197691,
+              "frame_accuracy": 0.18518518518518517
+            }
+          },
+          "latency_ms": {
+            "median": 23.64110000053188,
+            "p95": 31.255644999328066,
+            "mean": 24.471708024874616,
+            "n": 162
+          }
+        }
+      }
+    }
+  },
+  "significance": {
+    "E1_rules vs E2a_tfidf_lr+crf | challenge_test": {
+      "intent": {
+        "a_only_correct": 15,
+        "b_only_correct": 18,
+        "p_value": 0.7283324808813632
+      },
+      "frame": {
+        "a_only_correct": 6,
+        "b_only_correct": 3,
+        "p_value": 0.5078125
+      }
+    },
+    "E1_rules vs E2b_tfidf_svm+crf | challenge_test": {
+      "intent": {
+        "a_only_correct": 15,
+        "b_only_correct": 22,
+        "p_value": 0.3240086000878364
+      },
+      "frame": {
+        "a_only_correct": 5,
+        "b_only_correct": 5,
+        "p_value": 1.0
+      }
+    },
+    "E1_rules vs E3a_distilbert_s0 | challenge_test": {
+      "intent": {
+        "a_only_correct": 9,
+        "b_only_correct": 26,
+        "p_value": 0.0059881205670535564
+      },
+      "frame": {
+        "a_only_correct": 25,
+        "b_only_correct": 15,
+        "p_value": 0.1538599441628321
+      }
+    },
+    "E1_rules vs E3a_distilbert_s1 | challenge_test": {
+      "intent": {
+        "a_only_correct": 9,
+        "b_only_correct": 25,
+        "p_value": 0.00904118549078703
+      },
+      "frame": {
+        "a_only_correct": 25,
+        "b_only_correct": 14,
+        "p_value": 0.10812902140605729
+      }
+    },
+    "E1_rules vs E3a_distilbert_s2 | challenge_test": {
+      "intent": {
+        "a_only_correct": 14,
+        "b_only_correct": 24,
+        "p_value": 0.14330665429588407
+      },
+      "frame": {
+        "a_only_correct": 26,
+        "b_only_correct": 18,
+        "p_value": 0.2912152365458951
+      }
+    },
+    "E1_rules vs E3a_distilbert_s3 | challenge_test": {
+      "intent": {
+        "a_only_correct": 14,
+        "b_only_correct": 21,
+        "p_value": 0.31050465907901525
+      },
+      "frame": {
+        "a_only_correct": 23,
+        "b_only_correct": 22,
+        "p_value": 1.0
+      }
+    },
+    "E1_rules vs E3a_distilbert_s4 | challenge_test": {
+      "intent": {
+        "a_only_correct": 12,
+        "b_only_correct": 23,
+        "p_value": 0.0895310789346695
+      },
+      "frame": {
+        "a_only_correct": 26,
+        "b_only_correct": 13,
+        "p_value": 0.05325191409792751
+      }
+    },
+    "E2a_tfidf_lr+crf vs E2b_tfidf_svm+crf | challenge_test": {
+      "intent": {
+        "a_only_correct": 5,
+        "b_only_correct": 9,
+        "p_value": 0.4239501953125
+      },
+      "frame": {
+        "a_only_correct": 0,
+        "b_only_correct": 3,
+        "p_value": 0.25
+      }
+    },
+    "E2a_tfidf_lr+crf vs E3a_distilbert_s0 | challenge_test": {
+      "intent": {
+        "a_only_correct": 7,
+        "b_only_correct": 21,
+        "p_value": 0.012540951371192932
+      },
+      "frame": {
+        "a_only_correct": 23,
+        "b_only_correct": 16,
+        "p_value": 0.3367836351899314
+      }
+    },
+    "E2a_tfidf_lr+crf vs E3a_distilbert_s1 | challenge_test": {
+      "intent": {
+        "a_only_correct": 5,
+        "b_only_correct": 18,
+        "p_value": 0.010622024536132812
+      },
+      "frame": {
+        "a_only_correct": 24,
+        "b_only_correct": 16,
+        "p_value": 0.26818725105476915
+      }
+    },
+    "E2a_tfidf_lr+crf vs E3a_distilbert_s2 | challenge_test": {
+      "intent": {
+        "a_only_correct": 6,
+        "b_only_correct": 13,
+        "p_value": 0.1670684814453125
+      },
+      "frame": {
+        "a_only_correct": 23,
+        "b_only_correct": 18,
+        "p_value": 0.5327092552361137
+      }
+    },
+    "E2a_tfidf_lr+crf vs E3a_distilbert_s3 | challenge_test": {
+      "intent": {
+        "a_only_correct": 11,
+        "b_only_correct": 15,
+        "p_value": 0.557197093963623
+      },
+      "frame": {
+        "a_only_correct": 22,
+        "b_only_correct": 24,
+        "p_value": 0.8829959121223965
+      }
+    },
+    "E2a_tfidf_lr+crf vs E3a_distilbert_s4 | challenge_test": {
+      "intent": {
+        "a_only_correct": 6,
+        "b_only_correct": 14,
+        "p_value": 0.11531829833984375
+      },
+      "frame": {
+        "a_only_correct": 25,
+        "b_only_correct": 15,
+        "p_value": 0.1538599441628321
+      }
+    },
+    "E2b_tfidf_svm+crf vs E3a_distilbert_s0 | challenge_test": {
+      "intent": {
+        "a_only_correct": 12,
+        "b_only_correct": 22,
+        "p_value": 0.12144948495551944
+      },
+      "frame": {
+        "a_only_correct": 25,
+        "b_only_correct": 15,
+        "p_value": 0.1538599441628321
+      }
+    },
+    "E2b_tfidf_svm+crf vs E3a_distilbert_s1 | challenge_test": {
+      "intent": {
+        "a_only_correct": 11,
+        "b_only_correct": 20,
+        "p_value": 0.14961278438568115
+      },
+      "frame": {
+        "a_only_correct": 26,
+        "b_only_correct": 15,
+        "p_value": 0.11727520595741225
+      }
+    },
+    "E2b_tfidf_svm+crf vs E3a_distilbert_s2 | challenge_test": {
+      "intent": {
+        "a_only_correct": 11,
+        "b_only_correct": 14,
+        "p_value": 0.6900379657745361
+      },
+      "frame": {
+        "a_only_correct": 26,
+        "b_only_correct": 18,
+        "p_value": 0.2912152365458951
+      }
+    },
+    "E2b_tfidf_svm+crf vs E3a_distilbert_s3 | challenge_test": {
+      "intent": {
+        "a_only_correct": 15,
+        "b_only_correct": 15,
+        "p_value": 1.0
+      },
+      "frame": {
+        "a_only_correct": 23,
+        "b_only_correct": 22,
+        "p_value": 1.0
+      }
+    },
+    "E2b_tfidf_svm+crf vs E3a_distilbert_s4 | challenge_test": {
+      "intent": {
+        "a_only_correct": 11,
+        "b_only_correct": 15,
+        "p_value": 0.557197093963623
+      },
+      "frame": {
+        "a_only_correct": 27,
+        "b_only_correct": 14,
+        "p_value": 0.05958388801809633
+      }
+    },
+    "E3a_distilbert_s0 vs E3a_distilbert_s1 | challenge_test": {
+      "intent": {
+        "a_only_correct": 7,
+        "b_only_correct": 6,
+        "p_value": 1.0
+      },
+      "frame": {
+        "a_only_correct": 9,
+        "b_only_correct": 8,
+        "p_value": 1.0
+      }
+    },
+    "E3a_distilbert_s0 vs E3a_distilbert_s2 | challenge_test": {
+      "intent": {
+        "a_only_correct": 14,
+        "b_only_correct": 7,
+        "p_value": 0.18924713134765625
+      },
+      "frame": {
+        "a_only_correct": 8,
+        "b_only_correct": 10,
+        "p_value": 0.8145294189453125
+      }
+    },
+    "E3a_distilbert_s0 vs E3a_distilbert_s3 | challenge_test": {
+      "intent": {
+        "a_only_correct": 14,
+        "b_only_correct": 4,
+        "p_value": 0.0308837890625
+      },
+      "frame": {
+        "a_only_correct": 8,
+        "b_only_correct": 17,
+        "p_value": 0.10775214433670044
+      }
+    },
+    "E3a_distilbert_s0 vs E3a_distilbert_s4 | challenge_test": {
+      "intent": {
+        "a_only_correct": 12,
+        "b_only_correct": 6,
+        "p_value": 0.237884521484375
+      },
+      "frame": {
+        "a_only_correct": 11,
+        "b_only_correct": 8,
+        "p_value": 0.6476058959960938
+      }
+    },
+    "E3a_distilbert_s1 vs E3a_distilbert_s2 | challenge_test": {
+      "intent": {
+        "a_only_correct": 13,
+        "b_only_correct": 7,
+        "p_value": 0.26317596435546875
+      },
+      "frame": {
+        "a_only_correct": 9,
+        "b_only_correct": 12,
+        "p_value": 0.6636238098144531
+      }
+    },
+    "E3a_distilbert_s1 vs E3a_distilbert_s3 | challenge_test": {
+      "intent": {
+        "a_only_correct": 13,
+        "b_only_correct": 4,
+        "p_value": 0.049041748046875
+      },
+      "frame": {
+        "a_only_correct": 9,
+        "b_only_correct": 19,
+        "p_value": 0.08715855330228806
+      }
+    },
+    "E3a_distilbert_s1 vs E3a_distilbert_s4 | challenge_test": {
+      "intent": {
+        "a_only_correct": 10,
+        "b_only_correct": 5,
+        "p_value": 0.3017578125
+      },
+      "frame": {
+        "a_only_correct": 12,
+        "b_only_correct": 10,
+        "p_value": 0.8318119049072266
+      }
+    },
+    "E3a_distilbert_s2 vs E3a_distilbert_s3 | challenge_test": {
+      "intent": {
+        "a_only_correct": 11,
+        "b_only_correct": 8,
+        "p_value": 0.6476058959960938
+      },
+      "frame": {
+        "a_only_correct": 6,
+        "b_only_correct": 13,
+        "p_value": 0.1670684814453125
+      }
+    },
+    "E3a_distilbert_s2 vs E3a_distilbert_s4 | challenge_test": {
+      "intent": {
+        "a_only_correct": 6,
+        "b_only_correct": 7,
+        "p_value": 1.0
+      },
+      "frame": {
+        "a_only_correct": 13,
+        "b_only_correct": 8,
+        "p_value": 0.38331031799316406
+      }
+    },
+    "E3a_distilbert_s3 vs E3a_distilbert_s4 | challenge_test": {
+      "intent": {
+        "a_only_correct": 4,
+        "b_only_correct": 8,
+        "p_value": 0.3876953125
+      },
+      "frame": {
+        "a_only_correct": 19,
+        "b_only_correct": 7,
+        "p_value": 0.028959274291992188
+      }
+    }
+  }
+}

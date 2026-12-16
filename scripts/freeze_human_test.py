@@ -1,12 +1,15 @@
 r"""Freeze the adjudicated human-written test set (protocol step 7).
 
     .venv\Scripts\python scripts\freeze_human_test.py data\raw\human\annotation_final.csv [more.csv ...]
-        [--source team_written|user_study] [--out data\splits\human_test_v1]
+        [--source team_written|user_study|external_synthetic] [--out data\splits\human_test_v1]
 
 Imports the annotation sheet(s), validates every record (schema, spans, values, duplicates), and writes
 `test.jsonl` plus `FROZEN.json` (SHA-256, counts, date). It refuses to run if there are validation errors,
 and it never overwrites an existing frozen set: a frozen test set must not change after models have been
 evaluated on it. To correct a frozen set, make a new version (human_test_v2) and say why in the paper.
+
+The same freeze is used for the challenge set, which is NOT human data:
+    ... data\raw\challenge\challenge_v1_annotation.csv --source external_synthetic --out data\splits\challenge_v1
 """
 
 from __future__ import annotations
@@ -28,7 +31,7 @@ from fashion_nlu.paths import PROJECT_ROOT
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("sheets", nargs="+", type=Path)
-    ap.add_argument("--source", default="team_written", choices=["team_written", "user_study"])
+    ap.add_argument("--source", default="team_written", choices=["team_written", "user_study", "external_synthetic"])
     ap.add_argument("--out", type=Path, default=PROJECT_ROOT / "data" / "splits" / "human_test_v1")
     args = ap.parse_args(argv)
 

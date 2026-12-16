@@ -68,6 +68,7 @@
               "positional_reference",
               "deictic_reference",
               "anaphoric_other",
+              "attribute_reference",
               "relative_price",
               "relative_attribute",
               "ellipsis",
@@ -90,7 +91,8 @@
         "template_generated",
         "llm_paraphrase",
         "simmc2_reannotated",
-        "user_study"
+        "user_study",
+        "external_synthetic"
       ],
       "title": "DataSource",
       "type": "string"
@@ -195,7 +197,8 @@
               "multi_intent",
               "negation",
               "colloquial",
-              "follow_up"
+              "follow_up",
+              "asr_style"
             ],
             "type": "string"
           },
@@ -213,7 +216,7 @@
           "type": "boolean"
         },
         "guideline_version": {
-          "default": "0.1.0",
+          "default": "0.1.1",
           "title": "Guideline Version",
           "type": "string"
         },

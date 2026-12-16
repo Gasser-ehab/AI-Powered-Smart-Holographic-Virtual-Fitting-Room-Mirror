@@ -1,7 +1,7 @@
 # Dataset Card — FashionNLU
 
-Status on 2026-12-08: **`synthetic_v1` built; human test set not yet collected.**
-All numbers below were produced by `scripts/build_corpus.py` (full tables: `results/dataset_stats/synthetic_v1/stats.md`,
+Status on 2026-12-16: **`synthetic_v1` built; `challenge_v1` labelled and frozen; human test set not yet collected.**
+All `synthetic_v1` numbers below were produced by `scripts/build_corpus.py` (full tables: `results/dataset_stats/synthetic_v1/stats.md`,
 split manifest: `data/splits/synthetic_v1/manifest.json`). They describe data that exists, not targets.
 Rebuilding with the same config reproduces identical files (verified: identical SHA-256 across two clean builds).
 
@@ -10,11 +10,12 @@ Rebuilding with the same config reproduces identical files (verified: identical 
 |---|---|---|---|
 | `synthetic_v1` | Template-generated. Templates and fillers drafted by an AI assistant (Claude), to be reviewed by the team | Training, validation, and an **in-distribution** test set (held-out templates) | Built |
 | `human_test_v1` | Written by team members (and consenting volunteers) from situation cards; annotated by the team | **Primary test set** (out-of-template generalisation) | To be collected (`documentation/data_collection_protocol.md`) |
+| `challenge_v1` | 162 supplied requests outside our templates: 150 from a typed list, 12 found only on supplied handwritten pages. The list says it mimics real input; author unconfirmed | Second test set (other wording, **synthetic**) | Frozen and evaluated once on 2026-12-16; slot labels not human-reviewed |
 | `schema_examples` | Examples from the course brief and proposal | Documentation and unit tests only | Built; never used in any split or statistic |
 | SIMMC 2.0 re-annotated subset | Kottur et al., EMNLP 2021 | Optional OOD test | Not started; licence (reported CC-BY-NC-SA-4.0) to be confirmed first |
 
 **None of the synthetic data is real user data**, and it must never be described as such. Every record carries
-`meta.source` (`template_generated`) and `meta.author` (`LLM-draft` until a team member reviews the template file).
+`meta.source` (`template_generated` or `external_synthetic`) and `meta.author` (`LLM-draft` until a team member reviews the template file).
 
 ## 2. synthetic_v1 — how it was built
 - **Templates**: 273 markup templates over 8 intents (SEARCH 48, SMALL_TALK_HELP 45, TRY_ON 37, CHANGE_ATTRIBUTE 33,
@@ -76,6 +77,18 @@ from evaluation: 8 from validation (templates `chng-018`, `fltr-012`), 1 from te
    (ellipsis, corrections) are under-represented. Human dialogues are still to be collected by the team.
 7. **Templates not yet human-reviewed** at the time of this build (author field `LLM-draft`).
 
-## 5. Licence and ethics
+## 5. challenge_v1
+- **Source and labels**: `data/raw/challenge/README.md`. The intents came with the requests; an AI assistant mapped the
+  slots to our guidelines before any model was run. No person has reviewed the labels. 18 of the 30 handwritten
+  sentences repeat the typed list, so they were counted once.
+- **Content**: SEARCH 60, CHANGE_ATTRIBUTE 21, RECOMMEND 20, FILTER_PRICE 15, TRY_ON 15, SELECT 12, COMPARE 11,
+  SMALL_TALK_HELP 8. 664 gold spans, 124 of them words with no value in the ontology. 8 requests are flagged as
+  fitting more than one intent.
+- **Overlap with training**: highest character n-gram cosine 0.868; none reaches the 0.90 leakage threshold.
+- **Licence**: none was stated with the list. Confirm its author and permission before sharing the set outside the team.
+- **Use**: frozen (`data/splits/challenge_v1/FROZEN.json`), test only, never for tuning or training. It does not
+  replace the human test set and says nothing about real shoppers.
+
+## 6. Licence and ethics
 Synthetic data and templates: created for this project. No personal data, images or audio. The human test set
 collects text only, with writer codes instead of names; volunteer consent is recorded outside the repository.

@@ -7,7 +7,7 @@ The research contribution is the **context-aware NLU engine** (`src/fashion_nlu`
 slot filling, dialogue state tracking and reference resolution for fashion-shopping requests. Speech, the
 3D avatar and virtual try-on are integration layers around it.
 
-**Current status (2026-12-08), all on synthetic data:**
+**Current status (2026-12-16), all on synthetic data:**
 - Stage 3 (baselines) done: rule-based (E1) and TF-IDF + LR/SVM with a CRF slot tagger (E2), evaluated once on
   the synthetic test set. See `documentation/stage3_baselines_report.md`.
 - Stage 4 (joint transformer) done for DistilBERT (5 seeds, CPU). BERT-base was not run (no GPU in time).
@@ -19,7 +19,12 @@ slot filling, dialogue state tracking and reference resolution for fashion-shopp
 - Demo integration layers (2026-12-09) are built and tested for function, **not evaluated**: the smart-mirror
   page with hands-free voice input (faster-whisper, local CPU), a phone mounted in the mirror as its live camera,
   a 3D hologram avatar (Three.js) and photo virtual try-on (CatVTON on the GPU, separate service). See `documentation/demo_integration.md`.
-- Paper draft: `documentation/paper_draft.md` (what still waits on the human test set is marked [PENDING]).
+- Challenge set (2026-12-16): 162 supplied requests that do not come from our templates, frozen and evaluated once
+  (`results/challenge/challenge_v1`, provenance in `data/raw/challenge/README.md`). On it the rules drop from 0.949 to
+  0.691 intent accuracy and DistilBERT from 0.872 to 0.767. The set is synthetic by its own description, its author is
+  unconfirmed and its slot labels have not been reviewed by a person, so it is **not** the human test set.
+- Paper: `documentation/paper/ICE354_paper.pdf` and `.docx`, built by `scripts/build_paper.py` from
+  `documentation/paper_draft.md` (edit the text there). Slides: `documentation/slides/ICE354_slides.pptx`.
 - Human test set: the freeze-and-evaluate pipeline is ready and tested (`scripts/freeze_human_test.py`,
   `experiments/run_human_eval.py`); it waits for the team's annotated sheets
   (`documentation/data_collection_protocol.md`, steps 7–8).
@@ -27,7 +32,7 @@ slot filling, dialogue state tracking and reference resolution for fashion-shopp
   the tests, rebuilt identical corpus splits and reproduced the E4 rows for E1, E2 and gold NLU exactly. The
   DistilBERT row needs the trained model, which is not in the repository; recreate it with `run_stage4.py`.
 
-The human-written test set (the primary benchmark) is still being collected by the team, so no claim about
+The human-written test set (the primary benchmark) has not been collected, so no claim about
 real-user performance can be made yet. See `documentation/00_audit_and_research_plan.md` for the audit, design
 and roadmap.
 
@@ -58,8 +63,9 @@ data/catalog/                  synthetic catalogue used by the dialogue manager 
 configs/corpus.yaml            corpus generation + split configuration (seeds)
 scripts/                       build_corpus.py, build_schema_examples.py, export_json_schema.py,
                                sample_iaa_subset.py
-data/raw/templates/            generator templates + fillers (AI-drafted, team-reviewed)
+data/raw/templates/            generator templates + fillers (AI-drafted; team review still open)
 data/raw/human/                scenario cards and sheets for the human test set
+data/raw/challenge/            supplied outside requests with our labels, and their provenance
 data/                          schema/, examples/, processed/, splits/
 results/dataset_stats/         generated dataset statistics
 documentation/                 audit & plan, annotation guidelines, data collection protocol, dataset card
@@ -98,6 +104,11 @@ py -3.11 -m venv .venv
 .venv\Scripts\python experiments\plot_stage4.py results\stage4\synthetic_v1 synthetic_test
 # Stage 5: simulated dialogues, stateless vs stateful vs chained, clarification threshold
 .venv\Scripts\python experiments\run_e4.py configs\experiments\e4_context.yaml
+# Challenge set: already frozen and evaluated once (do not rerun to tune); extra breakdowns and the paper files:
+.venv\Scripts\python experiments\analyze_challenge.py
+#   (the two below need matplotlib, python-docx and, for the PDF, pywin32 + Microsoft Word)
+python scripts\make_paper_figures.py
+python scripts\build_paper.py
 # Human test set (primary benchmark): freeze once, then evaluate every model once
 .venv\Scripts\python scripts\freeze_human_test.py data\raw\human\annotation_final.csv
 .venv\Scripts\python experiments\run_human_eval.py configs\experiments\human_eval.yaml

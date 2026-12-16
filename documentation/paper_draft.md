@@ -1,328 +1,202 @@
-# Context-Aware Conversational Understanding for a Virtual Fitting-Room Assistant
+# Context-Aware Conversational Understanding for a Virtual Fitting-Room Mirror
 
-*Draft paper (IEEE conference structure). ICE 354 Natural Language Processing, Faculty of Engineering,
-Suez Canal University. Authors: [team names]. Status: 2026-12-09.*
+Authors: Gasser Ehab; Yassin Ahmed; Seif Ashraf; Hana Ahmed; Salma Ssameh
+Affiliation: Faculty of Engineering, Suez Canal University, Ismailia, Egypt
+Course: ICE 354 Natural Language Processing, supervised by Dr. Ahmed Magdy
 
-> **Draft rules.** Every number comes from a file under `results/` (path given next to each table).
-> Sections marked **[PENDING]** wait for work that has not been done: the human-written test set and
-> BERT-base (E3b, not run: no GPU in time). Nothing in those sections may be filled in by hand.
-
----
+<!-- Every number comes from a file under results/; each table names its folder here.
+     Table II: results/stage4/synthetic_v1. Table III and Fig. 2: results/challenge/challenge_v1.
+     Table IV: results/e4/synthetic_v1. Build Word and PDF with scripts/build_paper.py. -->
 
 ## Abstract
 
-Shoppers using a virtual fitting-room mirror talk in short, context-dependent commands: "show me black
-shirts", "try the second one", "in red", "something cheaper". We frame the language side of such a system as
-three tasks: intent classification over 8 shopping intents, slot filling over 15 slot types with canonical
-values, and dialogue-state-based resolution of references to items on screen. We release an ontology,
-annotation guidelines, and a template-generated English corpus of 1,629 annotated utterances, split by
-template so that every test utterance comes from wording never seen in training. On this synthetic test set, a
-hand-written rule baseline reaches 0.949 intent accuracy and 0.969 slot F1. TF-IDF classifiers with a CRF slot
-tagger reach 0.791–0.819 intent accuracy and 0.977 slot F1. A joint DistilBERT model (5 seeds) reaches
-0.872 ± 0.020 intent accuracy but only 0.911 slot F1. Because errors cluster by template, we report
-template-level bootstrap intervals. Under them, DistilBERT improves intent accuracy over TF-IDF + LR, is worse
-than the CRF on slots (mainly rare, lexicon-driven slots), and shows no distinguishable difference in
-full-frame accuracy. The rule baseline, which shares an author with the templates, stays ahead on intent. In 300 simulated dialogues (1,652 turns) built from
-held-out utterances, 65% of turns cannot be executed without dialogue context. A state tracker with a reference
-resolver executes 84–92% of all turns correctly from NLU predictions (100% from gold NLU). Whole-dialogue
-success, however, falls to 0.39–0.65 as single-turn errors compound. A confidence threshold for asking
-clarification questions was not selected on validation for the TF-IDF models, and the threshold selected for
-DistilBERT lowered its test utility. [PENDING: results on the human-written
-test set.] All synthetic data and its limits are documented. No claim is made about real
-users until the human test set is evaluated.
+Shoppers talk to a virtual fitting-room mirror in short, context-dependent commands such as "try the second one" or "something cheaper". We treat the language side of such a system as three tasks: intent classification over 8 shopping intents, slot filling over 15 slot types, and resolution of references through dialogue state. We build an ontology, annotation guidelines and a template-generated English corpus of 1,629 utterances, split so that every test utterance comes from a template never seen in training. There, hand-written rules lead with 0.949 intent accuracy; TF-IDF classifiers reach 0.791–0.819 and a joint DistilBERT 0.872. On 162 requests written outside our templates, all models drop and the order changes: DistilBERT reaches 0.767 intent accuracy and the rules 0.691. For attribute words missing from the ontology, the rules and the conditional random field find none, while DistilBERT finds 51%; its overall slot F1 is nevertheless lower (0.780 against 0.838). In 300 simulated dialogues, 65% of turns cannot be executed without dialogue state. With state, 84–92% of turns succeed, but only 39–65% of whole dialogues do. All text used is synthetic, so no claim is made about real shoppers.
 
-## 1. Introduction
+Keywords: natural language understanding, intent classification, slot filling, dialogue state tracking, reference resolution, fashion, virtual try-on
 
-A voice- or text-driven fitting-room mirror must turn a request into an executable action: which garments to
-show, which one to render on the user's photo, which attribute to change. Most requests depend on what is on
-screen ("the second one", "it", "these jeans") or on the previous request ("cheaper"). They cannot be
-understood in isolation. Our research questions (from the project proposal):
+## Introduction
 
-- **RQ1** How accurately can different NLP approaches identify intents in fashion-shopping requests?
-- **RQ2** Does a transformer improve intent and slot extraction over rule-based and TF-IDF/SVM baselines?
-- **RQ3** Does dialogue context improve the resolution of follow-up requests?
-- **RQ4** What are the trade-offs between NLP accuracy, end-to-end task success and latency?
+A voice- or text-driven fitting-room mirror must turn a request into an action: which garments to show, which one to render on the user, which attribute to change. Many requests depend on what is on screen ("the second one", "these jeans") or on the previous request ("cheaper") and cannot be understood in isolation. We ask four questions.
 
-Contributions: (1) a fashion-shopping NLU ontology (8 intents, 15 slots, canonical values, relative values,
-roles, context phenomena) with annotation guidelines; (2) an annotated, template-split corpus with a
-leakage audit and full provenance; (3) a shared evaluation protocol: character-offset span F1, semantic-frame
-accuracy, template-level bootstrap and calibration; (4) a deterministic dialogue manager and a dialogue simulator
-that score end-to-end task success, reference resolution and clarification; (5) a comparison of rule-based,
-classical and transformer models under this protocol.
+- **RQ1:** How accurately can different approaches identify intents in fashion-shopping requests?
+- **RQ2:** Does a transformer improve intent and slot extraction over rules and TF-IDF baselines?
+- **RQ3:** Does dialogue context improve the handling of follow-up requests?
+- **RQ4:** What are the trade-offs between accuracy, task success and latency?
 
-## 2. Related work
+We contribute (1) a fashion-shopping ontology with 8 intents, 15 slots and canonical values, with annotation guidelines; (2) an annotated corpus split by template, with a leakage audit, and a separate 162-request challenge set; (3) a shared evaluation protocol with exact-span scoring and cluster bootstrap intervals; (4) a deterministic dialogue manager and simulator that score task success, reference resolution and clarification; and (5) a comparison of rules, classical models and a transformer under this protocol, including negative results.
 
-**Joint intent detection and slot filling.** Chen, Zhuo and Wang (2019) fine-tune BERT (Devlin et al., 2019)
-jointly for intent classification and slot filling and report gains in intent accuracy, slot F1 and
-sentence-level semantic-frame accuracy. Weld et al. (2021) survey joint models. Larson and Leach (2022) survey
-intent-classification and slot-filling datasets for task-oriented dialogue. DistilBERT (Sanh et al., 2019) is a
-smaller distilled BERT that we use as the efficient transformer.
+## Related Work
 
-**Fashion and shopping dialogue.** SIMMC 2.0 (Kottur et al., 2021) provides about 11K shopping dialogues
-(fashion and furniture) with multimodal coreference and dialogue-state annotation. MMD (Saha, Khapra and
-Sankaranarayanan, 2018) provides about 150K fashion shopper–agent sessions built from expert-designed state
-paths. Fashion IQ (Wu et al., 2021) collects human-written relative captions between garment images ("darker",
-"longer sleeves"), the kind of language our `CHANGE_ATTRIBUTE` intent covers.
+**Joint intent detection and slot filling.** Chen et al. [1] fine-tune BERT [2] jointly for both tasks and report gains in intent accuracy, slot F1 and sentence-level frame accuracy on ATIS and Snips. Weld et al. [3] survey joint models, and Larson and Leach [4] survey 40 corpora for the two tasks. We use DistilBERT [5], a smaller distilled BERT, as the efficient transformer.
 
-**Virtual try-on.** Diffusion-based try-on models such as IDM-VTON (ECCV 2024) and CatVTON (ICLR 2025) render
-garments on a person image. Both are released under CC BY-NC-SA 4.0. Try-on is an integration layer in our
-system and not part of this paper's evaluation; our demo uses CatVTON (§5, *System integration*).
+**Fashion and shopping dialogue.** SIMMC 2.0 [6] provides about 11,000 shopping dialogues over fashion and furniture with coreference and dialogue-state annotation. MMD [7] provides about 150,000 fashion shopper–agent sessions. Fashion IQ [8] collects relative captions between garment images ("darker", "longer sleeves"), the kind of language our CHANGE_ATTRIBUTE intent covers.
 
-*Positioning (to be checked against the surveys above before submission):* we did not find a public dataset
-that annotates single-turn fashion try-on commands with intents, slots, canonical values and expected actions.
-This is a statement about our search, not a verified research gap.
+**Virtual try-on.** Diffusion models such as IDM-VTON [9] and CatVTON [10] render garments on a photograph of a person. We use CatVTON in the demonstration only; it is not evaluated here.
 
-## 3. Task and ontology
+**Positioning.** In our search we did not find a public dataset that annotates single fashion try-on commands with intents, slots, canonical values and executable actions. This describes the limits of our search; it is not a verified research gap.
 
-**Intents (8):** SEARCH_CLOTHING, TRY_ON_ITEM, CHANGE_ATTRIBUTE, FILTER_PRICE, RECOMMEND_OUTFIT,
-COMPARE_ITEMS, SELECT_ITEM, SMALL_TALK_HELP. **Slots (15):** CATEGORY (roles base/target), COLOR, STYLE, SIZE,
-MATERIAL, PATTERN, SEASON, OCCASION, PRICE_MIN, PRICE_MAX, PRICE_RELATIVE, ITEM_POSITION, ITEM_REFERENCE,
-ATTRIBUTE_TARGET, PREFERENCE. Each slot has canonical values with synonyms. Some have relative values ("darker",
-"a size up"). Prices normalise to {amount, currency} with EGP as the default.
+## Task and Ontology
 
-Two decision rules from the guidelines resolve ambiguities in the original proposal. A request that introduces
-new garment attributes is a SEARCH with price slots, while one that only changes the price of what is shown is
-FILTER_PRICE. "Try/see it on me" is TRY_ON, while "choose/open/that one" is SELECT. Every utterance maps
-deterministically to a catalogue-independent action frame (type, constraints, symbolic targets such as
-`position 2` or `current item`), which the dialogue manager resolves to item IDs.
+![Pipeline from a user turn to an action. The blue components are evaluated in this paper.](paper/fig_pipeline.png)
 
-(Source: `configs/ontology.yaml`, `documentation/annotation_guidelines.md`.)
+Fig. 1 shows the pipeline, and Table I lists the intents with examples.
 
-## 4. Data
+[TABLE] Intents and example requests
+| Intent | Example |
+|---|---|
+| SEARCH_CLOTHING | "black shirts under 500 pounds" |
+| TRY_ON_ITEM | "put the second one on me" |
+| CHANGE_ATTRIBUTE | "do you have it in white?" |
+| FILTER_PRICE | "something cheaper" |
+| RECOMMEND_OUTFIT | "what goes with these jeans?" |
+| COMPARE_ITEMS | "which is better, the first or the third?" |
+| SELECT_ITEM | "I'll take the third" |
+| SMALL_TALK_HELP | "what can you do?" |
 
-**synthetic_v1** (source: `documentation/dataset_card.md`). 273 markup templates over 8 intents were
-drafted by an AI assistant and filled from the ontology lexicon. Augmentations include polite forms (p=0.25),
-one keyboard typo (0.08) and ASR-style lower-case without punctuation (0.15). A plausibility filter and a
-price-consistency check are applied. Gold spans, values, context phenomena and action frames are known by
-construction, and the validator reports 0 errors and 0 warnings. **None of these utterances are real user
-data.**
+The 15 slots describe the garment (category, color, style, size, material, pattern), its use (season, occasion), the price (minimum, maximum, relative), the item meant (position, reference) and the opinion expressed (attribute target, preference). Each slot has canonical values with synonyms, and some have relative values ("darker", "a size up"). Prices default to Egyptian pounds.
 
-Splits are grouped by template and stratified by intent: train 1,116 / validation 250 / test 254 utterances
-from 185 / 45 / 42 templates. A character n-gram leakage audit (TF-IDF cosine ≥ 0.90 to any training
-utterance) removed 8 validation and 1 test utterance. Test intent counts: SEARCH 42, CHANGE 37, RECOMMEND 37,
-COMPARE 34, FILTER 30, SELECT 30, TRY_ON 30, SMALL_TALK 14.
+Two rules settle common ambiguities. A request that introduces garment attributes is a search with price slots, while one that changes only the price is FILTER_PRICE. "See it on me" is TRY_ON_ITEM, while "that one" is SELECT_ITEM. Each utterance maps to an action frame with symbolic targets such as "position 2", which the dialogue manager resolves to item identifiers.
 
-**human_test_v1 [PENDING].** Team members write requests from 35 situation cards without seeing the
-templates, annotate them under the same guidelines, and measure inter-annotator agreement (Cohen's kappa and
-span F1) on at least 40% of the set (`documentation/data_collection_protocol.md`). This is the primary
-benchmark.
+## Data
 
-## 5. Methods
+**Synthetic corpus.** An AI assistant drafted 273 markup templates over the 8 intents, which are filled from the ontology lexicon. Rules add polite forms, keyboard typos and lower-case, unpunctuated text that imitates speech transcripts. Spans, values and action frames are known by construction. Splits are grouped by template: 1,116 training, 250 validation and 254 test utterances from 185, 45 and 42 templates. A character n-gram audit (cosine similarity of 0.90 or more to any training utterance) removed 8 validation utterances and 1 test utterance.
 
-- **E1 rule baseline.** A longest-match gazetteer over the ontology lexicon with price, ordinal and size
-  patterns and context filters (e.g. "this" before an attribute noun is not an item reference). Intent comes
-  from ordered keyword rules that encode the guideline decision rules. There is no confidence output.
-- **E2 classical.** TF-IDF (word 1–2-grams + character 2–5-grams) with logistic regression (E2a) or a linear
-  SVM with sigmoid calibration (E2b). C is tuned on validation macro-F1. Slots come from a linear-chain CRF with
-  lexical, shape, ±2 window and lexicon-match features (c1/c2 tuned on validation span F1).
-- **E3 joint transformer.** DistilBERT (E3a; BERT-base, E3b, is configured but was not run), an intent head on the first
-  token, and a BIO slot head on the first sub-token of each word of our tokenizer, so spans map back to exact
-  character offsets. The loss is intent cross-entropy plus slot cross-entropy. Training uses AdamW with linear
-  warm-up and decay and early stopping on mean(validation intent macro-F1, slot F1). The learning rate is chosen
-  on validation from {2e-5, 5e-5, 1e-4} with seed 0 (chosen: 1e-4, the grid's upper edge), and we train 5
-  seeds (batch 16, ≤ 20 epochs, patience 4). Training ran on CPU.
-- **Shared post-processing.** All models fill span values with the same ontology value normaliser, so value
-  accuracy differences come only from span detection. SMALL_TALK_HELP predictions carry no slots.
-- **E4 dialogue manager.** The state holds displayed results, the active item, try-on history, the last
-  comparison, the last search constraints and the requested size. The resolver maps positions, deixis ("it",
-  "the other one", "the previous one", "them") and base-garment categories to items. A reference fails if the
-  named category does not match ("the second dress" when shoes are shown). A deterministic executor runs each
-  frame on a synthetic catalogue of 480 items and returns a canonical outcome (results shown, item tried on,
-  variant chosen, ...). A clarification policy asks instead of acting when a reference cannot be resolved or
-  intent confidence is below a threshold τ, with τ tuned on validation dialogues.
-- **System integration (demonstration only, not evaluated).** The NLU and dialogue manager are served by an HTTP
-  API behind a smart-mirror web page. Voice commands are transcribed locally with Whisper base.en (Radford et al.,
-  2022) through faster-whisper and then take the same path as typed text, so the transcript is visible and can be
-  corrected. A procedural 3D hologram mannequin (Three.js) shows the category, colour and pattern of the active
-  item. Optional photo try-on runs CatVTON on a GPU in a separate service, with the repaint region taken from a
-  SegFormer clothes parser (Xie et al., 2021) instead of CatVTON's DensePose/SCHP masks; the garment inputs are
-  procedural drawings of the synthetic catalogue. Camera and microphone use require consent, and nothing is
-  stored. Details, licences and single-run timings (about 25 s per try-on image at 20 denoising steps on a laptop GPU, about 1.3 s per
-  short voice command on CPU) are in `documentation/demo_integration.md`.
+**Challenge set.** The second test set has 162 unique requests that do not come from our templates: 150 from a typed list supplied to the project, and 12 that appear only on supplied handwritten pages. The list states that its sentences were made casual "to mimic real input", and the authorship of both sources is unconfirmed, so we treat the set as synthetic and not as user data. It supplied the intents. An AI assistant mapped its slot labels to our guidelines before any model was run, without human review so far. No request reaches 0.90 similarity to a training utterance (maximum 0.87). Of 664 gold spans, 124 (19%) are words with no value in our ontology, such as "velvet" or "jumpsuit". The set was frozen with a checksum and evaluated once.
 
-## 6. Experimental setup
+**Human data.** A protocol exists for collecting requests from people who have not seen the templates, with double annotation, but no such data had been collected when this paper was written.
 
-**Metrics.** Intent: accuracy, macro-F1, per-class F1, confusion matrix, expected calibration error (ECE).
-Slots: entity-level micro P/R/F1 with exact character spans (equivalent to strict seqeval matching), and
-canonical-value accuracy on matched spans. Joint: semantic-frame accuracy (intent and the full span set
-correct). Latency: batch-size-1 wall-clock per utterance on the development machine. Dialogue: turn task
-success (the executed outcome equals the gold outcome), reference-resolution accuracy, clarification rate,
-wrong-action rate, and whole-dialogue success.
+## Methods
 
-**Protocol.** Models are trained on train and tuned on validation. The test split was not inspected during
-development and every test evaluation is logged (`results/*/RUN_LOG.md`).
+**E1, rules.** A longest-match gazetteer over the ontology lexicon, patterns for prices, ordinals and sizes, and ordered keyword rules for the intent. It produces no confidence score.
 
-**Statistics.** Utterances from one template share wording, and their errors are correlated (§7.2). We
-therefore report a **template-level cluster bootstrap** (2,000 resamples) and paired template-level
-differences. In dialogue experiments we resample whole dialogues.
+**E2, classical.** TF-IDF features (word 1–2-grams and character 2–5-grams) with logistic regression (E2a) or a calibrated linear support vector machine (E2b). Both share a conditional random field (CRF) for slots, with lexical, shape, context-window and lexicon-match features. Regularisation is tuned on validation data.
 
-**Dialogue simulation.** 300 test dialogues (1,652 turns, seed 2) and 150 validation dialogues (798 turns,
-seed 1) were generated by a seeded random walk over next intents. Each turn is a real annotated utterance from
-the matching split. A turn is accepted only if its gold frame executes in the current gold state, so
-references are always resolvable in the gold run. The transition weights are hand-written.
+**E3, joint transformer.** DistilBERT with an intent head on the first token and a BIO slot head on the first sub-token of each word, trained on the sum of both cross-entropies. The learning rate was chosen on validation data from three values (1e-4, the upper edge of the grid). We train 5 seeds with early stopping and report mean and standard deviation. A configured BERT-base model was not run.
 
-## 7. Results
+**E4, dialogue manager.** The state holds the displayed results, the active item, the try-on history, the last comparison, the last search constraints and the requested size. A resolver maps positions, deixis ("it", "the other one") and named garments to items, and a deterministic executor runs each frame on a synthetic catalogue of 480 items. The system asks for clarification when a reference cannot be resolved or when intent confidence is below a threshold τ tuned on validation dialogues.
 
-### 7.1 Single-turn NLU on the synthetic test set (`results/stage4/synthetic_v1/`)
+**Demonstration.** The models are served by a web interface in which commands are typed or transcribed locally with Whisper [11]. A 3D mannequin shows the active garment, and an optional service runs CatVTON, with the repaint region taken from a SegFormer clothes parser [12]. These layers were checked for function only.
 
-| Model | Intent acc. | Macro-F1 | Slot F1 | Frame acc. | ECE | Latency median (ms) |
+## Experimental Setup
+
+We report intent accuracy and macro-F1, micro-averaged slot F1 with exact character spans, and frame accuracy (intent and full span set both correct). For dialogues we report turn success (the executed outcome equals the gold outcome), reference-resolution accuracy and whole-dialogue success.
+
+Models are trained on the training split and tuned on validation data only. Utterances from one template share wording, so their errors are correlated; on the synthetic test we therefore resample templates, not utterances (2,000 bootstrap resamples), and we use paired differences between models. The challenge set has no template groups, so there we resample requests. In dialogue experiments we resample whole dialogues. We call a difference distinguishable when its 95% interval excludes zero; no correction for multiple comparisons is applied.
+
+The simulator produces 300 test dialogues (1,652 turns) and 150 validation dialogues (798 turns) by a seeded random walk over intents with hand-written transition weights. Each turn is an annotated utterance from the matching split, accepted only if its gold frame can be executed in the current gold state.
+
+## Results
+
+### Single turns on unseen templates
+
+[TABLE] Synthetic test set (254 utterances, 42 templates)
+| Model | Intent acc. | Macro-F1 | Slot F1 | Frame acc. | ms |
+|---|---|---|---|---|---|
+| E1 rules | 0.949 | 0.946 | 0.969 | 0.870 | 0.34 |
+| E2a LR + CRF | 0.791 | 0.778 | 0.977 | 0.744 | 4.1 |
+| E2b SVM + CRF | 0.819 | 0.816 | 0.977 | 0.768 | 14.2 |
+| E3a DistilBERT | 0.872 ± 0.020 | 0.875 ± 0.021 | 0.911 ± 0.003 | 0.750 ± 0.026 | 15.6–16.6 |
+
+Table II gives the results; ms is the median time per utterance on CPU. The rules lead on intent accuracy, by 0.157 over E2a (95% interval 0.051 to 0.278) and by 0.077 over DistilBERT (0.013 to 0.155). DistilBERT improves intent accuracy over E2a by 0.080 (0.005 to 0.170), but its slot F1 is 0.066 lower (−0.134 to −0.012). Its frame accuracy is not distinguishable from either E2 model. The slot deficit is concentrated in rare, lexicon-driven labels.
+
+The classical classifiers fail on whole unseen phrasings. For example, 11 of 12 utterances of "show number 2 and number 4 side by side" were labelled SELECT_ITEM by E2. The rules, the lexicon and the templates share one author, so this test favours the rules by construction.
+
+### Single turns on outside wording
+
+[TABLE] Challenge set (162 requests outside our templates)
+| Model | Intent acc. | Macro-F1 | Slot F1 | Frame acc. | Recall, known | Recall, new |
 |---|---|---|---|---|---|---|
-| E1 rules | 0.949 | 0.946 | 0.969 | 0.870 | – | 0.34 |
-| E2a TF-IDF+LR / CRF | 0.791 | 0.778 | 0.977 | 0.744 | 0.057 | 4.1 |
-| E2b TF-IDF+SVM / CRF | 0.819 | 0.816 | 0.977 | 0.768 | 0.123 | 14.2 |
-| E3a DistilBERT (mean ± sd, 5 seeds) | 0.872 ± 0.020 | 0.875 ± 0.021 | 0.911 ± 0.003 | 0.750 ± 0.026 | 0.100 | 15.6–16.6 |
-| E3b BERT-base | not run (CPU only; see Limitations) | | | | | |
+| E1 rules | 0.691 | 0.676 | 0.838 | 0.265 | 0.928 | 0.000 |
+| E2a LR + CRF | 0.710 | 0.676 | 0.838 | 0.247 | 0.930 | 0.000 |
+| E2b SVM + CRF | 0.735 | 0.699 | 0.838 | 0.265 | 0.930 | 0.000 |
+| E3a DistilBERT | 0.767 ± 0.026 | 0.700 ± 0.036 | 0.780 ± 0.014 | 0.212 ± 0.028 | 0.876 | 0.511 |
 
-Template-level 95% CIs for intent accuracy: E1 0.889–0.987, E2a 0.662–0.905, E2b 0.695–0.924. Paired
-differences: E1 − E2a = +0.157 [0.051, 0.278] and E1 − E2b = +0.130 [0.029, 0.246] in intent accuracy.
-Slot F1 (−0.008 [−0.037, 0.009]) and frame accuracy (E1 − E2a +0.126 [−0.024, 0.263]) are not
-distinguishable, and neither is LR vs SVM. E3a (seed-averaged; CIs: intent [0.767, 0.957], slot F1
-[0.838, 0.969], frame [0.629, 0.865]): E3a − E2a = +0.080 [0.005, 0.170] in intent accuracy, but
-−0.066 [−0.134, −0.012] in slot F1; E3a − E2b = +0.053 [−0.016, 0.131] in intent accuracy; frame-accuracy
-differences to both E2 models include 0; E1 − E3a = +0.077 [0.013, 0.155] in intent accuracy. The
-transformer's slot deficit is concentrated in rare, lexicon-driven labels (seed 0 vs. the CRF: PRICE_RELATIVE
-0.00 vs 0.80 on 3 spans, PATTERN 0.25 vs 1.00 on 6, PRICE_MIN 0.54 vs 0.94 on 18, ITEM_REFERENCE 0.80 vs 0.98 on
-58). Across seeds, intent accuracy ranges 0.839–0.890, a spread larger than the E3a–E2b gap.
+Table III and Fig. 2 show that every model loses accuracy on wording from another source, and that the rules lose most: their intent accuracy falls by 0.26, against 0.08 for E2a and E2b and 0.11 for DistilBERT. DistilBERT is now more accurate than the rules by 0.075 (0.014 to 0.137) and than E2a by 0.057 (0.010 to 0.106). Its lead over E2b, 0.032 (−0.023 to 0.093), is not distinguishable, nor is any difference in macro-F1: the gain comes largely from the frequent SEARCH_CLOTHING intent, where it reaches 0.98.
 
-*Note.* This table is the second (and last) evaluation of the synthetic test set. The first (Stage 3) found a
-shared value-normalisation error ("these/those"); after the fix, E2 value accuracy rose from 0.979 to 1.000 and
-no other baseline number changed. Latencies are batch-1 CPU medians from this run.
+The last two columns split slot recall by whether the ontology knows the word (known) or not (new). The rules cannot find unknown words, and the CRF, which relies on lexicon features, finds none of the 124 either. DistilBERT finds 51% of them, but it also marks more wrong spans (precision 0.75 against 0.94), so its slot F1 is 0.059 lower than that of both others (0.031 to 0.085 against each). Only 21–27% of requests are fully correct, and no difference in frame accuracy is distinguishable.
 
-### 7.2 Why the rules win on synthetic data, and the clustering effect
+The most frequent intent error for every model is RECOMMEND_OUTFIT read as SEARCH_CLOTHING. SELECT_ITEM is the weakest intent (0.17–0.33), because requests such as "I'll take that green dress but in size M" resemble attribute changes. Excluding the 8 requests that fit more than one intent changes intent accuracy by less than 0.02 and keeps the order of the models.
 
-The E2 classifiers fail on whole unseen phrasings. For example, 11 of 12 utterances of "show number 2 and
-number 4 side by side" were classified as SELECT, and all 9 of "outfit ideas for the office under 1200 LE" as
-FILTER_PRICE. Validation-to-test accuracy fell by 0.10–0.13 for E2 but only 0.03 for E1. The rules, templates
-and lexicon share one author, so the rule baseline is favoured by construction (value accuracy 1.000). This
-result therefore does not show that rules generalise better to real users. The human test set addresses that
-question [PENDING]. DistilBERT narrows the intent gap (+0.08 over E2a) but does not close it.
+![Generalisation from unseen templates to outside wording, with 95% bootstrap intervals.](paper/fig_generalisation.png)
 
-### 7.3 Does context help? (E4, `results/e4/synthetic_v1/`)
+### Does context help?
 
-| NLU | Turn success, stateless | Turn success, with state | Context turns, with state | Reference resolution | Dialogue success (errors propagate) |
+[TABLE] Simulated dialogues (300 dialogues, 1,652 turns)
+| NLU | No state | With state | Context turns | Reference | Whole dialogue |
 |---|---|---|---|---|---|
 | Gold NLU | 0.347 | 1.000 | 1.000 | 1.000 | 1.000 |
 | E1 rules | 0.306 | 0.923 | 0.944 | 0.962 | 0.647 |
-| E2a TF-IDF+LR / CRF | 0.278 | 0.843 | 0.865 | 0.923 | 0.393 |
-| E2b TF-IDF+SVM / CRF | 0.283 | 0.869 | 0.897 | 0.934 | 0.473 |
-| E3a DistilBERT (s0) | 0.306 | 0.881 | 0.880 | 0.913 | 0.497 |
+| E2a LR + CRF | 0.278 | 0.843 | 0.865 | 0.923 | 0.393 |
+| E2b SVM + CRF | 0.283 | 0.869 | 0.897 | 0.934 | 0.473 |
+| E3a (seed 0) | 0.306 | 0.881 | 0.880 | 0.913 | 0.497 |
 
-There are 1,652 test turns, of which 1,079 (65%) are context turns and 951 contain an item reference. With
-state, the turn-success gain over stateless execution is +0.62 for E1 (dialogue-bootstrap 95% CI 0.596–0.637),
-+0.56 for E2a (0.544–0.584), +0.59 for E2b (0.566–0.605) and +0.57 for E3a (0.554–0.593). (Turns are sampled from the test split with
-replacement across dialogues, so intent accuracy over dialogue turns, 0.858–0.949, differs from §7.1.)
-With its own states carried forward, DistilBERT's turn success (0.798) falls below E2b's (0.823) although it
-is higher with the gold history (0.881 vs 0.869): its errors compound more (one seed; not tested). By definition, a context turn is one whose stateless outcome differs from the
-gold outcome, so stateless success on context turns is 0 for every model. The informative numbers are how many
-context turns the state tracker recovers given imperfect NLU (87–94%) and how quickly errors compound across a
-dialogue (whole-dialogue success 0.39–0.65 for 4–7-turn dialogues).
+In Table IV, 1,079 of 1,652 turns (65%) are context turns. With state, turn success rises by 0.56–0.62 for every model. A context turn is defined as one whose outcome changes without state, so the stateless system fails all of them by definition. The informative numbers are how many of these turns the tracker recovers from imperfect NLU (86–94%) and how fast errors compound: only 39–65% of whole dialogues finish without an error. When each system carries its own state forward, DistilBERT's turn success (0.798) falls below that of E2b (0.823), although it is higher when the history is correct (0.881 against 0.869). This comparison uses one seed and was not tested.
 
-(All rows are from the third E4 run. The second run added E3a; the third fixed an executor bug found in the chat
-demo, where a requested colour did not outrank the attributes being kept. Dialogues are identical across runs and
-no reported number moved by more than 0.004.)
-Clarification below is scored on gold-history turns.
+**Clarification.** With a utility of +1 for a correct action, −1 for a wrong one and 0 for a question, validation selected no threshold for the E2 models. For DistilBERT it selected τ = 0.95, which lowered test utility from 0.768 to 0.709: wrong actions fell from 11.3% to 8.7% of turns, but 11.7% of turns became questions. We find no evidence that a confidence threshold helps under this cost.
 
-**Clarification.** On validation dialogues, raising τ above 0 lowered utility (+1 correct action, −1 wrong
-action, 0 clarification) for both E2 models. For example, at τ = 0.5 E2a's utility fell from 0.781 to 0.724
-while clarifications rose from 3.9% to 11.3%. τ was therefore set to 0, and the policy only asks when a
-reference cannot be resolved (about 1% of test turns). On test, 12–15% of E2 turns, and 6.6% of E1 turns,
-still execute a wrong action. For DistilBERT, validation utility peaked at τ = 0.95 (0.623 vs 0.595 at
-τ = 0), so τ = 0.95 was used. On test it lowered utility (0.709, against 0.768 at τ = 0; the latter computed
-afterwards for description only): wrong actions fell from 11.3% to 8.7% of turns, but 11.7% of turns became
-clarification questions. Under a 1:1 cost and with 150 validation dialogues, we find no evidence that a
-confidence threshold helps.
+### Latency
 
-### 7.4 Latency (RQ4)
+On the synthetic test all models answer in under 17 ms per utterance on CPU (Table II). In the challenge run the DistilBERT medians were 21–28 ms. Both are short enough for interactive use. Training takes 4–110 s for E2 and 9–19 min per DistilBERT seed.
 
-Median single-utterance NLU latency on CPU (Stage 4 run): E1 0.34 ms, E2a 4.1 ms, E2b 14.2 ms (calibrated SVM
-ensemble), E3a DistilBERT 15.6–16.6 ms. Training on CPU: E2 4–110 s, DistilBERT 9–19 min per seed. All
-models are fast enough for interactive use on CPU; GPU latency was not measured. Dialogue management adds a catalogue scan over 480 items per turn (not separately
-timed).
+## Discussion
 
-## 8. Error analysis
+### Answers to the research questions
 
-Automatic first-pass categories, which team members must confirm in the `manual_category` column before
-publication (`results/baselines/synthetic_v1/errors/*.csv`, `results/e4/synthetic_v1/turns__*__test.csv`):
+**RQ1 and RQ2.** The ranking depends on where the test wording comes from. On our own templates the rules win; on outside wording DistilBERT has the highest intent accuracy and is the only model that recognises attribute words it was never given. It is not better on slots overall or on full frames. A practical design suggested by these results, which we have not tested, is a hybrid that uses the transformer for intents and unknown words and the lexicon for known ones.
 
-| Suggested category | E1 | E2a | E2b |
-|---|---|---|---|
-| spelling variation | 18 | 19 | 18 |
-| intent confusion (unseen wording) | 7 | 21 | 21 |
-| context failure | 0 | 18 | 15 |
-| reference span error | 7 | 1 | 1 |
-| speech-transcription style | 1 | 7 | 5 |
+**RQ3.** Dialogue state is necessary for about two thirds of simulated turns, and single-turn accuracy alone overstates how well a conversation goes. **RQ4.** Latency does not separate the models in practice; accuracy and error compounding do.
 
-Misspelled utterances (n = 29) reach only 0.38–0.41 frame accuracy for E1 and E2, because neither uses fuzzy
-lexical matching. For DistilBERT (`results/stage4/synthetic_v1/errors/`), spelling variation remains the
-largest category (14–17 errors per seed), followed by context failures (8–15), incorrect slot extraction
-(9–13, against 1 for E2), unseen-wording intent confusion (9–21), reference span errors (7–8) and
-speech-transcription style (5–9).
+### Error analysis
 
-## 9. Limitations
+On the synthetic test, spelling variation is the largest error category for DistilBERT (14–17 errors per seed). Misspelled utterances (29 of 254) reach only 0.38–0.41 frame accuracy for E1 and E2, because neither uses fuzzy matching. These categories were assigned automatically and have not been confirmed by a person.
 
-1. All reported numbers are on synthetic, AI-drafted data. Real-user performance is unknown until the human test
-   set is evaluated.
-2. The rules, lexicon and templates share authorship, which favours E1.
-3. The test set is small (254 utterances, 42 templates), and some labels are thin (PRICE_RELATIVE has 3 test spans).
-4. Dialogues are simulated: the transition weights are hand-written, the utterances were written as single
-   turns, and the catalogue is synthetic.
-5. The ASR-style variation is simulated text. The demo's speech recogniser was only checked on two synthetic
-   text-to-speech clips; recognition errors (WER) on real speech, and their effect on NLU, are not measured.
-6. The system is English only, although the deployment context is Egypt.
-7. Clarification is evaluated with a fixed cost of 1 for a wrong action. Other costs could change τ.
-8. Transformers were trained on CPU only. BERT-base (E3b) was not run, the DistilBERT learning rate is at the
-   edge of the grid, and one seed was used for tuning.
-9. The synthetic test set was evaluated twice (Stage 3, Stage 4); no model was changed using Stage 4 test results.
-10. The voice, hologram and photo try-on layers are demonstrated, not evaluated. Try-on uses drawn garments and a
-    substitute mask; full-length garments gave inconsistent results across seeds in our checks.
+### Comparison with existing work
 
-## 10. Ethics and privacy
+Published results give context but are not comparable with ours, because the data, label sets and test conditions differ. Joint BERT reports 98.6% intent accuracy, 97.0% slot F1 and 92.8% frame accuracy on Snips, and 97.5%, 96.1% and 88.2% on ATIS [1]. Those benchmarks provide 13,084 and 4,478 training utterances [1], against our 1,116. Our splits are also designed to expose unseen wording. The relation between the metrics is similar: frame accuracy is the lowest of the three. The SIMMC 2.0 baselines reach up to 81.7% slot F1 and 94.5% intent F1 in dialogue state tracking, and 36.6% F1 in multimodal coreference [6]. Our reference resolution (0.91–0.96) is much higher because our task is easier: the candidates are an ordered list of known items, not objects in a scene, and simulated references are always resolvable.
 
-The NLU components process text only. Camera and microphone use, which belongs to the integration layers, requires
-explicit consent in the interface and is refused by the server without it; audio and photos are processed in
-memory on the local machine and are not sent to external services. Personal images and audio are not stored, and trained models never use personal images. Try-on
-output is labelled as a preview that does not guarantee fit (the API attaches this notice to every try-on
-action). No sensitive attributes are inferred from appearance or voice. A text interface is provided as a manual
-alternative to voice, and the API offers an undo endpoint so users can correct misunderstood commands. Dialogue
-sessions are held in memory only.
+### Limitations
 
-## 11. Conclusion
+- All results are on synthetic text. Performance with real shoppers is unknown.
+- The rules, lexicon and templates share an author, which favours E1 on the synthetic test. The challenge set was labelled by one AI assistant without human review, its authorship is unconfirmed, and apart from SEARCH_CLOTHING (60) it has only 8–21 requests per intent.
+- Test sets are small, and some labels are rare (PRICE_RELATIVE has 3 spans in the synthetic test).
+- Dialogues are simulated with hand-written transitions, and the catalogue is synthetic. Dialogue results use one DistilBERT seed.
+- BERT-base was not run, and the DistilBERT learning rate sits at the edge of its grid.
+- The system is English only, although the intended setting is Egypt. Speech recognition errors were not measured.
+- The synthetic test set was evaluated twice, because the first run exposed an error in shared value normalisation; its correction changed only the E2 value accuracy.
 
-*On synthetic data only:* (RQ1) intent accuracy on unseen templates ranges from 0.79 (TF-IDF + LR) to 0.95
-(rules); (RQ2) a jointly fine-tuned DistilBERT improves intent accuracy over TF-IDF + LR but is worse than a
-lexicon-featured CRF on slots and not better on full frames; (RQ3) dialogue state is necessary for about two
-thirds of simulated turns, and with it 87–94% of context turns succeed, but errors compound over a dialogue;
-(RQ4) all models run in ≤ 17 ms per utterance on CPU, and a confidence-based clarification threshold did not pay
-off. The rule baseline's lead is partly an artefact of shared authorship. The decisive next step is the
-human-written test set; BERT-base on a GPU is the second. [PENDING: conclusions on human data.]
+## Ethics and Privacy
+
+Camera and microphone use requires explicit consent, and the server refuses requests without it. Audio and photographs are processed in memory on the local machine and are not stored or used for training. Every try-on image is labelled as a preview that does not guarantee fit. No sensitive attribute is inferred from appearance or voice. Typed input is always available, and users can undo a misunderstood command.
+
+## Potential for Publication
+
+The work is not ready for submission, because it has no human data. Suitable targets after that step are:
+
+- **SIGDIAL**, whose calls cover task-oriented and multimodal dialogue systems, their evaluation, and corpora;
+- the **Workshop on NLP for Conversational AI**, whose past editions include intent detection, slot filling and dialogue state tracking;
+- **NILES**, a conference run by Nile University in Egypt with tracks on intelligent systems, as a regional venue.
+
+Current scope, dates and indexing must be checked before choosing. The enhancements we consider required are: (1) a test set written by at least 10 people who have not seen the templates, with two human annotators and reported agreement; (2) human review of the challenge-set labels and error categories; (3) BERT-base and a current large language model as additional baselines; (4) all seeds in the dialogue experiments; (5) a test on a public dataset such as SIMMC 2.0; (6) a small user study with consent, including speech input; and (7) Arabic, at least for evaluation.
+
+## Conclusion
+
+On synthetic data, hand-written rules look best when test wording comes from the same authors, and lose that lead on wording from another source, where a jointly trained DistilBERT identifies intents more accurately and recognises about half of the attribute words missing from the ontology. No model is reliable on full frames there. Dialogue state is needed for about two thirds of simulated turns, and errors compound across a conversation. A confidence threshold for clarification did not pay off. The next step is a test set written and annotated by people.
+
+## Acknowledgment
+
+An AI assistant (Claude, Anthropic) was used to draft the templates and the text of this paper, to map the challenge-set labels and to write code. The authors are responsible for the content.
 
 ## References
 
-Entries were checked against the source pages listed in `documentation/00_audit_and_research_plan.md` §13.
-BERT and DistilBERT arXiv IDs were confirmed on their Hugging Face model cards on 2026-12-08; IDM-VTON and
-CatVTON titles, authors and venues on their arXiv abstract pages on 2026-12-09; Whisper and SegFormer titles,
-authors and arXiv IDs on their Hugging Face paper pages on 2026-12-09 (venues not checked, so not given).
-
-- Q. Chen, Z. Zhuo, W. Wang, "BERT for Joint Intent Classification and Slot Filling," arXiv:1902.10909, 2019.
-- J. Devlin, M.-W. Chang, K. Lee, K. Toutanova, "BERT: Pre-training of Deep Bidirectional Transformers for
-  Language Understanding," NAACL-HLT 2019; arXiv:1810.04805.
-- V. Sanh, L. Debut, J. Chaumond, T. Wolf, "DistilBERT, a distilled version of BERT: smaller, faster, cheaper and
-  lighter," arXiv:1910.01108, 2019.
-- S. Kottur, S. Moon, A. Geramifard, B. Damavandi, "SIMMC 2.0: A Task-oriented Dialog Dataset for Immersive
-  Multimodal Conversations," EMNLP 2021, pp. 4903–4912.
-- A. Saha, M. Khapra, K. Sankaranarayanan, "Towards Building Large Scale Multimodal Domain-Aware Conversation
-  Systems," AAAI 2018.
-- H. Wu, Y. Gao, X. Guo, Z. Al-Halah, S. Rennie, K. Grauman, R. Feris, "Fashion IQ: A New Dataset Towards
-  Retrieving Images by Natural Language Feedback," CVPR 2021, pp. 11307–11317.
-- H. Weld, X. Huang, S. Long, J. Poon, S. C. Han, "A survey of joint intent detection and slot-filling models in
-  natural language understanding," arXiv:2101.08091, 2021.
-- S. Larson, K. Leach, "A Survey of Intent Classification and Slot-Filling Datasets for Task-Oriented Dialog,"
-  arXiv:2207.13211, 2022.
-- Y. Choi, S. Kwak, K. Lee, H. Choi, J. Shin, "Improving Diffusion Models for Authentic Virtual Try-on in the
-  Wild" (IDM-VTON), ECCV 2024; arXiv:2403.05139.
-- Z. Chong, X. Dong, H. Li, S. Zhang, W. Zhang, X. Zhang, H. Zhao, D. Jiang, X. Liang, "CatVTON: Concatenation
-  Is All You Need for Virtual Try-On with Diffusion Models," ICLR 2025; arXiv:2407.15886.
-- A. Radford, J. W. Kim, T. Xu, G. Brockman, C. McLeavey, I. Sutskever, "Robust Speech Recognition via
-  Large-Scale Weak Supervision" (Whisper), arXiv:2212.04356, 2022.
-- E. Xie, W. Wang, Z. Yu, A. Anandkumar, J. M. Alvarez, P. Luo, "SegFormer: Simple and Efficient Design for
-  Semantic Segmentation with Transformers," arXiv:2105.15203, 2021.
+1. Q. Chen, Z. Zhuo, and W. Wang, "BERT for joint intent classification and slot filling," arXiv:1902.10909, 2019.
+2. J. Devlin, M.-W. Chang, K. Lee, and K. Toutanova, "BERT: Pre-training of deep bidirectional transformers for language understanding," in Proc. NAACL-HLT, 2019, arXiv:1810.04805.
+3. H. Weld, X. Huang, S. Long, J. Poon, and S. C. Han, "A survey of joint intent detection and slot-filling models in natural language understanding," arXiv:2101.08091, 2021.
+4. S. Larson and K. Leach, "A survey of intent classification and slot-filling datasets for task-oriented dialog," arXiv:2207.13211, 2022.
+5. V. Sanh, L. Debut, J. Chaumond, and T. Wolf, "DistilBERT, a distilled version of BERT: Smaller, faster, cheaper and lighter," arXiv:1910.01108, 2019.
+6. S. Kottur, S. Moon, A. Geramifard, and B. Damavandi, "SIMMC 2.0: A task-oriented dialog dataset for immersive multimodal conversations," in Proc. EMNLP, 2021, pp. 4903–4912.
+7. A. Saha, M. Khapra, and K. Sankaranarayanan, "Towards building large scale multimodal domain-aware conversation systems," in Proc. AAAI, 2018.
+8. H. Wu, Y. Gao, X. Guo, Z. Al-Halah, S. Rennie, K. Grauman, and R. Feris, "Fashion IQ: A new dataset towards retrieving images by natural language feedback," in Proc. CVPR, 2021, pp. 11307–11317.
+9. Y. Choi, S. Kwak, K. Lee, H. Choi, and J. Shin, "Improving diffusion models for authentic virtual try-on in the wild," in Proc. ECCV, 2024, arXiv:2403.05139.
+10. Z. Chong, X. Dong, H. Li, S. Zhang, W. Zhang, X. Zhang, H. Zhao, D. Jiang, and X. Liang, "CatVTON: Concatenation is all you need for virtual try-on with diffusion models," in Proc. ICLR, 2025, arXiv:2407.15886.
+11. A. Radford, J. W. Kim, T. Xu, G. Brockman, C. McLeavey, and I. Sutskever, "Robust speech recognition via large-scale weak supervision," arXiv:2212.04356, 2022.
+12. E. Xie, W. Wang, Z. Yu, A. Anandkumar, J. M. Alvarez, and P. Luo, "SegFormer: Simple and efficient design for semantic segmentation with transformers," arXiv:2105.15203, 2021.

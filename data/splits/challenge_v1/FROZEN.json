@@ -1,0 +1,27 @@
+{
+  "frozen_at": "2026-12-16T10:34:58+02:00",
+  "sha256": "14e98de030072e081ee48f504c3de35178463e7eae8d8e961b6f8bc6f644a97e",
+  "n_records": 162,
+  "sources": {
+    "external_synthetic": 162
+  },
+  "authors": {
+    "?": 162
+  },
+  "scenarios": 1,
+  "intents": {
+    "CHANGE_ATTRIBUTE": 21,
+    "COMPARE_ITEMS": 11,
+    "FILTER_PRICE": 15,
+    "RECOMMEND_OUTFIT": 20,
+    "SEARCH_CLOTHING": 60,
+    "SELECT_ITEM": 12,
+    "SMALL_TALK_HELP": 8,
+    "TRY_ON_ITEM": 15
+  },
+  "sheets": [
+    "data\\raw\\challenge\\challenge_v1_annotation.csv"
+  ],
+  "warnings": 167,
+  "note": "Frozen before any model was evaluated on it. Do not edit; create a new version instead."
+}

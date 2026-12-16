@@ -1,0 +1,225 @@
+{
+  "n_utterances": 162,
+  "n_spans": 664,
+  "n_unknown_spans": 124,
+  "families": {
+    "E1_rules": {
+      "recall_known_words": 0.9277777777777778,
+      "recall_unknown_words": 0.0,
+      "intent_accuracy__CHANGE_ATTRIBUTE": 0.6666666666666666,
+      "intent_accuracy__COMPARE_ITEMS": 0.5454545454545454,
+      "intent_accuracy__FILTER_PRICE": 0.6666666666666666,
+      "intent_accuracy__RECOMMEND_OUTFIT": 0.55,
+      "intent_accuracy__SEARCH_CLOTHING": 0.85,
+      "intent_accuracy__SELECT_ITEM": 0.3333333333333333,
+      "intent_accuracy__SMALL_TALK_HELP": 0.625,
+      "intent_accuracy__TRY_ON_ITEM": 0.7333333333333333,
+      "excluding_ambiguous__n": 154.0,
+      "excluding_ambiguous__intent_accuracy": 0.7077922077922078,
+      "excluding_ambiguous__slot_f1": 0.8428324697754749,
+      "excluding_ambiguous__frame_accuracy": 0.2727272727272727,
+      "all_words_known__n": 86.0,
+      "all_words_known__intent_accuracy": 0.6744186046511628,
+      "all_words_known__slot_f1": 0.9378330373001776,
+      "all_words_known__frame_accuracy": 0.5,
+      "document_rows__n": 150.0,
+      "document_rows__intent_accuracy": 0.6733333333333333,
+      "document_rows__slot_f1": 0.8262910798122066,
+      "document_rows__frame_accuracy": 0.24666666666666667,
+      "handwritten_only_rows__n": 12.0,
+      "handwritten_only_rows__intent_accuracy": 0.9166666666666666,
+      "handwritten_only_rows__slot_f1": 0.9384615384615386,
+      "handwritten_only_rows__frame_accuracy": 0.5
+    },
+    "E2a_tfidf_lr+crf": {
+      "recall_known_words": 0.9296296296296296,
+      "recall_unknown_words": 0.0,
+      "intent_accuracy__CHANGE_ATTRIBUTE": 0.8095238095238095,
+      "intent_accuracy__COMPARE_ITEMS": 0.6363636363636364,
+      "intent_accuracy__FILTER_PRICE": 0.6666666666666666,
+      "intent_accuracy__RECOMMEND_OUTFIT": 0.35,
+      "intent_accuracy__SEARCH_CLOTHING": 0.9166666666666666,
+      "intent_accuracy__SELECT_ITEM": 0.3333333333333333,
+      "intent_accuracy__SMALL_TALK_HELP": 0.625,
+      "intent_accuracy__TRY_ON_ITEM": 0.6666666666666666,
+      "excluding_ambiguous__n": 154.0,
+      "excluding_ambiguous__intent_accuracy": 0.7272727272727273,
+      "excluding_ambiguous__slot_f1": 0.8406546080964686,
+      "excluding_ambiguous__frame_accuracy": 0.2532467532467532,
+      "all_words_known__n": 86.0,
+      "all_words_known__intent_accuracy": 0.6395348837209303,
+      "all_words_known__slot_f1": 0.9413854351687388,
+      "all_words_known__frame_accuracy": 0.46511627906976744,
+      "document_rows__n": 150.0,
+      "document_rows__intent_accuracy": 0.6933333333333334,
+      "document_rows__slot_f1": 0.8258426966292135,
+      "document_rows__frame_accuracy": 0.22666666666666666,
+      "handwritten_only_rows__n": 12.0,
+      "handwritten_only_rows__intent_accuracy": 0.9166666666666666,
+      "handwritten_only_rows__slot_f1": 0.9384615384615386,
+      "handwritten_only_rows__frame_accuracy": 0.5
+    },
+    "E2b_tfidf_svm+crf": {
+      "recall_known_words": 0.9296296296296296,
+      "recall_unknown_words": 0.0,
+      "intent_accuracy__CHANGE_ATTRIBUTE": 0.9047619047619048,
+      "intent_accuracy__COMPARE_ITEMS": 0.5454545454545454,
+      "intent_accuracy__FILTER_PRICE": 0.8666666666666667,
+      "intent_accuracy__RECOMMEND_OUTFIT": 0.5,
+      "intent_accuracy__SEARCH_CLOTHING": 0.85,
+      "intent_accuracy__SELECT_ITEM": 0.3333333333333333,
+      "intent_accuracy__SMALL_TALK_HELP": 0.625,
+      "intent_accuracy__TRY_ON_ITEM": 0.7333333333333333,
+      "excluding_ambiguous__n": 154.0,
+      "excluding_ambiguous__intent_accuracy": 0.7337662337662337,
+      "excluding_ambiguous__slot_f1": 0.8406546080964686,
+      "excluding_ambiguous__frame_accuracy": 0.2662337662337662,
+      "all_words_known__n": 86.0,
+      "all_words_known__intent_accuracy": 0.7325581395348837,
+      "all_words_known__slot_f1": 0.9413854351687388,
+      "all_words_known__frame_accuracy": 0.5,
+      "document_rows__n": 150.0,
+      "document_rows__intent_accuracy": 0.72,
+      "document_rows__slot_f1": 0.8258426966292135,
+      "document_rows__frame_accuracy": 0.24666666666666667,
+      "handwritten_only_rows__n": 12.0,
+      "handwritten_only_rows__intent_accuracy": 0.9166666666666666,
+      "handwritten_only_rows__slot_f1": 0.9384615384615386,
+      "handwritten_only_rows__frame_accuracy": 0.5
+    },
+    "E3a_distilbert": {
+      "recall_known_words": 0.875925925925926,
+      "recall_unknown_words": 0.5112903225806452,
+      "intent_accuracy__CHANGE_ATTRIBUTE": 0.8666666666666666,
+      "intent_accuracy__COMPARE_ITEMS": 0.8181818181818181,
+      "intent_accuracy__FILTER_PRICE": 0.76,
+      "intent_accuracy__RECOMMEND_OUTFIT": 0.49000000000000005,
+      "intent_accuracy__SEARCH_CLOTHING": 0.9800000000000001,
+      "intent_accuracy__SELECT_ITEM": 0.16666666666666666,
+      "intent_accuracy__SMALL_TALK_HELP": 0.55,
+      "intent_accuracy__TRY_ON_ITEM": 0.7066666666666667,
+      "excluding_ambiguous__n": 154.0,
+      "excluding_ambiguous__intent_accuracy": 0.7818181818181819,
+      "excluding_ambiguous__slot_f1": 0.7777350651863625,
+      "excluding_ambiguous__frame_accuracy": 0.2116883116883117,
+      "all_words_known__n": 86.0,
+      "all_words_known__intent_accuracy": 0.6953488372093022,
+      "all_words_known__slot_f1": 0.8358101295979387,
+      "all_words_known__frame_accuracy": 0.2674418604651163,
+      "document_rows__n": 150.0,
+      "document_rows__intent_accuracy": 0.748,
+      "document_rows__slot_f1": 0.7739214360490916,
+      "document_rows__frame_accuracy": 0.20800000000000002,
+      "handwritten_only_rows__n": 12.0,
+      "handwritten_only_rows__intent_accuracy": 1.0,
+      "handwritten_only_rows__slot_f1": 0.8304851867754401,
+      "handwritten_only_rows__frame_accuracy": 0.26666666666666666
+    }
+  },
+  "top_confusions_summed_over_seeds": {
+    "E1_rules": [
+      [
+        "RECOMMEND_OUTFIT -> SEARCH_CLOTHING",
+        9
+      ],
+      [
+        "SEARCH_CLOTHING -> FILTER_PRICE",
+        7
+      ],
+      [
+        "CHANGE_ATTRIBUTE -> SEARCH_CLOTHING",
+        7
+      ],
+      [
+        "SELECT_ITEM -> SEARCH_CLOTHING",
+        5
+      ],
+      [
+        "TRY_ON_ITEM -> SEARCH_CLOTHING",
+        4
+      ],
+      [
+        "FILTER_PRICE -> SEARCH_CLOTHING",
+        3
+      ]
+    ],
+    "E2a_tfidf_lr+crf": [
+      [
+        "RECOMMEND_OUTFIT -> SEARCH_CLOTHING",
+        13
+      ],
+      [
+        "SELECT_ITEM -> CHANGE_ATTRIBUTE",
+        5
+      ],
+      [
+        "TRY_ON_ITEM -> SEARCH_CLOTHING",
+        4
+      ],
+      [
+        "SEARCH_CLOTHING -> CHANGE_ATTRIBUTE",
+        3
+      ],
+      [
+        "CHANGE_ATTRIBUTE -> SEARCH_CLOTHING",
+        3
+      ],
+      [
+        "FILTER_PRICE -> SEARCH_CLOTHING",
+        3
+      ]
+    ],
+    "E2b_tfidf_svm+crf": [
+      [
+        "RECOMMEND_OUTFIT -> SEARCH_CLOTHING",
+        8
+      ],
+      [
+        "SEARCH_CLOTHING -> CHANGE_ATTRIBUTE",
+        5
+      ],
+      [
+        "SELECT_ITEM -> CHANGE_ATTRIBUTE",
+        5
+      ],
+      [
+        "TRY_ON_ITEM -> SEARCH_CLOTHING",
+        3
+      ],
+      [
+        "SEARCH_CLOTHING -> FILTER_PRICE",
+        2
+      ],
+      [
+        "SEARCH_CLOTHING -> RECOMMEND_OUTFIT",
+        2
+      ]
+    ],
+    "E3a_distilbert": [
+      [
+        "RECOMMEND_OUTFIT -> SEARCH_CLOTHING",
+        51
+      ],
+      [
+        "SELECT_ITEM -> CHANGE_ATTRIBUTE",
+        25
+      ],
+      [
+        "FILTER_PRICE -> SEARCH_CLOTHING",
+        16
+      ],
+      [
+        "CHANGE_ATTRIBUTE -> SEARCH_CLOTHING",
+        13
+      ],
+      [
+        "TRY_ON_ITEM -> SEARCH_CLOTHING",
+        9
+      ],
+      [
+        "TRY_ON_ITEM -> CHANGE_ATTRIBUTE",
+        9
+      ]
+    ]
+  }
+}

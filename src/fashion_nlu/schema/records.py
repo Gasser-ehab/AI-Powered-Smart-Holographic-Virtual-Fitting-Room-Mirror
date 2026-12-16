@@ -33,6 +33,7 @@ class DataSource(str, Enum):
     LLM_PARAPHRASE = "llm_paraphrase"          # paraphrased by an LLM, then checked by a team member
     SIMMC2_REANNOTATED = "simmc2_reannotated"  # SIMMC 2.0 user turn re-annotated into our schema
     USER_STUDY = "user_study"                  # collected from consenting participants
+    EXTERNAL_SYNTHETIC = "external_synthetic"  # supplied ready-made; written to mimic users or of unconfirmed authorship
 
 
 VariationTag = Literal[
