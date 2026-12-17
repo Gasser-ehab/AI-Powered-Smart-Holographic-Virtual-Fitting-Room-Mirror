@@ -114,13 +114,10 @@ python scripts\build_paper.py
 .venv\Scripts\python experiments\run_human_eval.py configs\experiments\human_eval.yaml
 .venv\Scripts\python experiments\analyze_run.py results\human\human_test_v1 data\splits\human_test_v1\test.jsonl human_test
 .venv\Scripts\python experiments\run_e4.py configs\experiments\e4_context_human.yaml
-# Stage 7: API + smart-mirror page at http://localhost:8000, text chat at /text
-#   (FASHION_NLU_MODEL=rules|transformer|<path>)
-.venv\Scripts\python -m uvicorn fashion_nlu.api.app:app --port 8000
-# ... or the full mirror with a phone as its live camera (adds an HTTPS port on the Wi-Fi for the phone only)
+# The whole mirror, one command and one link: http://localhost:8000
+#   (starts the photo try-on engine too if .venv-tryon exists; a phone camera joins through the page's QR code;
+#    FASHION_NLU_MODEL=rules|transformer|<path>)
 .venv\Scripts\python scripts\run_mirror.py
-# optional, NVIDIA GPU: photo try-on service used by the mirror page
-.venv-tryon\Scripts\python -m uvicorn fashion_nlu.tryon.server:app --port 8001
 ```
 
 API: `GET /health`, `POST /nlp/understand` {text}, `POST /dialogue/turn` {text, session_id},

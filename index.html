@@ -57,6 +57,14 @@
   #stage.live #avatar { position:absolute; top:40px; right:14px; width:30%; height:40%; z-index:2; border-radius:12px;
     background:rgba(6,11,24,.55); border:1px solid var(--line); }
   #stage.live .tag { text-shadow:0 1px 3px #000; color:#dfe9f7; }
+  #qr svg { width:230px; height:230px; display:block; margin:10px auto; border-radius:8px; background:#fff; }
+  #phoneUrl { font:12px ui-monospace, Consolas, monospace; word-break:break-all; user-select:all; }
+  /* this page opened on a phone through the QR code: only the camera sender is shown */
+  #phoneMode { display:none; position:fixed; inset:0; z-index:20; background:var(--bg); flex-direction:column; gap:12px; padding:16px; overflow:auto; }
+  body.phone #phoneMode { display:flex; } body.phone header, body.phone main { display:none; }
+  #phoneMode h2 { margin:0; font-size:19px; color:var(--holo); } #phoneMode p { margin:0; color:#c9d6ea; }
+  #phoneView { flex:1; min-height:200px; width:100%; object-fit:contain; background:#000; border-radius:12px; display:none; }
+  #phoneMode button { padding:14px; font-size:16px; }
   /* portrait mirror screens and narrow windows: hologram on top, conversation below */
   @media (max-aspect-ratio: 1/1), (max-width: 820px) {
     header { flex-wrap:wrap; gap:6px 12px; padding:8px 12px; } header .notice { display:none; }
@@ -101,10 +109,18 @@
         <span style="margin-left:auto"></span>
         <button type="button" id="cameraBtn">Mirror camera</button>
       </div>
-      <div class="notice">Everything runs in this page: nothing you type is sent to a server. The microphone and camera are used only after you agree. Typing always works.</div>
+      <div class="notice">Everything runs in this page: nothing you type is sent to a server. The microphone and camera are used only after you agree; with "Use my phone" the video travels encrypted from the phone to this screen. Typing always works.</div>
     </div>
   </section>
 </main>
+
+<section id="phoneMode">
+  <h2>Phone camera for the smart mirror</h2>
+  <p id="phoneInfo">Press Start to show this phone's camera live on the mirror screen that displayed the QR code. Nothing is recorded or saved, and no sound is sent. Press Stop or close this page to end it.</p>
+  <video id="phoneView" autoplay muted playsinline></video>
+  <button type="button" class="primary" id="phoneStart">Start camera</button>
+  <button type="button" id="phoneFlip" style="display:none">Switch front / back camera</button>
+</section>
 
 <dialog id="consentVoice">
   <h3>Turn on hands-free voice?</h3>
@@ -113,8 +129,21 @@
 </dialog>
 <dialog id="consentCamera">
   <h3>Turn on the mirror camera?</h3>
-  <p>The camera shows you live on this screen, mirror-image, with the hologram in the corner. The video stays in this browser tab: it is not recorded, saved or sent anywhere. You can turn it off at any time.</p>
-  <div class="row"><button class="primary" id="camYes">Turn on</button><button id="camNo">Not now</button></div>
+  <p>The camera shows you live on this screen, mirror-image, with the hologram in the corner. The video is not recorded or saved. You can turn it off at any time.</p>
+  <p><b>Use my phone:</b> you scan a QR code and the phone becomes the mirror's camera. The video goes encrypted from the phone to this screen. A public connection service (PeerJS) introduces the two devices, and passes the encrypted video along if they cannot reach each other directly.</p>
+  <p><b>Use this device:</b> the video stays in this browser tab.</p>
+  <div class="row"><button class="primary" id="camPhone">Use my phone</button><button id="camYes">Use this device</button><button id="camNo">Not now</button></div>
+</dialog>
+<dialog id="phoneDlg">
+  <h3>Connect your phone</h3>
+  <ol><li>Scan this code with the phone's camera and open the link.</li>
+    <li>On the phone, press <b>Start camera</b> and allow the camera.</li>
+    <li>Keep that page open and stand the phone where it can see you.</li></ol>
+  <div id="qr"></div>
+  <p class="notice">Or open this link on the phone. It works only for this mirror and only until you turn the camera off:</p>
+  <p id="phoneUrl"></p>
+  <p id="phoneState" role="status">Preparing the link…</p>
+  <div class="row"><button id="phoneCancel">Cancel</button></div>
 </dialog>
 <dialog id="about">
   <h3>About this demo</h3>
@@ -124,9 +153,9 @@
     <li>the <b>rule-based NLU</b> (E1): intent classification and slot filling over the project ontology;</li>
     <li>the <b>dialogue manager</b>: state tracking, reference resolution ("the second one", "it", "the other one"), undo;</li>
     <li>the <b>synthetic catalogue</b> (480 items, prices in EGP; not real products) with drawn garment pictures;</li>
-    <li>the <b>3D hologram avatar</b> (Three.js) and hands-free voice through the browser's speech recognition.</li>
+    <li>the <b>3D hologram avatar</b> (Three.js), hands-free voice through the browser's speech recognition, and this device or a phone (WebRTC) as the mirror's live camera.</li>
   </ul>
-  <p>The full repository also has the DistilBERT model, local Whisper speech-to-text, the phone camera link and GPU photo try-on (CatVTON). They need the Python server and are not part of this page.</p>
+  <p>The full repository also has the DistilBERT model, local Whisper speech-to-text and GPU photo try-on (CatVTON). They need the Python server and are not part of this page.</p>
   <p class="notice">Ontology v<span id="ontVersion"></span>. Previews are illustrations: they do not show your size or fit.</p>
   <div class="row"><button class="primary" id="aboutClose">Close</button></div>
 </dialog>
@@ -1557,27 +1586,138 @@ function startListening() {
 }
 function stopListening() { listening = false; if (rec) { rec.onend = null; rec.abort(); } rec = null; micState("off"); }
 
-// ------------------------------------------------------------------ mirror camera (this device's camera)
-let cameraConsent = false, stream = null;
+// ------------------------------------------------------------------ mirror camera (this device, or a phone over WebRTC)
+// The phone opens this same page with "#cam=<random id>" (from the QR code) and calls the mirror's WebRTC peer. Only
+// someone who has the code knows the id. PeerJS's public service introduces the two; the video itself is encrypted.
+const PEER_LIB = ["https://cdn.jsdelivr.net/npm/peerjs@1.5.5/dist/peerjs.min.js", "sha384-x0YgkOr/3UOZP2CRDxGW9e0Q+2Qjyr3uJrm4xU32Y7ZCNAo7Cc7bjhrZMi/dwczu"];
+const QR_LIB = ["https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js", "sha384-8FWZA6BGMXhsfO+BLtrJK0We6gg5o1JyO8xQm6peWDEUs17ACA5ziE/NIAkl9z2k"];
+const libs = {};
+function loadLib([src, integrity]) {
+  return libs[src] ||= new Promise((ok, fail) => {
+    const el = document.createElement("script");
+    Object.assign(el, { src, integrity, crossOrigin: "anonymous", onload: ok });
+    el.onerror = () => { delete libs[src]; el.remove(); fail(new Error("a small library could not be loaded")); };
+    document.head.appendChild(el);
+  });
+}
+// Report once when a WebRTC connection is really gone (short drop-outs recover by themselves).
+function onLost(call, done) {
+  let timer = null, over = false;
+  const end = () => { if (!over) { over = true; clearTimeout(timer); done(); } };
+  call.on("close", end); call.on("error", end);
+  call.peerConnection?.addEventListener("iceconnectionstatechange", () => {
+    const st = call.peerConnection?.iceConnectionState;
+    clearTimeout(timer);
+    if (st === "failed" || st === "closed") end(); else if (st === "disconnected") timer = setTimeout(end, 6000);
+  });
+}
 function camHelp(name) {
   return { NotFoundError: "No camera was found on this device.",
     NotAllowedError: "Camera access is blocked. Allow the camera for this page (address bar) and in your system privacy settings.",
     NotReadableError: "The camera could not start: another app may be using it." }[name] || `The camera could not be opened (${name}).`;
 }
-$("cameraBtn").onclick = () => { if (stream) cameraOff(); else if (cameraConsent) cameraOn(); else $("consentCamera").showModal(); };
-$("camYes").onclick = () => { cameraConsent = true; $("consentCamera").close(); cameraOn(); };
+
+let stream = null, peer = null, phoneCall = null;
+$("cameraBtn").onclick = () => { if (stream || peer) cameraOff(); else $("consentCamera").showModal(); };
+$("camYes").onclick = () => { $("consentCamera").close(); cameraOn(); };
+$("camPhone").onclick = () => { $("consentCamera").close(); phoneOn(); };
 $("camNo").onclick = () => $("consentCamera").close();
+$("phoneCancel").onclick = () => cameraOff();
+$("phoneDlg").addEventListener("cancel", () => cameraOff());
+
+function goLive(s, label) {
+  stream = s; $("liveVideo").srcObject = s; $("stage").classList.add("live"); $("cameraBtn").textContent = "Camera off";
+  chip("chipCam", label, "ok");
+}
 async function cameraOn() {
   if (!navigator.mediaDevices?.getUserMedia) { add("bot", "This browser cannot open the camera (it needs HTTPS)."); return; }
-  try { stream = await navigator.mediaDevices.getUserMedia({ video: { width: { ideal: 1280 }, height: { ideal: 960 } } }); }
-  catch (e) { add("bot", camHelp(e.name)); return; }
-  $("liveVideo").srcObject = stream; $("stage").classList.add("live"); $("cameraBtn").textContent = "Camera off";
-  chip("chipCam", "Camera: live", "ok");
+  try { goLive(await navigator.mediaDevices.getUserMedia({ video: { width: { ideal: 1280 }, height: { ideal: 960 } } }), "Camera: this device"); }
+  catch (e) { add("bot", camHelp(e.name)); }
+}
+async function phoneOn() {
+  $("qr").textContent = ""; $("phoneUrl").textContent = ""; $("phoneState").textContent = "Preparing the link…";
+  $("phoneDlg").showModal();
+  try { await Promise.all([loadLib(PEER_LIB), loadLib(QR_LIB)]); }
+  catch (e) { $("phoneState").textContent = `The phone link could not be prepared: ${e.message}. Check the internet connection.`; return; }
+  if (!$("phoneDlg").open) return; // cancelled meanwhile
+  const id = "mirror-" + [...crypto.getRandomValues(new Uint8Array(16))].map((b) => b.toString(16).padStart(2, "0")).join("");
+  const p = peer = new Peer(id);
+  p.on("open", () => {
+    if (peer !== p || $("phoneUrl").textContent) return;
+    const url = location.href.split("#")[0] + "#cam=" + id, code = qrcode(0, "M");
+    code.addData(url); code.make();
+    $("qr").innerHTML = code.createSvgTag(4, 12); $("phoneUrl").textContent = url;
+    $("phoneState").textContent = "Waiting for the phone…";
+  });
+  p.on("call", (call) => {
+    if (peer !== p) { call.close(); return; }
+    const old = phoneCall; phoneCall = call; if (old) old.close(); // the phone page was reopened
+    call.on("stream", (s) => {
+      if (phoneCall !== call || stream === s) return;
+      goLive(s, "Camera: phone"); $("phoneDlg").close();
+    });
+    call.answer();
+    onLost(call, () => { if (phoneCall === call) { cameraOff(); add("bot", "The phone camera stopped. Press Mirror camera to connect it again."); } });
+  });
+  p.on("disconnected", () => { if (peer === p && !p.destroyed) setTimeout(() => { if (peer === p && p.disconnected && !p.destroyed) p.reconnect(); }, 2000); });
+  p.on("error", (e) => { if (peer === p && !stream) $("phoneState").textContent = `The connection service did not answer (${e.type}). Check the internet connection, then cancel and try again.`; });
 }
 function cameraOff() {
   if (stream) stream.getTracks().forEach((t) => t.stop());
-  stream = null; $("liveVideo").srcObject = null; $("stage").classList.remove("live"); $("cameraBtn").textContent = "Mirror camera";
+  const p = peer, c = phoneCall; stream = peer = phoneCall = null;
+  if (c) c.close(); if (p) p.destroy();
+  if ($("phoneDlg").open) $("phoneDlg").close();
+  $("liveVideo").srcObject = null; $("stage").classList.remove("live"); $("cameraBtn").textContent = "Mirror camera";
   chip("chipCam", "Camera: off", "");
+}
+
+// ---- the same page on the phone: send its camera to the mirror that showed the code
+const CAM_ID = /^#cam=(mirror-[0-9a-f]{32})$/.exec(location.hash)?.[1];
+addEventListener("hashchange", () => location.reload()); // a new code was opened in the same tab
+function phoneMode() {
+  document.body.classList.add("phone"); document.title = "Phone camera for the smart mirror";
+  let facing = "environment", mine = null, me = null, out = null, wake = null;
+  const info = (t) => { $("phoneInfo").textContent = t; };
+  const open = () => navigator.mediaDevices.getUserMedia({ audio: false, video: { facingMode: facing, width: { ideal: 1280 }, height: { ideal: 1280 } } });
+  const show = (s) => { mine = s; $("phoneView").srcObject = s; $("phoneView").style.transform = facing === "user" ? "scaleX(-1)" : ""; };
+  const keepAwake = async () => { try { if (mine && document.visibilityState === "visible") wake = await navigator.wakeLock?.request("screen"); } catch { /* optional */ } };
+  document.addEventListener("visibilitychange", keepAwake);
+  function stop(text) {
+    if (mine) mine.getTracks().forEach((t) => t.stop());
+    const p = me; mine = me = out = null; if (p) p.destroy();
+    wake?.release?.(); wake = null;
+    $("phoneView").srcObject = null; $("phoneView").style.display = $("phoneFlip").style.display = "none";
+    $("phoneStart").textContent = "Start camera"; $("phoneStart").disabled = false; info(text);
+  }
+  async function start() {
+    if (!navigator.mediaDevices?.getUserMedia) { info("This browser cannot open the camera. Open the link in Chrome or Safari."); return; }
+    $("phoneStart").disabled = true; info("Starting the camera…");
+    try { show(await open()); } catch (e) { stop(camHelp(e.name)); return; }
+    $("phoneView").style.display = "block"; $("phoneFlip").style.display = ""; $("phoneStart").textContent = "Stop"; $("phoneStart").disabled = false;
+    info("Connecting to the mirror…"); keepAwake();
+    try { await loadLib(PEER_LIB); } catch (e) { stop(`Could not connect: ${e.message}.`); return; }
+    if (!mine) return;
+    const p = me = new Peer();
+    p.on("open", () => {
+      if (me !== p || out) return;
+      const call = out = p.call(CAM_ID, mine);
+      call.peerConnection.addEventListener("iceconnectionstatechange", () => {
+        if (out === call && ["connected", "completed"].includes(call.peerConnection?.iceConnectionState)) info("Live on the mirror. Keep this page open and stand the phone where it can see you.");
+      });
+      onLost(call, () => { if (out === call) stop("The mirror ended the connection. To connect again, scan the new code on the mirror."); });
+    });
+    p.on("error", (e) => { if (me === p) stop(e.type === "peer-unavailable" ? "This code is no longer active. Scan the new code on the mirror." : `Could not connect (${e.type}). Check the internet connection and try again.`); });
+  }
+  $("phoneStart").onclick = () => { if (mine) stop("Stopped. To use this camera again, press Mirror camera on the mirror and scan the new code."); else start(); };
+  $("phoneFlip").onclick = async () => {
+    $("phoneFlip").disabled = true; facing = facing === "user" ? "environment" : "user";
+    mine.getTracks().forEach((t) => t.stop()); // phones open only one camera at a time
+    try {
+      show(await open());
+      await out?.peerConnection?.getSenders().find((x) => x.track?.kind === "video")?.replaceTrack(mine.getVideoTracks()[0]);
+    } catch (e) { stop(camHelp(e.name)); }
+    $("phoneFlip").disabled = false;
+  };
 }
 
 // ------------------------------------------------------------------ misc
@@ -1589,8 +1729,7 @@ function greet() {
   add("bot", "Hi! Ask me for clothes by voice (🎤) or by typing, then say things like 'try the second one', 'in red', " +
     "'something cheaper' or 'what goes with it?'. The catalogue is synthetic and everything runs in this page.");
 }
-greet();
-$("t").focus();
+if (CAM_ID) phoneMode(); else { greet(); $("t").focus(); }
 </script>
 </body>
 </html>

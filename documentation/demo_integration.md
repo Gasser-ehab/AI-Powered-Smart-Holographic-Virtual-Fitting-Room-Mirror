@@ -34,10 +34,10 @@ changed (the Stage 3–5 results stay reproducible). The main API works without 
 # one-time: demo packages and models (see requirements-demo.txt / requirements-tryon.txt for the GPU env)
 .venv\Scripts\python -m pip install -r requirements-demo.txt
 .venv\Scripts\python scripts\setup_demo_models.py --skip-tryon
-# terminal 1 (optional, NVIDIA GPU): photo try-on service
-$env:HF_HUB_OFFLINE = "1"; .venv-tryon\Scripts\python -m uvicorn fashion_nlu.tryon.server:app --port 8001
-# terminal 2: mirror page at http://localhost:8000 (text-only chat at /text) with the phone camera link
+# everything: open http://localhost:8000 (text-only chat at /text)
 .venv\Scripts\python scripts\run_mirror.py
+#   This also starts the photo try-on engine (.venv-tryon, NVIDIA GPU) in the background on port 8001, which only the
+#   mirror uses, and stops it with the mirror. Loading takes about a minute; --no-tryon leaves it out.
 #   (or, without a phone camera: .venv\Scripts\python -m uvicorn fashion_nlu.api.app:app --port 8000)
 ```
 
