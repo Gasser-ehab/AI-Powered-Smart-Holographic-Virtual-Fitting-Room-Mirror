@@ -130,7 +130,7 @@
 <dialog id="consentCamera">
   <h3>Turn on the mirror camera?</h3>
   <p>The camera shows you live on this screen, mirror-image, with the hologram in the corner. The video is not recorded or saved. You can turn it off at any time.</p>
-  <p><b>Use my phone:</b> you scan a QR code and the phone becomes the mirror's camera. The video goes encrypted from the phone to this screen. A public connection service (PeerJS) introduces the two devices, and passes the encrypted video along if they cannot reach each other directly.</p>
+  <p><b>Use my phone:</b> you scan a QR code and the phone becomes the mirror's camera. The video goes encrypted from the phone to this screen. A public service (PeerJS) introduces the two devices. If they cannot reach each other directly, smaller pictures go through a public message service (EMQX or HiveMQ) instead, encrypted with a key that is only in the QR code.</p>
   <p><b>Use this device:</b> the video stays in this browser tab.</p>
   <div class="row"><button class="primary" id="camPhone">Use my phone</button><button id="camYes">Use this device</button><button id="camNo">Not now</button></div>
 </dialog>
@@ -1589,6 +1589,9 @@ function stopListening() { listening = false; if (rec) { rec.onend = null; rec.a
 // ------------------------------------------------------------------ mirror camera (this device, or a phone over WebRTC)
 // The phone opens this same page with "#cam=<random id>" (from the QR code) and calls the mirror's WebRTC peer. Only
 // someone who has the code knows the id. PeerJS's public service introduces the two; the video itself is encrypted.
+// Many networks (mobile data, guest Wi-Fi) block direct video and there is no free relay for it, so the phone then sends
+// JPEG pictures through a public MQTT service over a normal secure web connection. They are encrypted (AES-GCM) with a key
+// that is only in the QR code, so the service cannot see them.
 const PEER_LIB = ["https://cdn.jsdelivr.net/npm/peerjs@1.5.5/dist/peerjs.min.js", "sha384-x0YgkOr/3UOZP2CRDxGW9e0Q+2Qjyr3uJrm4xU32Y7ZCNAo7Cc7bjhrZMi/dwczu"];
 const QR_LIB = ["https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js", "sha384-8FWZA6BGMXhsfO+BLtrJK0We6gg5o1JyO8xQm6peWDEUs17ACA5ziE/NIAkl9z2k"];
 const libs = {};
@@ -1600,6 +1603,134 @@ function loadLib([src, integrity]) {
     document.head.appendChild(el);
   });
 }
+const ICE = { config: { iceServers: [{ urls: ["stun:stun.l.google.com:19302", "stun:stun.cloudflare.com:3478"] }] } };
+const randomHex = (n) => [...crypto.getRandomValues(new Uint8Array(n))].map((b) => b.toString(16).padStart(2, "0")).join("");
+
+// ---- backup route: encrypted messages over MQTT 3.1.1 (only what is needed: connect, subscribe, publish, ping)
+const BROKERS = ["wss://broker.emqx.io:8084/mqtt", "wss://broker.hivemq.com:8884/mqtt"];
+const FRAME = 1, ACK = 2, BYE = 3;
+function mqtt(url, topicIn, onReady, onMessage, onDown) {
+  const ws = new WebSocket(url, "mqtt"), enc = new TextEncoder();
+  let buf = new Uint8Array(0), ping = null, down = false, ready = false;
+  ws.binaryType = "arraybuffer";
+  const str = (t) => { const b = enc.encode(t); return [b.length >> 8, b.length & 255, ...b]; };
+  const packet = (head, parts) => {
+    let n = parts.reduce((a, x) => a + x.length, 0); const len = [];
+    do { let d = n % 128; n = Math.floor(n / 128); if (n) d |= 128; len.push(d); } while (n);
+    if (ws.readyState === 1) ws.send(new Blob([new Uint8Array([head, ...len]), ...parts.map((x) => new Uint8Array(x))]));
+  };
+  const end = () => { if (!down) { down = true; clearInterval(ping); clearTimeout(slow); try { ws.close(); } catch { /* already closed */ } onDown(); } };
+  const slow = setTimeout(() => { if (!ready) end(); }, 12000);
+  ws.onopen = () => packet(0x10, [str("MQTT"), [4, 2, 0, 60], str("fm" + randomHex(8))]);
+  ws.onclose = ws.onerror = end;
+  ws.onmessage = (e) => {
+    const add = new Uint8Array(e.data), all = new Uint8Array(buf.length + add.length); all.set(buf); all.set(add, buf.length); buf = all;
+    for (;;) {
+      let n = 0, i = 1, shift = 0, b;
+      do { if (i >= buf.length) return; b = buf[i++]; n += (b & 127) * 2 ** shift; shift += 7; } while (b & 128);
+      if (buf.length < i + n) return;
+      const type = buf[0] >> 4, body = buf.subarray(i, i + n);
+      if (type === 2) { if (body[1] !== 0) { end(); return; } packet(0x82, [[0, 1], str(topicIn), [0]]); ping = setInterval(() => packet(0xC0, []), 30000); }
+      else if (type === 9) { ready = true; onReady(); }
+      else if (type === 3) onMessage(body.slice(2 + (body[0] << 8) + body[1]));
+      buf = buf.slice(i + n);
+    }
+  };
+  return { send: (topic, data) => packet(0x30, [str(topic), data]), close: end, get backlog() { return ws.bufferedAmount; }, get ready() { return ready && !down; } };
+}
+async function relayCrypto(keyHex) {
+  const raw = new Uint8Array(keyHex.match(/../g).map((h) => parseInt(h, 16)));
+  const key = await crypto.subtle.importKey("raw", raw, "AES-GCM", false, ["encrypt", "decrypt"]);
+  const hash = new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode("topic:" + keyHex)));
+  const topic = "fitting-mirror/" + [...hash.slice(0, 16)].map((b) => b.toString(16).padStart(2, "0")).join("");
+  return { fromPhone: topic + "/p", fromMirror: topic + "/m",
+    async seal(type, seq, data = new Uint8Array(0)) {
+      const iv = crypto.getRandomValues(new Uint8Array(12)), plain = new Uint8Array(5 + data.length);
+      plain[0] = type; new DataView(plain.buffer).setUint32(1, seq); plain.set(data, 5);
+      const ct = new Uint8Array(await crypto.subtle.encrypt({ name: "AES-GCM", iv }, key, plain));
+      const out = new Uint8Array(12 + ct.length); out.set(iv); out.set(ct, 12); return out;
+    },
+    async open(msg) { // null for anything not made with our key
+      try {
+        const plain = new Uint8Array(await crypto.subtle.decrypt({ name: "AES-GCM", iv: msg.subarray(0, 12) }, key, msg.subarray(12)));
+        return { type: plain[0], seq: new DataView(plain.buffer).getUint32(1), data: plain.subarray(5) };
+      } catch { return null; }
+    } };
+}
+// Mirror side: wait on every broker, draw the newest picture, confirm each one (the phone paces itself by that).
+function relayReceiver(keyHex, { onUp, onLive, onEnd }) {
+  let closed = false, last = 0, seen = 0, live = false, links = [], box = null, timer = null;
+  const canvas = document.createElement("canvas"), ctx = canvas.getContext("2d");
+  let out = null;
+  async function message(link, msg) {
+    const m = await box.open(msg);
+    if (!m || closed || m.seq <= last) return;
+    last = m.seq;
+    if (m.type === BYE) { onEnd(); return; }
+    if (m.type !== FRAME) return;
+    out = link;
+    try {
+      const img = await createImageBitmap(new Blob([m.data], { type: "image/jpeg" }));
+      if (closed) return;
+      if (canvas.width !== img.width || canvas.height !== img.height) { canvas.width = img.width; canvas.height = img.height; }
+      ctx.drawImage(img, 0, 0); img.close(); seen = Date.now();
+      if (!live) { live = true; onLive(canvas.captureStream()); ctx.drawImage(canvas, 0, 0); }
+    } catch { return; }
+    link.send(box.fromMirror, await box.seal(ACK, m.seq));
+  }
+  relayCrypto(keyHex).then((b) => {
+    if (closed) return;
+    box = b;
+    const connect = (url, i) => {
+      const link = links[i] = mqtt(url, b.fromPhone, onUp, (m) => message(link, m), () => { if (!closed) setTimeout(() => { if (!closed) connect(url, i); }, 3000); });
+    };
+    BROKERS.forEach(connect);
+  });
+  timer = setInterval(() => { if (live && Date.now() - seen > 12000) onEnd(); }, 2000);
+  return { close: async () => {
+    if (closed) return; closed = true; clearInterval(timer);
+    if (out) out.send(box.fromMirror, await box.seal(BYE, last + 1));
+    setTimeout(() => links.forEach((l) => l.close()), 300);
+  } };
+}
+// Phone side: send small pictures, at most five unconfirmed at a time, trying the second broker if the first fails.
+function relaySender(keyHex, video, { onLive, onFail, onEnd }) {
+  let closed = false, seq = Date.now() >>> 0, acked = 0, live = false, link = null, box = null, broker = 0, sentAt = 0, pending = [];
+  const canvas = document.createElement("canvas"), ctx = canvas.getContext("2d");
+  const giveUp = setTimeout(() => { if (!live && !closed) onFail(); }, 25000);
+  async function message(msg) {
+    const m = await box.open(msg);
+    if (!m || closed) return;
+    if (m.type === BYE) { onEnd(); return; }
+    if (m.type === ACK) { acked = Date.now(); pending = pending.filter((x) => x > m.seq); if (!live) { live = true; onLive(); } }
+  }
+  function connect() {
+    if (closed) return;
+    link = mqtt(BROKERS[broker % BROKERS.length], box.fromMirror, () => {}, message, () => { if (!closed) { broker++; pending = []; setTimeout(connect, 500); } });
+  }
+  async function loop() {
+    while (!closed) {
+      const now = Date.now();
+      if (pending.length && now - sentAt > 2000) pending = []; // lost: try again
+      if (live && now - acked > 15000) { onEnd(); return; }
+      if (link?.ready && pending.length < 5 && link.backlog < 60000 && video.videoWidth) {
+        const k = Math.min(1, 640 / Math.max(video.videoWidth, video.videoHeight));
+        canvas.width = Math.round(video.videoWidth * k); canvas.height = Math.round(video.videoHeight * k);
+        ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+        const jpg = await new Promise((ok) => canvas.toBlob(ok, "image/jpeg", 0.6));
+        if (jpg && !closed) { const n = ++seq; pending.push(n); sentAt = Date.now(); link.send(box.fromPhone, await box.seal(FRAME, n, new Uint8Array(await jpg.arrayBuffer()))); }
+      }
+      await new Promise((ok) => setTimeout(ok, Math.max(20, 150 - (Date.now() - now))));
+    }
+  }
+  relayCrypto(keyHex).then((b) => { if (!closed) { box = b; connect(); loop(); } });
+  return { close: async (quiet) => { // quiet: direct video took over, the mirror stays on
+    if (closed) return; closed = true; clearTimeout(giveUp);
+    if (!quiet && link?.ready) link.send(box.fromPhone, await box.seal(BYE, ++seq));
+    setTimeout(() => link?.close(), 300);
+  } };
+}
+
 // Report once when a WebRTC connection is really gone (short drop-outs recover by themselves).
 function onLost(call, done) {
   let timer = null, over = false;
@@ -1617,8 +1748,8 @@ function camHelp(name) {
     NotReadableError: "The camera could not start: another app may be using it." }[name] || `The camera could not be opened (${name}).`;
 }
 
-let stream = null, peer = null, phoneCall = null;
-$("cameraBtn").onclick = () => { if (stream || peer) cameraOff(); else $("consentCamera").showModal(); };
+let stream = null, peer = null, phoneCall = null, relay = null;
+$("cameraBtn").onclick = () => { if (stream || peer || relay) cameraOff(); else $("consentCamera").showModal(); };
 $("camYes").onclick = () => { $("consentCamera").close(); cameraOn(); };
 $("camPhone").onclick = () => { $("consentCamera").close(); phoneOn(); };
 $("camNo").onclick = () => $("consentCamera").close();
@@ -1635,48 +1766,63 @@ async function cameraOn() {
   catch (e) { add("bot", camHelp(e.name)); }
 }
 async function phoneOn() {
+  const say = (t) => { if (!stream) $("phoneState").textContent = t; };
   $("qr").textContent = ""; $("phoneUrl").textContent = ""; $("phoneState").textContent = "Preparing the link…";
   $("phoneDlg").showModal();
-  try { await Promise.all([loadLib(PEER_LIB), loadLib(QR_LIB)]); }
-  catch (e) { $("phoneState").textContent = `The phone link could not be prepared: ${e.message}. Check the internet connection.`; return; }
-  if (!$("phoneDlg").open) return; // cancelled meanwhile
-  const id = "mirror-" + [...crypto.getRandomValues(new Uint8Array(16))].map((b) => b.toString(16).padStart(2, "0")).join("");
-  const p = peer = new Peer(id);
-  p.on("open", () => {
-    if (peer !== p || $("phoneUrl").textContent) return;
-    const url = location.href.split("#")[0] + "#cam=" + id, code = qrcode(0, "M");
+  const id = "mirror-" + randomHex(16), key = randomHex(16);
+  const showCode = () => {
+    if (!$("phoneDlg").open || $("phoneUrl").textContent || !window.qrcode) return;
+    const url = location.href.split("#")[0] + "#cam=" + id + "." + key, code = qrcode(0, "M");
     code.addData(url); code.make();
-    $("qr").innerHTML = code.createSvgTag(4, 12); $("phoneUrl").textContent = url;
-    $("phoneState").textContent = "Waiting for the phone…";
-  });
+    $("qr").innerHTML = code.createSvgTag(4, 12); $("phoneUrl").textContent = url; say("Waiting for the phone…");
+  };
+  const stopped = () => { cameraOff(); add("bot", "The phone camera stopped. Press Mirror camera to connect it again."); };
+  let up = false, direct = false;
+  const rl = relay = relayReceiver(key, {
+    onUp: () => { up = true; if (relay === rl) showCode(); },
+    onLive: (s) => { if (relay === rl && !direct) { goLive(s, "Camera: phone"); $("phoneDlg").close(); } },
+    onEnd: () => { if (relay === rl && !direct) stopped(); } });
+  try { await loadLib(QR_LIB); } catch (e) { say(`The QR code could not be prepared: ${e.message}. Check the internet connection, then cancel and try again.`); return; }
+  if (relay !== rl) return; // cancelled meanwhile
+  if (up) showCode();
+  try { await loadLib(PEER_LIB); } catch { return; } // the backup route still works
+  if (relay !== rl) return;
+  const p = peer = new Peer(id, ICE);
+  p.on("open", () => { if (peer === p) showCode(); });
   p.on("call", (call) => {
     if (peer !== p) { call.close(); return; }
     const old = phoneCall; phoneCall = call; if (old) old.close(); // the phone page was reopened
-    call.on("stream", (s) => {
-      if (phoneCall !== call || stream === s) return;
-      goLive(s, "Camera: phone"); $("phoneDlg").close();
+    let mine = false;
+    say("Phone found. Connecting the video…");
+    call.on("stream", (s) => { // announced before any picture arrives: show it only once video really flows
+      const t = s.getVideoTracks()[0];
+      const flows = () => {
+        if (phoneCall !== call || mine) return;
+        mine = direct = true; goLive(s, "Camera: phone"); if ($("phoneDlg").open) $("phoneDlg").close();
+      };
+      if (t) { if (t.muted) t.addEventListener("unmute", flows); else flows(); }
     });
     call.answer();
-    onLost(call, () => { if (phoneCall === call) { cameraOff(); add("bot", "The phone camera stopped. Press Mirror camera to connect it again."); } });
+    onLost(call, () => { if (phoneCall === call && mine) stopped(); }); // never worked: the backup route takes over
   });
   p.on("disconnected", () => { if (peer === p && !p.destroyed) setTimeout(() => { if (peer === p && p.disconnected && !p.destroyed) p.reconnect(); }, 2000); });
-  p.on("error", (e) => { if (peer === p && !stream) $("phoneState").textContent = `The connection service did not answer (${e.type}). Check the internet connection, then cancel and try again.`; });
+  p.on("error", (e) => console.warn("direct phone video:", e.type));
 }
 function cameraOff() {
   if (stream) stream.getTracks().forEach((t) => t.stop());
-  const p = peer, c = phoneCall; stream = peer = phoneCall = null;
-  if (c) c.close(); if (p) p.destroy();
+  const p = peer, c = phoneCall, rl = relay; stream = peer = phoneCall = relay = null;
+  if (c) c.close(); if (p) p.destroy(); if (rl) rl.close();
   if ($("phoneDlg").open) $("phoneDlg").close();
   $("liveVideo").srcObject = null; $("stage").classList.remove("live"); $("cameraBtn").textContent = "Mirror camera";
   chip("chipCam", "Camera: off", "");
 }
 
 // ---- the same page on the phone: send its camera to the mirror that showed the code
-const CAM_ID = /^#cam=(mirror-[0-9a-f]{32})$/.exec(location.hash)?.[1];
+const [, CAM_ID, CAM_KEY] = /^#cam=(mirror-[0-9a-f]{32})\.([0-9a-f]{32})$/.exec(location.hash) || [];
 addEventListener("hashchange", () => location.reload()); // a new code was opened in the same tab
 function phoneMode() {
   document.body.classList.add("phone"); document.title = "Phone camera for the smart mirror";
-  let facing = "environment", mine = null, me = null, out = null, wake = null;
+  let facing = "environment", mine = null, me = null, out = null, backup = null, wake = null;
   const info = (t) => { $("phoneInfo").textContent = t; };
   const open = () => navigator.mediaDevices.getUserMedia({ audio: false, video: { facingMode: facing, width: { ideal: 1280 }, height: { ideal: 1280 } } });
   const show = (s) => { mine = s; $("phoneView").srcObject = s; $("phoneView").style.transform = facing === "user" ? "scaleX(-1)" : ""; };
@@ -1684,7 +1830,7 @@ function phoneMode() {
   document.addEventListener("visibilitychange", keepAwake);
   function stop(text) {
     if (mine) mine.getTracks().forEach((t) => t.stop());
-    const p = me; mine = me = out = null; if (p) p.destroy();
+    const p = me, b = backup; mine = me = out = backup = null; if (p) p.destroy(); if (b) b.close();
     wake?.release?.(); wake = null;
     $("phoneView").srcObject = null; $("phoneView").style.display = $("phoneFlip").style.display = "none";
     $("phoneStart").textContent = "Start camera"; $("phoneStart").disabled = false; info(text);
@@ -1695,18 +1841,31 @@ function phoneMode() {
     try { show(await open()); } catch (e) { stop(camHelp(e.name)); return; }
     $("phoneView").style.display = "block"; $("phoneFlip").style.display = ""; $("phoneStart").textContent = "Stop"; $("phoneStart").disabled = false;
     info("Connecting to the mirror…"); keepAwake();
-    try { await loadLib(PEER_LIB); } catch (e) { stop(`Could not connect: ${e.message}.`); return; }
+    const LIVE = "Live on the mirror. Keep this page open and stand the phone where it can see you.";
+    const ended = () => stop("The mirror ended the connection. To connect again, scan the new code on the mirror.");
+    let direct = false;
+    const useBackup = () => { // direct video is not possible on this network
+      if (!mine || backup || direct) return;
+      info("Connecting to the mirror another way…");
+      const b = backup = relaySender(CAM_KEY, $("phoneView"), {
+        onLive: () => { if (backup === b) info(LIVE); },
+        onEnd: () => { if (backup === b) ended(); },
+        onFail: () => { if (backup === b) stop("The mirror did not answer. Check the internet on both devices, then press Mirror camera on the mirror and scan the new code."); } });
+    };
+    const timer = setTimeout(() => { if (mine && me) useBackup(); }, 6000);
+    try { await loadLib(PEER_LIB); } catch { clearTimeout(timer); useBackup(); return; }
     if (!mine) return;
-    const p = me = new Peer();
+    const p = me = new Peer(ICE);
     p.on("open", () => {
       if (me !== p || out) return;
       const call = out = p.call(CAM_ID, mine);
       call.peerConnection.addEventListener("iceconnectionstatechange", () => {
-        if (out === call && ["connected", "completed"].includes(call.peerConnection?.iceConnectionState)) info("Live on the mirror. Keep this page open and stand the phone where it can see you.");
+        if (out !== call || !["connected", "completed"].includes(call.peerConnection?.iceConnectionState)) return;
+        direct = true; const b = backup; backup = null; b?.close(true); info(LIVE);
       });
-      onLost(call, () => { if (out === call) stop("The mirror ended the connection. To connect again, scan the new code on the mirror."); });
+      onLost(call, () => { if (out === call) { if (direct) ended(); else useBackup(); } });
     });
-    p.on("error", (e) => { if (me === p) stop(e.type === "peer-unavailable" ? "This code is no longer active. Scan the new code on the mirror." : `Could not connect (${e.type}). Check the internet connection and try again.`); });
+    p.on("error", () => { if (me === p && !direct) useBackup(); });
   }
   $("phoneStart").onclick = () => { if (mine) stop("Stopped. To use this camera again, press Mirror camera on the mirror and scan the new code."); else start(); };
   $("phoneFlip").onclick = async () => {
