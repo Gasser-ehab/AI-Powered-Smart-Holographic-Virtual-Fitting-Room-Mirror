@@ -52,10 +52,11 @@
   .primary { background:#1d6b8f; border-color:#2a8fbd; }
   .notice { font-size:11.5px; color:var(--mute); }
   /* live mirror camera: the person fills the stage (mirror-image), the hologram moves to a corner */
-  #liveVideo { position:absolute; inset:0; width:100%; height:100%; object-fit:cover; transform:scaleX(-1); display:none; background:#000; }
-  #stage.live #liveVideo { display:block; }
+  #liveVideo, #dressed { position:absolute; inset:0; width:100%; height:100%; object-fit:cover; transform:scaleX(-1); display:none; background:#000; }
+  #stage.live #liveVideo, #stage.live.dressing #dressed { display:block; }
   #stage.live #avatar { position:absolute; top:40px; right:14px; width:30%; height:40%; z-index:2; border-radius:12px;
     background:rgba(6,11,24,.55); border:1px solid var(--line); }
+  #stage.live.dressing #avatar { width:20%; height:26%; }
   #stage.live .tag { text-shadow:0 1px 3px #000; color:#dfe9f7; }
   #qr svg { width:230px; height:230px; display:block; margin:10px auto; border-radius:8px; background:#fff; }
   #phoneUrl { font:12px ui-monospace, Consolas, monospace; word-break:break-all; user-select:all; }
@@ -88,6 +89,7 @@
 <main>
   <section id="stage">
     <video id="liveVideo" autoplay muted playsinline></video>
+    <canvas id="dressed" aria-label="The chosen clothes drawn on the person in the camera picture"></canvas>
     <canvas id="avatar" aria-label="3D hologram avatar showing the selected item"></canvas>
     <img id="flat" alt="Selected garment">
     <span class="tag" id="stageTag">3D hologram · drag to turn</span>
@@ -129,7 +131,7 @@
 </dialog>
 <dialog id="consentCamera">
   <h3>Turn on the mirror camera?</h3>
-  <p>The camera shows you live on this screen, mirror-image, with the hologram in the corner. The video is not recorded or saved. You can turn it off at any time.</p>
+  <p>The camera shows you live on this screen, mirror-image, with the hologram in the corner. The clothes you try on are drawn on you: for that, this page finds the position of your body in the picture, in this browser only. The video is not recorded or saved. You can turn it off at any time.</p>
   <p><b>Use my phone:</b> you scan a QR code and the phone becomes the mirror's camera. The video goes encrypted from the phone to this screen. A public service (PeerJS) introduces the two devices. If they cannot reach each other directly, smaller pictures go through a public message service (EMQX or HiveMQ) instead, encrypted with a key that is only in the QR code.</p>
   <p><b>Use this device:</b> the video stays in this browser tab.</p>
   <div class="row"><button class="primary" id="camPhone">Use my phone</button><button id="camYes">Use this device</button><button id="camNo">Not now</button></div>
@@ -153,7 +155,8 @@
     <li>the <b>rule-based NLU</b> (E1): intent classification and slot filling over the project ontology;</li>
     <li>the <b>dialogue manager</b>: state tracking, reference resolution ("the second one", "it", "the other one"), undo;</li>
     <li>the <b>synthetic catalogue</b> (480 items, prices in EGP; not real products) with drawn garment pictures;</li>
-    <li>the <b>3D hologram avatar</b> (Three.js), hands-free voice through the browser's speech recognition, and this device or a phone (WebRTC) as the mirror's live camera.</li>
+    <li>the <b>3D hologram avatar</b> (Three.js), hands-free voice through the browser's speech recognition, and this device or a phone (WebRTC) as the mirror's live camera;</li>
+    <li><b>clothes drawn on the person in the camera picture</b>, following body positions found in the browser (MediaPipe). These are flat drawings, not a realistic or fitted garment.</li>
   </ul>
   <p>The full repository also has the DistilBERT model, local Whisper speech-to-text and GPU photo try-on (CatVTON). They need the Python server and are not part of this page.</p>
   <p class="notice">Ontology v<span id="ontVersion"></span>. Previews are illustrations: they do not show your size or fit.</p>
@@ -1219,7 +1222,18 @@ function garmentImage(item) {
   cache.set(item.id, url);
   return url;
 }
+const textures = new Map();
+function garmentTexture(item) { // the bare cloth (colour + pattern), used to dress the person in the camera picture
+  if (!textures.has(item.id)) {
+    const cv = document.createElement("canvas"); cv.width = W / 2; cv.height = H / 2;
+    const x = cv.getContext("2d"); x.scale(0.5, 0.5); fill(x, item, rngFor(item.id)); textures.set(item.id, cv);
+  }
+  return textures.get(item.id);
+}
 globalThis.garmentImage = garmentImage;
+globalThis.garmentTexture = garmentTexture;
+globalThis.garmentLine = (item) => css(shade(item.color !== "multicolor" ? baseRgb(item.color) : [90, 90, 90], 0.55));
+globalThis.hasLongSleeves = (item) => (LONG_SLEEVE_TOPS.includes(item.category) || item.style === "long-sleeve") && item.style !== "short-sleeve";
 })();
 </script>
 
@@ -1758,6 +1772,7 @@ $("phoneDlg").addEventListener("cancel", () => cameraOff());
 
 function goLive(s, label) {
   stream = s; $("liveVideo").srcObject = s; $("stage").classList.add("live"); $("cameraBtn").textContent = "Camera off";
+  dressing.start();
   chip("chipCam", label, "ok");
 }
 async function cameraOn() {
@@ -1810,6 +1825,7 @@ async function phoneOn() {
 }
 function cameraOff() {
   if (stream) stream.getTracks().forEach((t) => t.stop());
+  dressing.stop();
   const p = peer, c = phoneCall, rl = relay; stream = peer = phoneCall = relay = null;
   if (c) c.close(); if (p) p.destroy(); if (rl) rl.close();
   if ($("phoneDlg").open) $("phoneDlg").close();
@@ -1878,6 +1894,247 @@ function phoneMode() {
     $("phoneFlip").disabled = false;
   };
 }
+
+// ------------------------------------------------------------------ clothes on the person in the camera picture
+// MediaPipe finds 33 body points in each picture (in this browser; nothing is sent or stored). The worn garments are drawn
+// as cloth shapes between those points, so they follow the body. Illustration only: no fabric simulation, no fit.
+const VISION = "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.21";
+const POSE_MODEL = "https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_lite/float16/1/pose_landmarker_lite.task";
+
+const vec = {
+  add: (a, b, k = 1) => [a[0] + b[0] * k, a[1] + b[1] * k], sub: (a, b) => [a[0] - b[0], a[1] - b[1]],
+  mid: (a, b, t = 0.5) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t], len: (a) => Math.hypot(a[0], a[1]),
+  unit: (a) => { const l = Math.hypot(a[0], a[1]) || 1; return [a[0] / l, a[1] / l]; }, perp: (a) => [-a[1], a[0]],
+};
+
+/** What is on, by place, from the garments tried in order (a dress or suit replaces top, jacket and trousers, and back). */
+function outfitOf(items) {
+  const on = {};
+  for (const it of items) {
+    const slot = slotOf(it.category);
+    if (!slot) continue;
+    if (slot === "full") { delete on.top; delete on.outer; delete on.bottom; }
+    if (slot === "top" || slot === "bottom") delete on.full;
+    on[slot] = it;
+  }
+  return on;
+}
+
+/** Draw the outfit into ctx (transparent, w x h pixels) for body points p[0..32] = [x, y] in pixels. */
+function drawOutfit(ctx, p, on, unseen = [], hidden = []) {
+  const { add, sub, mid, len, unit, perp } = vec;
+  const S = mid(p[11], p[12]), P = mid(p[23], p[24]), down = unit(sub(P, S)), T = len(sub(P, S));
+  const side = p[11][0] >= p[12][0] ? 1 : -1; // 1: facing the camera
+  const across = [down[1] * side, -down[0] * side]; // towards the person's left arm
+  const sw = Math.max(len(sub(p[11], p[12])), T * 0.42);
+  const hipHalf = Math.max(len(sub(p[23], p[24])) * 0.92, sw * 0.44);
+  p = p.slice(); // legs out of the picture are only guessed by the tracker: keep them a believable length
+  for (const [h, n, a] of [[23, 25, 27], [24, 26, 28]]) {
+    if (!(len(sub(p[n], p[h])) > T * 0.45) || unseen[n]) p[n] = add(p[h], down, T * 0.9);
+    if (!(len(sub(p[a], p[n])) > T * 0.4) || unseen[n]) p[a] = add(p[n], unit(sub(p[n], p[h])), T * 0.85);
+  }
+  for (const [s, e, w] of [[11, 13, 15], [12, 14, 16]]) if (unseen[w]) p[w] = add(p[e], unit(sub(p[e], p[s])), sw * 0.7);
+  const at = (a, b) => add(add(S, across, a), down, b); // body frame: a pixels across, b pixels down from the shoulders
+
+  const trace = (pts) => { // smooth closed outline
+    const q = new Path2D(), n = pts.length; let m = mid(pts[n - 1], pts[0]); q.moveTo(...m);
+    for (let i = 0; i < n; i++) { m = mid(pts[i], pts[(i + 1) % n]); q.quadraticCurveTo(...pts[i], ...m); }
+    q.closePath(); return q;
+  };
+  const sharp = (pts) => { const q = new Path2D(); pts.forEach((c, i) => (i ? q.lineTo(...c) : q.moveTo(...c))); q.closePath(); return q; };
+  const cloth = (q, item, origin, dir, width, length, outline = true) => { // cloth texture laid along dir, with soft edges
+    const tex = garmentTexture(item), k = (sw * 1.5) / tex.width, n = [dir[1], -dir[0]];
+    ctx.save(); ctx.clip(q);
+    ctx.save(); ctx.transform(n[0] * k, n[1] * k, dir[0] * k, dir[1] * k, ...origin);
+    for (let y = -tex.height; y * k < length + sw; y += tex.height) for (const x of [-1.5, -0.5, 0.5]) ctx.drawImage(tex, x * tex.width, y, tex.width + 1, tex.height + 1);
+    ctx.restore();
+    const a = add(origin, n, width), b = add(origin, n, -width), g = ctx.createLinearGradient(...a, ...b);
+    g.addColorStop(0, "rgba(0,0,0,.42)"); g.addColorStop(0.28, "rgba(0,0,0,.05)"); g.addColorStop(0.5, "rgba(255,255,255,.09)");
+    g.addColorStop(0.72, "rgba(0,0,0,.05)"); g.addColorStop(1, "rgba(0,0,0,.42)");
+    ctx.fillStyle = g; ctx.fill(q); ctx.restore();
+    if (outline) { ctx.strokeStyle = garmentLine(item); ctx.lineWidth = Math.max(1, sw * 0.008); ctx.lineJoin = "round"; ctx.stroke(q); }
+  };
+  const limbPath = (a, b, ra, rb) => { // tapered piece with round ends
+    const d = unit(sub(b, a)), n = perp(d), q = new Path2D(), ang = Math.atan2(n[1], n[0]);
+    q.arc(...a, ra, ang, ang + Math.PI); q.arc(...b, rb, ang + Math.PI, ang + 2 * Math.PI); q.closePath(); return q;
+  };
+  const limb = (item, pts, radii) => { // joined pieces (upper arm + forearm, thigh + shin) with one outline around them
+    const parts = []; for (let i = pts.length - 2; i >= 0; i--) parts.push([limbPath(pts[i], pts[i + 1], radii[i], radii[i + 1]), i]);
+    ctx.strokeStyle = garmentLine(item); ctx.lineWidth = Math.max(2, sw * 0.016); for (const [q] of parts) ctx.stroke(q);
+    for (const [q, i] of parts) cloth(q, item, pts[i], unit(sub(pts[i + 1], pts[i])), Math.max(radii[i], radii[i + 1]), len(sub(pts[i + 1], pts[i])), false);
+  };
+
+  const ARMS = [[11, 13, 15, 1], [12, 14, 16, -1]], LEGS = [[23, 25, 27, 1], [24, 26, 28, -1]];
+  const sleeves = (item, long, loose) => {
+    for (const [s, e, w, d] of ARMS) {
+      const top = add(add(p[s], across, sw * 0.02 * d), down, sw * 0.06);
+      if (long) limb(item, [top, p[e], mid(p[e], p[w], 0.93)], [sw * 0.17 * loose, sw * 0.14 * loose, sw * 0.105 * loose]);
+      else limb(item, [top, mid(p[s], p[e], 0.62)], [sw * 0.175 * loose, sw * 0.175 * loose]);
+    }
+  };
+  const bodice = (item, hem, loose, { neck = 0.2, dip = 0.13, hemHalf = hipHalf } = {}) => {
+    const sh = sw * 0.56 * loose, wa = Math.max(sw * 0.44, hipHalf * 0.92) * loose, hh = hemHalf * 1.06 * loose, up = -sw * 0.25;
+    const half = (d) => [at(d * sw * neck, up - sw * 0.02), at(d * sw * 0.42, -sw * 0.15), at(d * sh, -sw * 0.12), at(d * sh * 1.03, sw * 0.1), at(d * wa, T * 0.62), at(d * hh, hem)];
+    const L = half(1), R = half(-1).reverse(), q = new Path2D();
+    q.moveTo(...L[0]); q.lineTo(...L[1]); q.quadraticCurveTo(...L[2], ...L[3]); q.quadraticCurveTo(...L[4], ...L[5]);
+    q.quadraticCurveTo(...at(0, hem + sw * 0.05), ...R[0]);
+    q.quadraticCurveTo(...R[1], ...R[2]); q.quadraticCurveTo(...R[3], ...R[4]); q.lineTo(...R[5]);
+    q.quadraticCurveTo(...at(0, up + sw * dip * 2), ...L[0]); q.closePath();
+    cloth(q, item, at(0, up), down, wa * 1.12, hem - up);
+    return up;
+  };
+  const line = (item, pts, w) => { ctx.strokeStyle = garmentLine(item); ctx.lineWidth = sw * w; ctx.lineCap = "round"; ctx.beginPath(); pts.forEach((c, i) => (i ? ctx.lineTo(...c) : ctx.moveTo(...c))); ctx.stroke(); };
+  const dot = (item, c, rad) => { ctx.fillStyle = garmentLine(item); ctx.beginPath(); ctx.arc(...c, sw * rad, 0, Math.PI * 2); ctx.fill(); };
+  const collar = (item, up) => { for (const d of [1, -1]) { const q = sharp([at(d * sw * 0.2, up - sw * 0.03), at(0, up + sw * 0.14), at(d * sw * 0.17, up + sw * 0.25), at(d * sw * 0.27, up + sw * 0.03)]); cloth(q, item, at(0, up), down, sw * 0.4, sw * 0.3); } };
+
+  const legsOf = (item, k, knee) => {
+    for (const [h, n, a, d] of LEGS) {
+      const hip = add(p[h], across, hipHalf * 0.05 * d), r = hipHalf * 0.6;
+      if (knee) limb(item, [hip, mid(p[h], p[n], k)], [r, r * 0.95]);
+      else limb(item, [hip, p[n], mid(p[n], p[a], 0.95)], [r, r * 0.72, r * 0.56]);
+    }
+    const w = T * 0.82, q = sharp([at(hipHalf * 0.92, w), at(-hipHalf * 0.92, w), at(-hipHalf * 1.1, T * 1.08), at(-hipHalf * 0.3, T * 1.34), at(hipHalf * 0.3, T * 1.34), at(hipHalf * 1.1, T * 1.08)]);
+    cloth(q, item, at(0, w), down, hipHalf * 1.15, T * 0.4);
+    line(item, [at(hipHalf * 0.94, w + sw * 0.07), at(-hipHalf * 0.94, w + sw * 0.07)], 0.012);
+    if (item.category === "jeans") line(item, [at(0, w + sw * 0.07), at(0, T * 1.08)], 0.012);
+  };
+  const skirt = (item, from, flare, reach) => { // reach: 1 = knee, above 1 towards the ankle
+    const K = mid(p[25], p[26]), A = mid(p[27], p[28]), end = reach <= 1 ? mid(P, K, reach) : mid(K, A, reach - 1), d = unit(sub(end, at(0, from)));
+    const n = [d[1] * side, -d[0] * side], half = Math.max(hipHalf * flare, len(sub(p[25], p[26])) * 0.5 + hipHalf * 0.6);
+    const q = new Path2D(), L = add(end, n, half), R = add(end, n, -half);
+    q.moveTo(...at(hipHalf * 0.92, from)); q.quadraticCurveTo(...at(hipHalf * 1.15, T * 1.02), ...L);
+    q.quadraticCurveTo(...add(end, d, sw * 0.12), ...R); q.quadraticCurveTo(...at(-hipHalf * 1.15, T * 1.02), ...at(-hipHalf * 0.92, from)); q.closePath();
+    cloth(q, item, at(0, from), d, half, len(sub(end, at(0, from))));
+  };
+  const jacket = (item, hem, buttons) => {
+    const up = bodice(item, hem, 1.1, { neck: 0.21, dip: 0.06 });
+    ctx.save(); ctx.globalCompositeOperation = on.top || on.full ? "source-over" : "source-atop";
+    const v = sharp([at(sw * 0.19, up - sw * 0.02), at(-sw * 0.19, up - sw * 0.02), at(0, T * 0.5)]);
+    const inner = on.top; // the shirt shows in the opening
+    if (inner) cloth(v, inner, at(0, up), down, sw * 0.5, T); else { ctx.fillStyle = "rgb(244,244,241)"; ctx.fill(v); }
+    ctx.restore();
+    for (const d of [1, -1]) cloth(sharp([at(d * sw * 0.19, up - sw * 0.02), at(d * sw * 0.36, T * 0.2), at(0, T * 0.53), at(0, T * 0.46)]), item, at(0, up), down, sw * 0.5, T * 0.5);
+    line(item, [at(0, T * 0.5), at(0, hem)], 0.012);
+    for (let k = 0; k < buttons; k++) dot(item, at(sw * 0.04, T * (0.58 + 0.14 * k)), 0.017);
+  };
+
+  // --- from the inside out
+  if (on.shoes) for (const [a, h, t] of [[27, 29, 31], [28, 30, 32]]) {
+    const r = sw * 0.12, boot = on.shoes.category === "boots", tip = add(p[t], unit(sub(p[t], p[h])), r * 0.7);
+    if (boot) limb(on.shoes, [mid(p[a], p[a === 27 ? 25 : 26], 0.3), p[a]], [r * 1.15, r]);
+    cloth(trace([add(p[h], [0, -r * 0.9]), add(p[a], [0, -r * 0.2]), add(tip, [0, -r * 0.6]), add(tip, [0, r * 0.9]), add(p[h], [0, r * 0.7])]), on.shoes, p[a], [0, 1], r * 2, r * 2);
+  }
+  const full = on.full, suit = full?.category === "suit" ? full : null, dress = full && !suit ? full : null;
+  const bottom = on.bottom || suit;
+  if (bottom) {
+    if (bottom.category === "skirt") skirt(bottom, T * 0.82, 1.35, 0.95);
+    else legsOf(bottom, 0.85, bottom.category === "shorts");
+  }
+  let bare = !(on.top && hasLongSleeves(on.top)) && !on.outer && !suit;
+  if (dress) { skirt(dress, T * 0.66, 1.6, 1.15); if (hasLongSleeves(dress)) { sleeves(dress, true, 1); bare = false; } bodice(dress, T * 0.74, 1, { neck: 0.27, dip: 0.2, hemHalf: hipHalf * 0.92 }); }
+  if (on.top) {
+    const it = on.top, c = it.category, loose = ["sweater", "hoodie", "sweatshirt"].includes(c) ? 1.08 : 1, hem = T * (it.style === "cropped" ? 0.78 : 1.14);
+    if (c === "hoodie") cloth(trace([at(sw * 0.34, -sw * 0.08), at(sw * 0.3, -sw * 0.34), at(0, -sw * 0.3), at(-sw * 0.3, -sw * 0.34), at(-sw * 0.34, -sw * 0.08)]), it, at(0, -sw * 0.3), down, sw * 0.4, sw * 0.3);
+    sleeves(it, hasLongSleeves(it), loose);
+    const up = bodice(it, hem, loose);
+    if (["shirt", "blouse", "polo"].includes(c)) {
+      const n = c === "polo" ? 3 : 6, last = c === "polo" ? T * 0.32 : hem;
+      collar(it, up); line(it, [at(0, up + sw * 0.15), at(0, last)], 0.008);
+      for (let k = 0; k < n; k++) dot(it, at(sw * 0.025, up + sw * 0.28 + (last - up - sw * 0.36) * k / (n - 1)), 0.013);
+    }
+    if (loose > 1) line(it, [at(hipHalf * 1.08, hem - sw * 0.09), at(-hipHalf * 1.08, hem - sw * 0.09)], 0.014);
+    if (c === "hoodie") { const y = T * 0.72; line(it, [at(sw * 0.24, hem - sw * 0.12), at(sw * 0.2, y), at(-sw * 0.2, y), at(-sw * 0.24, hem - sw * 0.12)], 0.012); }
+  }
+  if (on.belt && !dress) cloth(sharp([at(hipHalf, T * 0.82), at(-hipHalf, T * 0.82), at(-hipHalf, T * 0.82 + sw * 0.1), at(hipHalf, T * 0.82 + sw * 0.1)]), on.belt, at(0, T * 0.82), down, hipHalf, sw * 0.1);
+  if (suit) { sleeves(suit, true, 1.06); jacket(suit, T * 1.18, 2); }
+  if (on.outer) {
+    const it = on.outer, hem = it.category === "coat" ? T * 1.75 : T * (it.category === "blazer" ? 1.2 : 1.12);
+    sleeves(it, true, 1.14); jacket(it, hem, 3);
+  }
+  if (on.scarf) {
+    const y = -sw * 0.2;
+    cloth(sharp([at(sw * 0.05, y), at(sw * 0.24, y), at(sw * 0.22, T * 0.62), at(sw * 0.02, T * 0.62)]), on.scarf, at(sw * 0.13, y), down, sw * 0.14, T * 0.7);
+    cloth(trace([at(sw * 0.3, y - sw * 0.08), at(sw * 0.3, y + sw * 0.1), at(0, y + sw * 0.18), at(-sw * 0.3, y + sw * 0.1), at(-sw * 0.3, y - sw * 0.08), at(0, y)]), on.scarf, at(0, y), down, sw * 0.35, sw * 0.2);
+  }
+  // the face, hands and bare forearms stay in front of the cloth
+  ctx.save(); ctx.globalCompositeOperation = "destination-out"; ctx.fillStyle = "#000";
+  const mouth = mid(p[9], p[10]), chin = add(mouth, sub(mouth, p[0]), 1.15), brow = mid(p[2], p[5]), face = mid(chin, brow);
+  ctx.beginPath(); ctx.ellipse(...face, Math.max(len(sub(p[7], p[8])) * 0.5, len(sub(p[2], p[5])) * 0.85), len(sub(chin, brow)) * 0.5, Math.atan2(chin[1] - brow[1], chin[0] - brow[0]) - Math.PI / 2, 0, Math.PI * 2); ctx.fill();
+  for (const [, e, w] of ARMS) {
+    if (hidden[w]) continue;
+    const hand = add(p[w], sub(p[w], p[e]), 0.28);
+    ctx.fill(limbPath(p[w], hand, sw * 0.09, sw * 0.1));
+    if (bare) ctx.fill(limbPath(mid(p[e], p[w], 0.08), p[w], sw * 0.1, sw * 0.08));
+  }
+  ctx.restore();
+  if (on.bag) {
+    const g = add(p[15], down, sw * 0.12), b = sw * 0.26;
+    line(on.bag, [add(g, across, -b * 0.5), add(p[15], down, -sw * 0.02), add(g, across, b * 0.5)], 0.02);
+    cloth(sharp([add(g, across, -b), add(g, across, b), add(add(g, across, b * 1.15), down, b * 1.5), add(add(g, across, -b * 1.15), down, b * 1.5)]), on.bag, g, down, b * 1.1, b * 1.5);
+  }
+  if (on.hat) {
+    const E = mid(p[7], p[8]), ew = Math.max(len(sub(p[7], p[8])), sw * 0.34), n = unit(sub(p[7], p[8])), u = n[1] * 0 + n[0] >= 0 ? [n[1], -n[0]] : [-n[1], n[0]];
+    const brim = add(E, u, ew * 0.62), top = add(E, u, ew * 1.25), q = new Path2D();
+    q.moveTo(...add(brim, n, ew * 0.66)); q.quadraticCurveTo(...add(top, n, ew * 0.6), ...top); q.quadraticCurveTo(...add(top, n, -ew * 0.6), ...add(brim, n, -ew * 0.66)); q.closePath();
+    cloth(q, on.hat, top, [-u[0], -u[1]], ew * 0.65, ew * 0.7);
+    cloth(limbPath(add(brim, n, ew * 0.85), add(brim, n, -ew * 0.85), ew * 0.07, ew * 0.07), on.hat, brim, [-u[0], -u[1]], ew * 0.9, ew * 0.2);
+  }
+}
+
+const dressing = (() => {
+  const video = $("liveVideo"), view = $("dressed"), out = view.getContext("2d");
+  const layer = document.createElement("canvas"), cloth = layer.getContext("2d"), folds = document.createElement("canvas"), fold = folds.getContext("2d");
+  let pose = null, loading = null, running = 0, smooth = null, unseen = [], hidden = [], seenAt = 0, lastTime = -1, stamp = 0, shown = "";
+  const tag = (t) => { if (shown !== t) { shown = t; $("stageTag").textContent = t; } };
+  async function load() {
+    const { PoseLandmarker, FilesetResolver } = await import(`${VISION}/vision_bundle.mjs`);
+    const files = await FilesetResolver.forVisionTasks(`${VISION}/wasm`);
+    const make = (delegate) => PoseLandmarker.createFromOptions(files, { baseOptions: { modelAssetPath: POSE_MODEL, delegate }, runningMode: "VIDEO", numPoses: 1 });
+    try { return await make("GPU"); } catch { return make("CPU"); }
+  }
+  function track(w, h) { // body points in pixels, smoothed (less when moving fast)
+    stamp = Math.max(stamp + 1, Math.round(performance.now()));
+    const found = pose.detectForVideo(video, stamp).landmarks[0];
+    if (!found || [11, 12].some((i) => (found[i].visibility ?? 1) < 0.5)) return null;
+    const now = found.map((q) => [q.x * w, q.y * h]), size = Math.hypot(now[11][0] - now[12][0], now[11][1] - now[12][1]) || 1;
+    if (!smooth || performance.now() - seenAt > 700) smooth = now;
+    else smooth = now.map((q, i) => { const k = Math.min(1, 0.35 + 3 * Math.hypot(q[0] - smooth[i][0], q[1] - smooth[i][1]) / size); return vec.mid(smooth[i], q, k); });
+    seenAt = performance.now(); hidden = found.map((q) => (q.visibility ?? 1) < 0.5); unseen = found.map((q, i) => hidden[i] && (q.y > 0.99 || q.x < 0.01 || q.x > 0.99));
+    return smooth;
+  }
+  function frame() {
+    const w = video.videoWidth, h = video.videoHeight, on = outfitOf(worn);
+    if (!w || video.currentTime === lastTime) return;
+    lastTime = video.currentTime;
+    if (!Object.keys(on).length) { $("stage").classList.remove("dressing"); tag('Live camera · ask for clothes, then say "try the first one"'); return; }
+    if (!pose) { tag("Getting ready to dress you… (first time: about 15 MB to load)"); return; }
+    for (const c of [view, layer, folds]) if (c.width !== w || c.height !== h) { c.width = w; c.height = h; }
+    const body = track(w, h);
+    if (!body) { $("stage").classList.remove("dressing"); tag("I cannot see you: step back until your shoulders and hips are in the picture"); return; }
+    cloth.clearRect(0, 0, w, h); drawOutfit(cloth, body, on, unseen, hidden);
+    fold.globalCompositeOperation = "copy"; fold.drawImage(video, 0, 0, w, h); // light and folds of the real clothes
+    fold.globalCompositeOperation = "destination-in"; fold.drawImage(layer, 0, 0);
+    out.globalAlpha = 1; out.globalCompositeOperation = "source-over"; out.drawImage(video, 0, 0, w, h); out.drawImage(layer, 0, 0);
+    out.globalAlpha = 0.28; out.globalCompositeOperation = "soft-light"; out.drawImage(folds, 0, 0);
+    $("stage").classList.add("dressing"); tag("Clothes drawn on you · an illustration, not your size or fit");
+  }
+  function start() {
+    const id = ++running; smooth = null; lastTime = -1;
+    loading ||= load().then((x) => { pose = x; }).catch((e) => { loading = null; console.warn("body tracking unavailable:", e); if (id === running) { running++; tag("Clothes are shown on the hologram (body tracking could not be loaded)"); } });
+    const loop = () => {
+      if (id !== running) return;
+      try { frame(); } catch (e) { console.error("dressing:", e); running++; $("stage").classList.remove("dressing"); tag("Clothes are shown on the hologram (body tracking stopped)"); return; }
+      requestAnimationFrame(loop);
+    };
+    loop();
+  }
+  function stop() {
+    running++; $("stage").classList.remove("dressing"); smooth = null;
+    for (const [c, x] of [[view, out], [layer, cloth], [folds, fold]]) x.clearRect(0, 0, c.width, c.height); // keep no picture
+    tag("3D hologram · drag to turn");
+  }
+  return { start, stop };
+})();
 
 // ------------------------------------------------------------------ misc
 function chip(id, text, cls) { const c = $(id); c.textContent = text; c.className = "chip " + (cls || ""); }
