@@ -1,6 +1,6 @@
 # Context-Aware Conversational Understanding for a Virtual Fitting-Room Mirror
 
-Authors: Gasser Ehab; Yassin Ahmed; Seif Ashraf; Hana Ahmed; Salma Sameh
+Authors: Gasser Ehab; Yassin Ahmed; Seif Ashraf; Abdullah Essam; Hana Ahmed; Salma Sameh
 Affiliation: Faculty of Engineering, Suez Canal University, Ismailia, Egypt
 Course: ICE 354 Natural Language Processing, supervised by Dr. Ahmed Magdy
 
