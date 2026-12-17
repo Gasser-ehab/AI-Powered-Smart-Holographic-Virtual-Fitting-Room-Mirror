@@ -3,6 +3,9 @@
 *A Context-Aware Conversational Fashion Assistant with Voice-Controlled Virtual Try-On*
 ICE 354 – Natural Language Processing, Faculty of Engineering, Suez Canal University.
 
+**Demonstration website:** https://gasser-ehab.github.io/AI-Powered-Smart-Holographic-Virtual-Fitting-Room-Mirror/
+(`index.html`; a browser version of the rules and dialogue manager, without DistilBERT or photo try-on).
+
 The research contribution is the **context-aware NLU engine** (`src/fashion_nlu`): intent classification,
 slot filling, dialogue state tracking and reference resolution for fashion-shopping requests. Speech, the
 3D avatar and virtual try-on are integration layers around it.
@@ -127,9 +130,13 @@ Every try-on action carries a notice that the preview does not guarantee fit. Ty
 manual (non-voice) way to use the assistant.
 
 ## Privacy
-The NLU experiments process text only. The mirror page uses the microphone or a photo only after a consent dialog
+The NLU experiments process text only. The laptop version's mirror page uses the microphone or a photo only after a consent dialog
 (the server also refuses these requests without consent); audio and photos are processed in memory on this
 computer, never stored and never sent to an external service, and no model is trained on them. No personal
 images, audio or names are stored in `data/`. API sessions are held in memory only (item IDs and dialogue state)
 and are dropped on reset or restart. Third-party model licences (CatVTON is CC BY-NC-SA 4.0, non-commercial) are
 listed in `documentation/demo_integration.md`. See §14 of the plan for the full commitments.
+
+On the demonstration website, body tracking runs in the browser and nothing is stored, but two kinds of data can leave
+the device after consent: a phone camera's video travels encrypted to the mirror screen (directly, or as encrypted
+pictures through a public message service), and the browser's speech recognition may send audio to the browser maker.

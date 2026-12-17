@@ -24,7 +24,7 @@ DOC = Path(__file__).resolve().parents[1] / "documentation"
 SRC, OUT = DOC / "paper_draft.md", DOC / "paper" / "ICE354_paper.docx"
 FONT, COL = "Times New Roman", 8.86
 ROMAN = ["", "I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X", "XI", "XII"]
-UNNUMBERED = {"Acknowledgment", "References"}
+UNNUMBERED = {"Acknowledgment", "Author Contributions", "References"}
 
 
 def style(doc, name, size, bold=False, italic=False, before=0, after=0, align=AL.JUSTIFY, caps=False, keep=False):

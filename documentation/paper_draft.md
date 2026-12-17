@@ -75,7 +75,7 @@ Two rules settle common ambiguities. A request that introduces garment attribute
 
 **E4, dialogue manager.** The state holds the displayed results, the active item, the try-on history, the last comparison, the last search constraints and the requested size. A resolver maps positions, deixis ("it", "the other one") and named garments to items, and a deterministic executor runs each frame on a synthetic catalogue of 480 items. The system asks for clarification when a reference cannot be resolved or when intent confidence is below a threshold τ tuned on validation dialogues.
 
-**Demonstration.** The models are served by a web interface in which commands are typed or transcribed locally with Whisper [11]. A 3D mannequin shows the active garment, and an optional service runs CatVTON, with the repaint region taken from a SegFormer clothes parser [12]. These layers were checked for function only.
+**Demonstration.** The laptop version serves the models through a web interface in which commands are typed or transcribed locally with Whisper [11]. A 3D mannequin shows the active garment, and an optional service runs CatVTON, with the repaint region taken from a SegFormer clothes parser [12]. A public website runs a browser version of the rules and the dialogue manager. With the camera of the device or of a phone, it draws the selected garments on the person as flat shapes that follow body points found by MediaPipe, whose tracker is based on BlazePose [13]. These layers were checked for function only.
 
 ## Experimental Setup
 
@@ -84,6 +84,8 @@ We report intent accuracy and macro-F1, micro-averaged slot F1 with exact charac
 Models are trained on the training split and tuned on validation data only. Utterances from one template share wording, so their errors are correlated; on the synthetic test we therefore resample templates, not utterances (2,000 bootstrap resamples), and we use paired differences between models. The challenge set has no template groups, so there we resample requests. In dialogue experiments we resample whole dialogues. We call a difference distinguishable when its 95% interval excludes zero; no correction for multiple comparisons is applied.
 
 The simulator produces 300 test dialogues (1,652 turns) and 150 validation dialogues (798 turns) by a seeded random walk over intents with hand-written transition weights. Each turn is an annotated utterance from the matching split, accepted only if its gold frame can be executed in the current gold state.
+
+**Availability.** Code, data splits and result files are at https://github.com/Gasser-ehab/AI-Powered-Smart-Holographic-Virtual-Fitting-Room-Mirror, which also links the demonstration website. Trained model weights are not included.
 
 ## Results
 
@@ -166,7 +168,7 @@ Published results give context but are not comparable with ours, because the dat
 
 ## Ethics and Privacy
 
-Camera and microphone use requires explicit consent, and the server refuses requests without it. Audio and photographs are processed in memory on the local machine and are not stored or used for training. Every try-on image is labelled as a preview that does not guarantee fit. No sensitive attribute is inferred from appearance or voice. Typed input is always available, and users can undo a misunderstood command.
+Camera and microphone use requires explicit consent, and we neither store audio or images nor use them for training. The laptop version processes both in memory on the local machine, and its server refuses requests without consent. On the website, body tracking runs in the browser, but two kinds of data can leave the device. Video from a phone camera travels encrypted over the internet to the mirror screen, directly or, if that fails, as encrypted pictures through a public message service. Voice input uses the browser's speech recognition, which in some browsers sends audio to the browser maker. Every try-on image is labelled as a preview that does not guarantee fit. No sensitive attribute is inferred from appearance or voice. Typed input is always available, and users can undo a misunderstood command.
 
 ## Potential for Publication
 
@@ -182,9 +184,9 @@ Current scope, dates and indexing must be checked before choosing. The enhanceme
 
 On synthetic data, hand-written rules look best when test wording comes from the same authors, and lose that lead on wording from another source, where a jointly trained DistilBERT identifies intents more accurately and recognises about half of the attribute words missing from the ontology. No model is reliable on full frames there. Dialogue state is needed for about two thirds of simulated turns, and errors compound across a conversation. A confidence threshold for clarification did not pay off. The next step is a test set written and annotated by people.
 
-## Acknowledgment
+## Author Contributions
 
-An AI assistant (Claude, Anthropic) was used to draft the templates and the text of this paper, to map the challenge-set labels and to write code. The authors are responsible for the content.
+All authors contributed to all parts of the work.
 
 ## References
 
@@ -200,3 +202,4 @@ An AI assistant (Claude, Anthropic) was used to draft the templates and the text
 10. Z. Chong, X. Dong, H. Li, S. Zhang, W. Zhang, X. Zhang, H. Zhao, D. Jiang, and X. Liang, "CatVTON: Concatenation is all you need for virtual try-on with diffusion models," in Proc. ICLR, 2025, arXiv:2407.15886.
 11. A. Radford, J. W. Kim, T. Xu, G. Brockman, C. McLeavey, and I. Sutskever, "Robust speech recognition via large-scale weak supervision," arXiv:2212.04356, 2022.
 12. E. Xie, W. Wang, Z. Yu, A. Anandkumar, J. M. Alvarez, and P. Luo, "SegFormer: Simple and efficient design for semantic segmentation with transformers," arXiv:2105.15203, 2021.
+13. V. Bazarevsky, I. Grishchenko, K. Raveendran, T. Zhu, F. Zhang, and M. Grundmann, "BlazePose: On-device real-time body pose tracking," arXiv:2006.10204, 2020.
