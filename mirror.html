@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Smart fitting-room mirror (research prototype)</title>
+<style>
+  :root { --bg:#060b18; --panel:#0d1528; --line:#1d2a48; --ink:#e7f1ff; --mute:#8aa0c2; --holo:#5ef2ff; --accent:#f2a65a; }
+  * { box-sizing: border-box; }
+  html, body { margin:0; height:100%; background: radial-gradient(1200px 700px at 30% 40%, #0c1c3a 0%, var(--bg) 60%); color:var(--ink);
+    font: 15px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif; }
+  header { display:flex; align-items:center; gap:16px; padding:10px 18px; border-bottom:1px solid var(--line); }
+  header h1 { font-size:17px; margin:0; letter-spacing:.3px; } header h1 b { color:var(--holo); font-weight:600; }
+  .chips { margin-left:auto; display:flex; gap:8px; flex-wrap:wrap; }
+  .chip { font-size:12px; padding:3px 9px; border-radius:999px; border:1px solid var(--line); color:var(--mute); }
+  .chip.ok { color:#9ff7c8; border-color:#1f6b4a; } .chip.warn { color:#ffd39a; border-color:#7a5a24; }
+  main { display:grid; grid-template-columns: minmax(380px, 1.05fr) minmax(400px, 1fr); height: calc(100% - 52px); }
+  #stage { position:relative; border-right:1px solid var(--line); overflow:hidden; }
+  #avatar { width:100%; height:100%; display:block; cursor:grab; }
+  #itemLabel { position:absolute; left:18px; bottom:18px; right:18px; display:flex; gap:12px; align-items:center;
+    background:rgba(8,16,34,.72); border:1px solid var(--line); border-radius:12px; padding:10px 12px; backdrop-filter: blur(6px); }
+  #itemLabel img { width:54px; height:72px; object-fit:contain; background:#fff; border-radius:6px; }
+  #itemLabel .t { font-weight:600; } #itemLabel .n { font-size:12px; color:var(--mute); }
+  #photoResult { position:absolute; top:16px; right:16px; width:min(42%, 300px); display:none; background:var(--panel);
+    border:1px solid var(--line); border-radius:12px; padding:8px; }
+  #photoResult img { width:100%; border-radius:8px; display:block; }
+  #photoResult .n { font-size:11.5px; color:var(--mute); margin-top:6px; }
+  #photoResult .x { position:absolute; top:4px; right:8px; cursor:pointer; color:var(--mute); }
+  #photoResult .fitbar { display:flex; gap:8px; margin-top:6px; }
+  #photoResult .prog { height:6px; border-radius:3px; background:#1b2a4a; margin-top:8px; overflow:hidden; }
+  #photoResult .prog > div { height:100%; width:0; background:linear-gradient(90deg, #36d1dc, #5b86e5); transition:width .4s ease; }
+  #photoResult.drawing img { animation:drawing 1.6s ease-in-out infinite; }
+  @keyframes drawing { 0%, 100% { opacity:.3; } 50% { opacity:.5; } }
+  #photoResult .fitbar button { font-size:12px; padding:4px 10px; }
+  .tag { position:absolute; top:16px; left:18px; font-size:12px; color:var(--mute); }
+  #side { display:flex; flex-direction:column; min-height:0; }
+  #log { flex:1; overflow:auto; padding:16px 18px; display:flex; flex-direction:column; gap:10px; }
+  .msg { max-width:88%; padding:9px 12px; border-radius:12px; white-space:pre-wrap; }
+  .user { align-self:flex-end; background:#1b4f8f; } .bot { align-self:flex-start; background:var(--panel); border:1px solid var(--line); }
+  .meta { font-size:11.5px; color:var(--mute); margin-top:5px; font-family: ui-monospace, Consolas, monospace; }
+  .cards { display:flex; gap:8px; flex-wrap:wrap; margin-top:8px; }
+  .card { width:92px; background:#fff; color:#111; border-radius:8px; padding:4px; cursor:pointer; text-align:center; font-size:11px; border:2px solid transparent; }
+  .card:hover { border-color: var(--holo); } .card img { width:100%; height:100px; object-fit:contain; }
+  #controls { border-top:1px solid var(--line); padding:12px 18px; display:flex; flex-direction:column; gap:10px; }
+  form { display:flex; gap:8px; }
+  input[type=text] { flex:1; padding:11px 12px; border-radius:10px; border:1px solid var(--line); background:#0a1224; color:var(--ink); font-size:15px; }
+  button { padding:10px 14px; border-radius:10px; border:1px solid var(--line); background:#13203d; color:var(--ink); cursor:pointer; font-size:14px; }
+  button:hover { border-color:#3a5a92; } button:disabled { opacity:.5; cursor:default; }
+  #mic { width:48px; font-size:20px; } #mic.rec { background:#7a1d2a; border-color:#d24a5d; animation: pulse 1s infinite; }
+  @keyframes pulse { 50% { box-shadow: 0 0 0 6px rgba(210,74,93,.25); } }
+  .row { display:flex; gap:8px; align-items:center; flex-wrap:wrap; font-size:13px; color:var(--mute); }
+  #photoThumb { width:36px; height:48px; object-fit:cover; border-radius:5px; display:none; }
+  dialog { background:var(--panel); color:var(--ink); border:1px solid var(--line); border-radius:14px; max-width:440px; }
+  dialog::backdrop { background: rgba(0,0,0,.6); } dialog p { color:#c9d6ea; }
+  .primary { background:#1d6b8f; border-color:#2a8fbd; }
+  .notice { font-size:11.5px; color:var(--mute); }
+  /* live mirror camera: the person fills the stage (shown mirror-image), the hologram moves to a corner */
+  #live, #liveVideo { position:absolute; inset:0; width:100%; height:100%; object-fit:cover; transform:scaleX(-1); display:none; background:#000; }
+  #stage.live-phone #live, #stage.live-local #liveVideo { display:block; }
+  #stage.live #avatar { position:absolute; top:40px; right:14px; width:30%; height:40%; z-index:2; border-radius:12px;
+    background:rgba(6,11,24,.55); border:1px solid var(--line); }
+  #stage.live .tag { z-index:2; text-shadow:0 1px 3px #000; color:#dfe9f7; }
+  #stage.live #itemLabel { z-index:3; }
+  #stage.live #photoResult { inset:12px 12px 96px 12px; width:auto; z-index:4; }
+  #stage.live #photoResult img { height:calc(100% - 116px); object-fit:contain; background:#000; }
+  img.mirrored { transform:scaleX(-1); }
+  #flash { position:absolute; inset:0; background:#fff; opacity:0; pointer-events:none; z-index:5; }
+  #flash.on { animation: flash .45s ease-out; } @keyframes flash { 15% { opacity:.8; } 100% { opacity:0; } }
+  #mic.on { background:#14532d; border-color:#22c55e; } #mic.think { background:#3b2f0b; border-color:#eab308; }
+  #qr svg { width:220px; height:220px; display:block; margin:8px auto; border-radius:8px; }
+  #phoneUrl { font: 12px ui-monospace, Consolas, monospace; word-break:break-all; color:#c9d6ea; }
+  ol { padding-left:20px; color:#c9d6ea; margin:6px 0; }
+  /* portrait mirror screens and narrow windows: camera/hologram on top, conversation below */
+  @media (max-aspect-ratio: 1/1), (max-width: 820px) {
+    header { flex-wrap:wrap; gap:6px 12px; } header .notice { display:none; }
+    main { grid-template-columns: 1fr; grid-template-rows: minmax(0, 62fr) minmax(0, 38fr); height:auto; min-height:calc(100% - 52px); }
+    #stage { border-right:0; border-bottom:1px solid var(--line); min-height:55vh; }
+    #side { min-height:0; }
+  }
+</style>
+</head>
+<body>
+<header>
+  <h1><b>Smart mirror</b> · fitting-room assistant</h1>
+  <span class="notice">Research prototype · synthetic catalogue · previews are not a guaranteed fit</span>
+  <div class="chips"><span class="chip" id="chipNlu">NLU …</span><span class="chip" id="chipVoice">Voice …</span><span class="chip" id="chipTry">Photo try-on …</span><span class="chip" id="chipCam">Camera: off</span></div>
+</header>
+<main>
+  <section id="stage">
+    <img id="live" alt="Live mirror camera">
+    <video id="liveVideo" autoplay muted playsinline></video>
+    <canvas id="avatar" aria-label="3D hologram avatar showing the selected item"></canvas>
+    <div id="flash"></div>
+    <span class="tag">3D hologram · drag to turn</span>
+    <div id="photoResult"><span class="x" id="closeResult" title="Hide">✕</span><img id="resultImg" alt="Photo try-on result"><div class="prog" id="fitBar" style="display:none"><div></div></div><div class="n" id="resultNote"></div><div class="fitbar"><button type="button" id="retake" style="display:none" title="Take a new picture and draw the whole outfit on it">New picture</button><button type="button" id="startOver" style="display:none" title="Take everything off and start a new outfit">Start over</button></div></div>
+    <div id="itemLabel"><img id="labelImg" alt="" style="display:none"><div><div class="t" id="labelTitle">Nothing selected yet</div>
+      <div class="n" id="labelNote">Say or type what you are looking for, then "try the second one".</div></div></div>
+  </section>
+  <section id="side">
+    <div id="log" aria-live="polite"></div>
+    <div id="controls">
+      <form id="f">
+        <button type="button" id="mic" title="Hands-free voice: click to start listening, click again to stop" aria-label="Voice input">🎤</button>
+        <input type="text" id="t" placeholder="e.g. show me black shirts under 800 pounds" autocomplete="off" aria-label="Your message">
+        <button type="submit" id="send">Send</button>
+      </form>
+      <div class="row">
+        <button type="button" id="undo" title="Undo the last step (if I misunderstood)">Undo</button>
+        <button type="button" id="reset">Reset</button>
+        <span style="margin-left:auto"></span>
+        <img id="photoThumb" alt="Your photo">
+        <button type="button" id="photoBtn">Add my photo for try-on</button>
+        <button type="button" id="cameraBtn">Mirror camera</button>
+        <button type="button" id="photoClear" style="display:none">Remove photo</button>
+        <input type="file" id="photoFile" accept="image/*" hidden>
+      </div>
+      <div class="notice">The microphone and camera are used only after you agree. Audio and photos are processed on this computer and are not saved. Typing always works.</div>
+    </div>
+  </section>
+</main>
+
+<dialog id="consentVoice">
+  <h3>Turn on hands-free voice?</h3>
+  <p>While this is on (the 🎤 button is green), the mirror listens for your commands. When it hears speech, that short clip is turned into text on this computer and deleted at once; only the text appears in the chat. Nothing about you is inferred from your voice. Click 🎤 again to stop listening.</p>
+  <div class="row"><button class="primary" id="voiceYes">Allow for this session</button><button id="voiceNo">Not now</button></div>
+</dialog>
+<dialog id="consentPhoto">
+  <h3>Use your photo for try-on?</h3>
+  <p>Your photo is sent to the try-on model running on this computer to draw the selected garment on it. It is kept only in this browser tab and is never saved. The result is an illustration, not a size or fit prediction.</p>
+  <div class="row"><button class="primary" id="photoYes">I agree</button><button id="photoNo">Cancel</button></div>
+</dialog>
+<dialog id="consentCamera">
+  <h3>Turn on the mirror camera?</h3>
+  <p>The mirror's camera (a phone mounted in the mirror) shows you live on this screen. When you try something on, it takes one picture and the try-on model on this computer draws the garment on it. Pictures stay in this computer's memory and are never saved or sent anywhere else. The result is an illustration, not a size or fit prediction. You can turn the camera off at any time.</p>
+  <div class="row"><button class="primary" id="camYes">Turn on</button><button id="camNo">Not now</button></div>
+</dialog>
+<dialog id="phoneDlg">
+  <h3>Connect the mirror's phone camera</h3>
+  <ol><li>Connect the phone to the same Wi-Fi as this computer.</li>
+    <li>Scan this code with the phone's camera and open the link.</li>
+    <li>The phone warns that the connection is not private (this computer made its own certificate): choose
+      <i>Advanced → Proceed</i>, then allow the camera.</li></ol>
+  <div id="qr"></div>
+  <div id="phoneUrl"></div>
+  <p class="notice" id="phoneWait">Waiting for the phone…</p>
+  <div class="row"><button id="useLocal" style="display:none">Use this computer's camera instead</button><button id="phoneClose">Close</button></div>
+</dialog>
+
+<script type="module" src="/static/mirror.js"></script>
+</body>
+</html>
