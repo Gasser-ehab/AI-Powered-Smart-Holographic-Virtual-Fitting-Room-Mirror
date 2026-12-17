@@ -1,0 +1,355 @@
+[
+ {
+  "t": "show me black shirts under 800 pounds",
+  "words": [
+   "show",
+   "me",
+   "black",
+   "shirts",
+   "under",
+   "800",
+   "pounds"
+  ],
+  "pieces": [
+   "[CLS]",
+   "show",
+   "me",
+   "black",
+   "shirts",
+   "under",
+   "800",
+   "pounds",
+   "[SEP]"
+  ],
+  "word_ids": [
+   null,
+   0,
+   1,
+   2,
+   3,
+   4,
+   5,
+   6,
+   null
+  ],
+  "tags": [
+   "O",
+   "O",
+   "B-COLOR",
+   "B-CATEGORY",
+   "O",
+   "B-PRICE_MAX",
+   "I-PRICE_MAX"
+  ],
+  "probs": {
+   "SEARCH_CLOTHING": 0.9999,
+   "TRY_ON_ITEM": 0.0,
+   "CHANGE_ATTRIBUTE": 0.0,
+   "FILTER_PRICE": 0.0,
+   "RECOMMEND_OUTFIT": 0.0,
+   "COMPARE_ITEMS": 0.0,
+   "SELECT_ITEM": 0.0,
+   "SMALL_TALK_HELP": 0.0
+  }
+ },
+ {
+  "t": "try the second one",
+  "words": [
+   "try",
+   "the",
+   "second",
+   "one"
+  ],
+  "pieces": [
+   "[CLS]",
+   "try",
+   "the",
+   "second",
+   "one",
+   "[SEP]"
+  ],
+  "word_ids": [
+   null,
+   0,
+   1,
+   2,
+   3,
+   null
+  ],
+  "tags": [
+   "O",
+   "O",
+   "B-ITEM_POSITION",
+   "O"
+  ],
+  "probs": {
+   "SEARCH_CLOTHING": 0.0,
+   "TRY_ON_ITEM": 0.9999,
+   "CHANGE_ATTRIBUTE": 0.0,
+   "FILTER_PRICE": 0.0,
+   "RECOMMEND_OUTFIT": 0.0,
+   "COMPARE_ITEMS": 0.0,
+   "SELECT_ITEM": 0.0,
+   "SMALL_TALK_HELP": 0.0
+  }
+ },
+ {
+  "t": "do you have it in white?",
+  "words": [
+   "do",
+   "you",
+   "have",
+   "it",
+   "in",
+   "white",
+   "?"
+  ],
+  "pieces": [
+   "[CLS]",
+   "do",
+   "you",
+   "have",
+   "it",
+   "in",
+   "white",
+   "?",
+   "[SEP]"
+  ],
+  "word_ids": [
+   null,
+   0,
+   1,
+   2,
+   3,
+   4,
+   5,
+   6,
+   null
+  ],
+  "tags": [
+   "O",
+   "O",
+   "O",
+   "B-ITEM_REFERENCE",
+   "O",
+   "B-COLOR",
+   "O"
+  ],
+  "probs": {
+   "SEARCH_CLOTHING": 0.0,
+   "TRY_ON_ITEM": 0.0,
+   "CHANGE_ATTRIBUTE": 0.9999,
+   "FILTER_PRICE": 0.0,
+   "RECOMMEND_OUTFIT": 0.0,
+   "COMPARE_ITEMS": 0.0,
+   "SELECT_ITEM": 0.0,
+   "SMALL_TALK_HELP": 0.0
+  }
+ },
+ {
+  "t": "I want a velvet jumpsuit for a gala",
+  "words": [
+   "I",
+   "want",
+   "a",
+   "velvet",
+   "jumpsuit",
+   "for",
+   "a",
+   "gala"
+  ],
+  "pieces": [
+   "[CLS]",
+   "i",
+   "want",
+   "a",
+   "velvet",
+   "jumps",
+   "##uit",
+   "for",
+   "a",
+   "gala",
+   "[SEP]"
+  ],
+  "word_ids": [
+   null,
+   0,
+   1,
+   2,
+   3,
+   4,
+   4,
+   5,
+   6,
+   7,
+   null
+  ],
+  "tags": [
+   "O",
+   "O",
+   "O",
+   "B-COLOR",
+   "B-CATEGORY",
+   "O",
+   "O",
+   "B-OCCASION"
+  ],
+  "probs": {
+   "SEARCH_CLOTHING": 0.9999,
+   "TRY_ON_ITEM": 0.0,
+   "CHANGE_ATTRIBUTE": 0.0,
+   "FILTER_PRICE": 0.0,
+   "RECOMMEND_OUTFIT": 0.0,
+   "COMPARE_ITEMS": 0.0,
+   "SELECT_ITEM": 0.0,
+   "SMALL_TALK_HELP": 0.0
+  }
+ },
+ {
+  "t": "what goes with these jeans?",
+  "words": [
+   "what",
+   "goes",
+   "with",
+   "these",
+   "jeans",
+   "?"
+  ],
+  "pieces": [
+   "[CLS]",
+   "what",
+   "goes",
+   "with",
+   "these",
+   "jeans",
+   "?",
+   "[SEP]"
+  ],
+  "word_ids": [
+   null,
+   0,
+   1,
+   2,
+   3,
+   4,
+   5,
+   null
+  ],
+  "tags": [
+   "O",
+   "O",
+   "O",
+   "B-ITEM_REFERENCE",
+   "B-CATEGORY",
+   "O"
+  ],
+  "probs": {
+   "SEARCH_CLOTHING": 0.0,
+   "TRY_ON_ITEM": 0.0,
+   "CHANGE_ATTRIBUTE": 0.0,
+   "FILTER_PRICE": 0.0,
+   "RECOMMEND_OUTFIT": 0.9999,
+   "COMPARE_ITEMS": 0.0,
+   "SELECT_ITEM": 0.0,
+   "SMALL_TALK_HELP": 0.0
+  }
+ },
+ {
+  "t": "something cheaper",
+  "words": [
+   "something",
+   "cheaper"
+  ],
+  "pieces": [
+   "[CLS]",
+   "something",
+   "cheaper",
+   "[SEP]"
+  ],
+  "word_ids": [
+   null,
+   0,
+   1,
+   null
+  ],
+  "tags": [
+   "O",
+   "B-PRICE_RELATIVE"
+  ],
+  "probs": {
+   "SEARCH_CLOTHING": 0.0,
+   "TRY_ON_ITEM": 0.0,
+   "CHANGE_ATTRIBUTE": 0.0,
+   "FILTER_PRICE": 0.9998,
+   "RECOMMEND_OUTFIT": 0.0,
+   "COMPARE_ITEMS": 0.0,
+   "SELECT_ITEM": 0.0,
+   "SMALL_TALK_HELP": 0.0
+  }
+ },
+ {
+  "t": "I'll take that green dress but in size M",
+  "words": [
+   "I'll",
+   "take",
+   "that",
+   "green",
+   "dress",
+   "but",
+   "in",
+   "size",
+   "M"
+  ],
+  "pieces": [
+   "[CLS]",
+   "i",
+   "'",
+   "ll",
+   "take",
+   "that",
+   "green",
+   "dress",
+   "but",
+   "in",
+   "size",
+   "m",
+   "[SEP]"
+  ],
+  "word_ids": [
+   null,
+   0,
+   0,
+   0,
+   1,
+   2,
+   3,
+   4,
+   5,
+   6,
+   7,
+   8,
+   null
+  ],
+  "tags": [
+   "O",
+   "O",
+   "B-ITEM_REFERENCE",
+   "B-COLOR",
+   "B-CATEGORY",
+   "O",
+   "O",
+   "B-SIZE",
+   "I-SIZE"
+  ],
+  "probs": {
+   "SEARCH_CLOTHING": 0.7568,
+   "TRY_ON_ITEM": 0.0017,
+   "CHANGE_ATTRIBUTE": 0.2321,
+   "FILTER_PRICE": 0.0002,
+   "RECOMMEND_OUTFIT": 0.0006,
+   "COMPARE_ITEMS": 0.0002,
+   "SELECT_ITEM": 0.0085,
+   "SMALL_TALK_HELP": 0.0
+  }
+ }
+]

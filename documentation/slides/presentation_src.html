@@ -1,0 +1,539 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Virtual fitting-room mirror: interactive presentation</title>
+<meta name="description" content="An interactive presentation of the ICE 354 project: a conversational virtual fitting-room mirror. Type requests, look inside each model, compare their answers and explore the results.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;500;600;800&display=swap">
+<style>
+:root{color-scheme:light;--berry:#8a1538;--deep:#5c0d25;--paper:#fff;--ink:#2a0f18;--mute:#6b4b56;--tint:#fbeff1;--line:#e6cfd5;--tape:#ffc928;
+--E1:#b86a00;--E2a:#00866f;--E2b:#2c62c9;--E3:#a3174a;--good:#1d7a46;--bad:#b3261e;font-size:clamp(15px,min(1.28vw,2.3vh),25px)}
+*{box-sizing:border-box;min-width:0}html,body{margin:0;height:100%;overflow:hidden}
+body{background:var(--paper);color:var(--ink);font:400 1rem/1.5 "Schibsted Grotesk",system-ui,"Segoe UI",sans-serif}
+h1,h2,h3,p,ul,ol,dl,dd,figure{margin:0}h1,h2{font-weight:800;line-height:1.06;letter-spacing:-.02em;text-wrap:balance}
+h1{font-size:3.5rem}h2{font-size:2.2rem}h3{font-size:1.1rem;font-weight:800;line-height:1.25}
+p{max-width:68ch}a{color:inherit}ul,ol{padding-left:1.2em}li{margin:.25em 0}
+button,input,select{font:inherit;color:inherit}button{cursor:pointer}
+:focus-visible{outline:3px solid var(--tape);outline-offset:2px}
+section{position:fixed;inset:0 0 3.6rem;overflow:auto;display:none;padding:1.7rem max(4vw,16px) 1.6rem}
+section.on{display:flex;flex-direction:column;gap:1.1rem}
+section.berry{background:var(--berry);color:#fff}
+section>header{display:grid;gap:.5rem}section>header p{color:var(--mute);font-size:1.1rem;max-width:none}.berry>header p{color:#ffdfe6}
+.fill{flex:1;display:grid;gap:1.6rem;align-content:start}
+.two{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.side{grid-template-columns:minmax(0,1.35fr) minmax(0,1fr)}.list{grid-template-columns:minmax(0,17rem) minmax(0,1fr)}.three{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:1.2rem}.four{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:1rem}
+.stack{display:grid;gap:.9rem;align-content:start}.tight{gap:.4rem}.row{display:flex;flex-wrap:wrap;gap:.5rem;align-items:center}
+.btn{display:inline-block;border:2px solid var(--berry);background:#fff;color:var(--berry);border-radius:.5rem;padding:.5rem .9rem;font-weight:600;min-height:2.6rem;text-decoration:none}
+.btn:hover{background:var(--tint)}.btn[aria-pressed=true],.btn.main{background:var(--berry);color:#fff}.btn:disabled{opacity:.45;cursor:default}
+.berry .btn{border-color:#fff;background:transparent;color:#fff}.berry .btn:hover{background:var(--deep)}.berry .btn.main,.berry .btn[aria-pressed=true]{background:var(--tape);border-color:var(--tape);color:var(--ink)}
+.say{display:flex;gap:.5rem}.say input{flex:1;border:2px solid var(--berry);border-radius:.5rem;background:#fff;color:var(--ink);padding:.55rem .8rem;font-size:max(16px,1.1rem)}
+.berry .say input{border-color:#fff}
+.panel{background:var(--tint);border-radius:.8rem;padding:1.1rem 1.2rem}.berry .panel{background:var(--deep)}
+.mute{color:var(--mute)}.small{font-size:max(13px,.86rem)}
+.big{font-size:3rem;font-weight:800;line-height:1;letter-spacing:-.03em}.lead{font-size:1.2rem}
+code{font:500 .88em ui-monospace,Consolas,monospace;overflow-wrap:anywhere}
+.mk{display:inline-grid;vertical-align:top;border:0;border-radius:.3rem;padding:0 .3em;margin:0 .08em;text-align:center;line-height:1.5;color:var(--ink)}
+.mk small{font-size:max(11px,.62em);font-weight:600;line-height:1.3}.sent{font-size:1.45rem;line-height:2.1}
+.g{background:#ffd9e2}.p{background:#ffe69a}.r{background:#c8ebe6}.u{background:#dcd9ff}.o{background:#e4e4df}.mk.miss{background:none;outline:2px dashed var(--bad);outline-offset:-2px}
+.tok{display:inline-block;border:1.5px solid var(--line);border-radius:.35rem;padding:.1rem .45rem;background:#fff;color:var(--ink)}
+.cards{display:flex;gap:.5rem;flex-wrap:wrap}.cards figure{width:4.8rem;background:#fff;border:1.5px solid var(--line);border-radius:.4rem;padding:.2rem;text-align:center;color:var(--ink);font-size:max(11px,.66rem);line-height:1.25}.cards img{width:100%;display:block}
+.talk{display:grid;gap:.6rem}.u1,.b1{border-radius:.8rem;padding:.5rem .8rem;max-width:94%}.u1{justify-self:end;background:var(--berry);color:#fff;font-weight:600}.b1{justify-self:start;background:#fff;border:1.5px solid var(--line)}.b1.no{border:2px solid var(--bad)}.b1 .cards{margin-top:.4rem}
+.tag{display:inline-block;border-radius:.3rem;padding:0 .4rem;font-weight:600}.ok{background:#d6f0e0;color:#10512d}.ko{background:#fbdcd9;color:#83150f}
+.bar{display:grid;grid-template-columns:9rem minmax(0,1fr) 3.8rem;gap:.8rem;align-items:center}.track{position:relative;height:1.7rem;background:var(--tint);border-radius:0 .3rem .3rem 0}.panel .track{background:#fff;height:1.2rem}
+.track i{position:absolute;inset:0 auto 0 0;border-radius:0 .3rem .3rem 0;transition:width .5s}.track b{position:absolute;top:50%;height:2px;margin-top:-1px;background:var(--ink);transition:left .5s,width .5s}.track b::before,.track b::after{content:"";position:absolute;top:-5px;width:2px;height:12px;background:var(--ink)}.track b::after{right:0}
+.track s{position:absolute;inset:-4px auto -4px 0;border-right:3px dashed var(--mute)}
+.m{font-weight:600}.m::before{content:"";display:inline-block;width:.75em;height:.75em;border-radius:50%;background:var(--c);margin-right:.45em}
+nav{position:fixed;inset:auto 0 0;height:3.6rem;background:var(--deep);color:#fff;display:flex;align-items:center;gap:.5rem;padding:0 1rem;z-index:5}
+nav button{background:none;border:0;border-radius:.4rem;min-width:2.75rem;height:2.75rem;font-weight:600}nav button:hover{background:var(--berry)}nav button:disabled{opacity:.35}nav>button{flex:none}
+#tape{flex:1;display:flex;height:2.1rem;background:#f3e5c0;border-radius:.2rem;overflow:hidden}
+#tape button{flex:1;min-width:0;height:100%;border-radius:0;color:var(--ink);font-size:max(11px,.72rem);padding:0;display:grid;align-content:end;justify-items:center;background:linear-gradient(var(--ink),var(--ink)) 100% 0/1.5px 45% no-repeat,linear-gradient(var(--ink),var(--ink)) 50% 0/1px 25% no-repeat}
+#tape button.done{background-color:var(--tape)}#tape button.now{background-color:var(--ink);color:var(--tape)}
+#count{display:none;margin:auto}
+dialog{border:0;border-radius:1rem;padding:1.5rem;max-width:min(62rem,94vw);width:100%;max-height:86vh;color:var(--ink)}dialog::backdrop{background:rgba(42,15,24,.6)}
+#map>ol{columns:2;gap:2rem;list-style:none;padding:0;margin:.5rem 0}#map ol h3{margin:.7rem 0 .2rem;color:var(--berry);break-after:avoid}#map li{break-inside:avoid;margin:0}#map li button{background:none;border:0;padding:.35rem .3rem;text-align:left;border-radius:.3rem;width:100%}#map li button:hover{background:var(--tint)}
+#notes{position:fixed;inset:auto 0 3.6rem;background:#fff8e2;color:var(--ink);padding:1rem max(4vw,16px);border-top:3px solid var(--tape);z-index:4;max-height:38vh;overflow:auto;font-size:1.1rem}
+canvas{display:block;width:100%;height:100%}.glass{position:relative;border-radius:50% 50% .8rem .8rem/22% 22% .8rem .8rem;overflow:hidden;background:linear-gradient(105deg,#e9eff0,#fff 45%,#dfe8ea);border:.7rem solid var(--tape);box-shadow:0 0 0 .15rem #a87b00}
+#s1{padding:0;background:repeating-linear-gradient(90deg,#6e0f2c 0,#8a1538 2.2vw,#a11c45 3.6vw,#8a1538 4.6vw,#6e0f2c 6.4vw)}
+#s1.on{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:0}#s1 .words{background:var(--berry);padding:1rem 3rem 1rem max(4vw,16px);display:grid;gap:1rem;align-content:center}#s1 .room{display:grid;place-items:center;padding:1.4rem}#s1 .glass{height:min(80vh,46rem);aspect-ratio:.64;max-width:100%}
+#s2 .talk{gap:.4rem}#s2 .panel{padding:.8rem 1rem}#s2 .cards,#s11 .cards,#l4 .cards{gap:.3rem}#s2 figure,#s11 figure{width:3.6rem}#s9 td{padding:.25rem .7rem}#s12 td{padding:.3rem .5rem}#a12 td:nth-child(-n+2),#k12 .num{white-space:nowrap}#a12 table{font-size:.92rem}#a12 td:last-child{line-height:1.95!important}#l4 figure{width:3.75rem}#x4 .btn{padding:.35rem .6rem;min-height:2.2rem}.line{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:1rem}.st{border:2px solid var(--line);border-radius:.8rem;padding:.7rem .9rem;display:grid;gap:.45rem;align-content:start;min-height:9.4rem;transition:border-color .3s,opacity .3s}.st.wait{opacity:.25}.st.hot{border-color:var(--berry)}.st h3 span{color:var(--berry)}
+pre{margin:0;font:500 max(12px,.86rem)/1.45 ui-monospace,Consolas,monospace;white-space:pre-wrap;overflow-wrap:anywhere}
+.steps{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:.4rem}.steps button{border:0;background:var(--tint);border-top:.5rem solid var(--line);padding:.7rem .6rem;text-align:left;font-weight:600;line-height:1.2;display:grid;gap:.3rem;align-content:start;min-height:5.6rem}.steps button[aria-pressed=true]{border-top-color:var(--tape);background:var(--berry);color:#fff}
+.pick{display:grid;gap:.4rem;align-content:start}.pick button{text-align:left;border:0;background:var(--tint);border-radius:.5rem;padding:.6rem .8rem;font-weight:600}.pick button[aria-pressed=true]{background:var(--berry);color:#fff}
+.dots{display:flex;flex-wrap:wrap;gap:.35rem}.dots i{width:1.05rem;height:1.05rem;border-radius:50%;background:var(--line);transition:background .4s}#d15{gap:.6rem}#d15 i{width:1.9rem;height:1.9rem}
+table{border-collapse:collapse;width:100%}th,td{text-align:left;padding:.45rem .7rem;border-bottom:1.5px solid var(--line);vertical-align:top}thead th{border-bottom-color:var(--ink)}
+details{border-bottom:1.5px solid var(--line);padding:.55rem 0}summary{font-weight:600;font-size:1.15rem;cursor:pointer}details p{padding:.4rem 0 .3rem 1.1rem;font-size:1.1rem}
+input[type=range]{width:100%;accent-color:var(--berry);height:2.2rem}
+.seg{display:flex;height:3rem;border-radius:.4rem;overflow:hidden;color:#fff;font-weight:600}.seg div{display:grid;place-items:center;overflow:hidden;white-space:nowrap;transition:width .25s}
+svg text{font-family:inherit;fill:var(--ink)}iframe{width:100%;flex:1;min-height:24rem;border:0;border-radius:.8rem;background:#060b18}
+.flip{border:0;text-align:left;min-height:11rem;width:100%}.flip b{font-size:1.4rem;font-weight:800;line-height:1.2}.flip[aria-expanded=true]{background:#ffe69a}.flip span{font-size:1.15rem}
+.check{display:flex;gap:.8rem;border-radius:.4rem;padding:.35rem .7rem;opacity:.45}.check b{flex:0 0 11rem}.check em{margin-left:auto;font-style:normal;font-weight:600}.check.no{opacity:1;color:var(--mute)}.check.hit{opacity:1;background:var(--E1);color:#fff}
+.wide19{grid-template-columns:minmax(0,22rem) minmax(0,1fr)}@media(max-width:900px){.wide19{grid-template-columns:minmax(0,1fr)}#s12 .side{grid-template-columns:minmax(0,1fr)!important}h1{font-size:2.3rem}h2{font-size:1.6rem}.two,.side,.list,.three,.four,.line,#s1.on{grid-template-columns:minmax(0,1fr)}#s12 .four,#s7 .four,.steps{grid-template-columns:repeat(2,minmax(0,1fr))}#tape{display:none}#count{display:block}#map>ol{columns:1}.bar{grid-template-columns:7.4rem minmax(0,1fr) 3.4rem;gap:.5rem}#s1 .words{padding:1.6rem 16px}#s1 .glass{height:30rem}table{font-size:13px}th,td{padding:.4rem .3rem}nav .wide{display:none}.check b{flex-basis:8rem}.say{flex-wrap:wrap}.say input{flex-basis:100%}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+@media print{html,body{overflow:visible;height:auto}section{position:static;display:flex!important;flex-direction:column;gap:1rem;break-after:page}nav,#notes{display:none!important}}
+</style>
+</head>
+<body>
+
+<section id="s1" class="berry" data-c="The idea" data-t="Welcome" data-n="Introduce the team and the idea in one sentence: you talk to the mirror, and it dresses you. Type a request, or press one of the examples, so people see it work in the first minute. The figure is a drawing: it shows colour and pattern, not fit.">
+  <div class="words">
+    <h1>A fitting-room mirror that understands what you say</h1>
+    <p class="lead">Tell it what to wear. The answer comes from our own language engine, running inside this page.</p>
+    <form class="say" id="f1"><input id="i1" aria-label="Tell the mirror what to wear" placeholder="try on black jeans and a white shirt" autocomplete="off"><button class="btn main">Say it</button></form>
+    <div class="row" id="x1"></div>
+    <p id="a1" aria-live="polite" style="min-height:3.2em"></p>
+    <p class="small" style="color:#ffdfe6">Gasser Ehab, Yassin Ahmed, Seif Ashraf, Hana Ahmed, Salma Sameh<br>ICE 354 Natural Language Processing, supervised by Dr. Ahmed Magdy<br>Faculty of Engineering, Suez Canal University</p>
+  </div>
+  <div class="room"><div class="glass"><canvas id="c1" role="img" aria-label="A mannequin in a mirror wearing the chosen clothes"></canvas></div></div>
+</section>
+
+<section id="s2" data-c="The idea" data-t="The problem" data-n="Press Next request three times. The left side keeps the conversation; the right side forgets it after every sentence. Only the first request works on both sides. This is why the project is about context, not only about single sentences.">
+  <header><h2>Shoppers speak in short requests that only make sense in context</h2><p>The same requests go to two copies of our engine. One remembers, the other forgets after every sentence.</p></header>
+  <div class="row" id="b2"><button class="btn main" id="n2">Next request</button><button class="btn" id="r2">Start again</button></div>
+  <div class="fill two"><div class="panel stack"><h3>With memory</h3><div class="talk" id="m2"></div></div><div class="panel stack"><h3>Without memory</h3><div class="talk" id="o2"></div></div></div>
+</section>
+
+<section id="s3" data-c="The idea" data-t="Four questions" data-n="These are the research questions from the proposal. Ask the audience to guess before you reveal each answer. The details come later, in the results part.">
+  <header><h2>The project asks four research questions</h2><p>Guess first, then press a card to see what we found.</p></header>
+  <div class="fill two" id="q3"></div>
+</section>
+
+<section id="s4" data-c="How it works" data-t="Inside one request" data-n="This is the most important slide. Follow one sentence through six stations. Use the examples in order, because the second one needs the memory made by the first. Station 2 is the job of the models; stations 4 and 5 are the dialogue manager.">
+  <header><h2>Follow one sentence through the whole system</h2></header>
+  <form class="say" id="f4"><input id="i4" aria-label="A request to follow" placeholder="show me black shirts under 800 pounds" autocomplete="off"><button class="btn main">Follow it</button><button type="button" class="btn" id="r4">Clear memory</button></form>
+  <div class="row" id="x4"></div><div class="line" id="l4"></div>
+</section>
+
+<section id="s5" data-c="How it works" data-t="Project steps" data-n="Walk through the eight steps. Each one produced files that are in the repository, so the work can be repeated. Say which step was hardest for you.">
+  <header><h2>We built it in eight steps, and each step left files anyone can check</h2><p>Press a step.</p></header>
+  <div class="steps" id="b5"></div><div class="panel three" id="d5" aria-live="polite" style="min-height:14rem;gap:2rem"></div>
+</section>
+
+<section id="s6" data-c="How it works" data-t="Intents and slots" data-n="An intent is what the person wants. A slot is a detail inside the sentence. Choose an intent and read its example. The same list of values is shared by the data, the rules, the models and the dialogue manager.">
+  <header><h2>Every request becomes one of 8 intents plus up to 15 kinds of detail</h2></header>
+  <div class="fill list"><div class="pick" id="b6"></div><div class="stack" id="d6"></div></div>
+</section>
+
+<section id="s7" data-c="How it works" data-t="The data" data-n="Be open about this: the text is generated from templates, and the templates were drafted with an AI assistant. Press New sentence to see real sentences from our corpus. Then use the split buttons to show why we split by template: with a random split, the test would contain near copies of the training sentences.">
+  <header><h2>1,629 labelled sentences come from 273 templates, so we split by template</h2><p>All of this text is synthetic. An AI assistant drafted the templates, and the labels are known by construction.</p></header>
+  <div class="fill two" style="flex:none">
+    <div class="panel stack"><h3>One template, many sentences</h3><p><code id="m7"></code></p><p class="sent" id="u7" aria-live="polite" style="min-height:2.1em"></p><p class="small mute" id="g7"></p><div class="row"><button class="btn main" id="n7">New sentence</button><button class="btn" id="t7">Next template</button></div></div>
+    <div class="panel stack"><h3>Why the split matters</h3><div class="row"><button class="btn" id="a7">Split sentences at random</button><button class="btn" id="b7">Split by template</button></div><div id="v7"></div><p id="w7" aria-live="polite" style="min-height:3em"></p></div>
+  </div>
+  <div class="four"><div><div class="big">1,116</div>training sentences, 185 templates</div><div><div class="big">250</div>validation sentences, 45 templates</div><div><div class="big">254</div>test sentences, 42 templates</div><div><div class="big">162</div>outside requests</div></div>
+</section>
+
+<section id="s8" data-c="The models" data-t="E1: rules" data-n="The simplest model. It looks words up in our list and then checks rules in order until one fits. Use the velvet example to show its weakness: it cannot see words that are not in the list. The time shown is measured live in this browser.">
+  <header><h2><span style="color:var(--E1)">E1</span> looks words up in a list, then checks rules in order</h2><p>No training. It is fast and easy to explain, but it only knows the words we wrote down.</p></header>
+  <form class="say" id="f8"><input id="i8" aria-label="A sentence for the rules" autocomplete="off"><button class="btn main">Run the rules</button></form><div class="row" id="x8"></div>
+  <div class="fill two"><div class="stack"><p class="sent" id="s8o"></p><table><thead><tr><th>Words found</th><th>Kind of detail</th><th>Standard value</th></tr></thead><tbody id="t8"></tbody></table><p class="small mute" id="k8"></p></div><div class="stack tight"><h3>The checks, in order (simplified)</h3><div id="o8" class="stack tight"></div></div></div>
+</section>
+
+<section id="s9" data-c="The models" data-t="E2: classical learning" data-n="Two classical models. Both turn the sentence into counts of small pieces. Logistic regression or a support vector machine then chooses the intent. A conditional random field labels each word by looking at the word and its neighbours. Press a word to see its clues.">
+  <header><h2><span style="color:var(--E2a)">E2a</span> and <span style="color:var(--E2b)">E2b</span> learn from small pieces of text</h2></header>
+  <form class="say" id="f9"><input id="i9" aria-label="A sentence to cut into pieces" autocomplete="off"><button class="btn main">Cut it up</button></form>
+  <div class="fill two">
+    <div class="panel stack"><h3>Choosing the intent: TF-IDF and a classifier</h3><p>The sentence becomes counts of words, word pairs and 2 to 5 letter pieces. Pieces that are rare across the training text count more.</p><p id="c9"></p><div class="row" id="g9" style="gap:.3rem"></div><ul><li><b style="color:var(--E2a)">E2a</b> uses logistic regression, which gives every piece a weight for each intent.</li><li><b style="color:var(--E2b)">E2b</b> uses a linear support vector machine, which looks for the widest gap between intents.</li></ul></div>
+    <div class="panel stack"><h3>Finding the details: a conditional random field</h3><p>It labels all the words together, so each label also depends on the one before it. Press a word to see some of the clues it uses. E2a and E2b share this part.</p><div class="row" id="w9"></div><table><tbody id="t9"></tbody></table></div>
+  </div>
+</section>
+
+<section id="s10" data-c="The models" data-t="E3: DistilBERT" data-n="The neural model. It starts from DistilBERT, which has already read a lot of English, and we fine-tune it on our corpus. One pass gives both the intent and the labels. Show the velvet example: it finds jumpsuit and gala, which are not in our list, but calls velvet a colour. The answers were recorded from our saved model with seed 0.">
+  <header><h2><span style="color:var(--E3)">E3</span> fine-tunes DistilBERT to find intent and details together</h2><p>It starts from a network that has already read a lot of English (66 million parameters). These are its recorded answers (seed 0).</p></header>
+  <div class="row" id="x10"></div>
+  <div class="fill side"><div class="stack"><h3>1. The sentence is cut into word pieces</h3><div class="row" id="p10" style="gap:.3rem"></div><h3>2. Each word gets a label: B starts a detail, I continues it, O is nothing</h3><div class="row" id="w10"></div><p id="r10" class="lead" style="min-height:3em"></p><h3>How we trained it</h3><p>Both tasks share one loss. We chose the learning rate on validation data, stopped early, and trained it 5 times with different random seeds to see how much luck matters. Each run took 9 to 19 minutes.</p></div>
+  <div class="panel stack"><h3>3. The first piece, [CLS], decides the intent</h3><div id="b10" class="stack tight"></div></div></div>
+</section>
+
+<section id="s11" data-c="The models" data-t="E4: the memory" data-n="The dialogue manager is not a learned model. It is a clear, repeatable program that keeps six facts. Run the examples from left to right and watch which boxes change. Undo goes back one step, which is also how users correct a misunderstanding.">
+  <header><h2>E4 keeps six facts in memory, so “the second one” has a meaning</h2><p>The dialogue manager follows fixed steps over a made-up catalogue of 480 items. The same request in the same state always gives the same answer.</p></header>
+  <form class="say" id="f11"><input id="i11" aria-label="Talk to the dialogue manager" autocomplete="off"><button class="btn main">Say it</button><button type="button" class="btn" id="u11">Undo</button></form><div class="row" id="x11"></div>
+  <div class="fill side"><div class="line" id="m11" style="grid-template-columns:repeat(2,minmax(0,1fr))"></div><div class="panel talk" id="t11" style="align-content:start" aria-live="polite"></div></div>
+</section>
+
+<section id="s12" data-c="The models" data-t="Beat the models" data-n="A game for the audience. Each request comes from the outside test set of 162 and is picked at random, so it is not chosen to make any model look good. Guess the intent, then compare. Some labels are debatable: an AI assistant mapped the detail labels and no person has reviewed them.">
+  <header><h2>Can you beat the models on our outside test?</h2><p>The page picks one of the 162 outside requests at random. What does the shopper want?</p></header>
+  <p id="q12" style="font-size:1.8rem;font-weight:600;line-height:1.3;max-width:none"></p><div class="four" id="b12" style="gap:.6rem"></div>
+  <div class="fill side" style="grid-template-columns:minmax(0,2fr) minmax(0,1fr)"><div class="stack" id="a12" aria-live="polite"></div><div class="panel stack"><h3>Intents right so far</h3><div id="k12" class="stack tight"></div><div class="row"><button class="btn main" id="n12">Next request</button></div></div></div>
+</section>
+
+<section id="s13" data-c="The results" data-t="How we score" data-n="Change the model's answer by pressing the buttons. One missed detail lowers slot F1 a little, but the whole request is then wrong. That explains why whole-request scores are always the lowest numbers in the results.">
+  <header><h2>One small mistake can spoil a whole request</h2><p>Imagine a model answers this request. Press the parts to change its answer and watch the scores.</p></header>
+  <div class="fill two"><div class="stack"><p class="sent" id="t13" style="font-size:1.9rem"></p><div class="stack" id="b13"></div><p class="mute">We give every score with a 95% interval. On our own test we resample whole templates, not sentences, because sentences from one template succeed or fail together.</p></div>
+  <div class="stack"><div class="panel"><div class="big num" id="i13"></div><b>Intent accuracy</b><br>Was the goal right?</div><div class="panel"><div class="big num" id="s13f"></div><b>Slot F1</b><br>How many details were found with exactly the right words, and how many marks were right?</div><div class="panel"><div class="big num" id="f13"></div><b>Whole request (frame accuracy)</b><br>Were the intent and every detail right at once?</div></div></div>
+</section>
+
+<section id="s14" data-c="The results" data-t="Who wins?" data-n="Start on Our own templates: the rules win. Then press Outside requests: every model drops and the rules drop most, so the order changes. The dashed line marks the score on our own templates. Use the list on the right for what we can really claim.">
+  <header><h2 id="h14" style="min-height:1.1em"></h2></header>
+  <div class="row"><button class="btn" data-set="home">Our own templates</button><button class="btn" data-set="away">Outside requests</button></div><div class="row" id="b14"></div>
+  <div class="fill side"><div class="stack" id="c14" style="gap:1.3rem"></div><div class="panel stack"><h3>Which gaps are clear?</h3><div id="g14" class="stack tight"></div></div></div>
+  <p class="small mute" style="max-width:110ch">Black lines are 95% intervals; a gap is clear when its own interval does not include zero. DistilBERT is the mean of 5 seeds. Our own templates: 254 sentences. Outside: 162 requests whose author is unconfirmed and whose labels no person has reviewed. Both sets are synthetic.</p>
+</section>
+
+<section id="s15" data-c="The results" data-t="New words" data-n="124 of the 664 details in the outside set use words that are not in our list, such as velvet or jumpsuit. The rules and the classical models find none of them. DistilBERT finds about half, because it knows English from before. The price is more wrong marks.">
+  <header><h2>Only DistilBERT notices words nobody taught it</h2><p>124 details in the outside requests use words missing from our list, such as “velvet” and “jumpsuit”. Each dot is one of them.</p></header>
+  <div class="row" id="b15"></div>
+  <div class="fill side"><div class="dots" id="d15" style="align-content:start"></div><div class="stack"><div class="panel"><div class="big num" id="n15"></div>of the new words found</div><div class="panel"><div class="big num" id="k15"></div>of the known words found</div><p id="t15" class="lead"></p></div></div>
+</section>
+
+<section id="s16" data-c="The results" data-t="Does memory help?" data-n="Press Memory off and Memory on. Without memory most turns fail, whatever the model. Then look at the lines: each mistake changes what later requests point to, so the share of perfect conversations falls turn by turn. These are 300 simulated conversations.">
+  <header><h2>Memory roughly triples success, but mistakes still add up</h2><p>300 simulated conversations with 1,652 turns. 65% of the turns cannot be done without memory.</p></header>
+  <div class="fill two"><div class="stack"><h3>Turns that end with the right action</h3><div class="row"><button class="btn" id="o16">Memory off</button><button class="btn" id="m16">Memory on</button></div><div id="c16" class="stack"></div><p class="small mute">With memory on, the earlier turns are assumed correct. DistilBERT uses one seed here, so small differences between models are not tested.</p></div>
+  <div class="stack"><h3>Conversations still perfect after each turn</h3><svg id="g16" style="width:100%;height:21rem" role="img" aria-label="Share of conversations with no mistake so far, by turn and model"></svg></div></div>
+</section>
+
+<section id="s17" data-c="The results" data-t="Should it ask?" data-n="We expected that asking a question when the model is unsure would help. It did not, with our scoring. Move the slider: on validation data the best setting was 0.95. On the test it removed some wrong actions but asked so many questions that the total value went down. Reporting this is part of honest research.">
+  <header><h2>Asking “what did you mean?” when unsure did not pay off</h2><p>DistilBERT asks a question when its confidence is below a limit. Move the limit (150 validation conversations).</p></header>
+  <div class="stack"><label for="r17"><b class="lead">Ask when confidence is below <span id="v17" class="num"></span></b></label><input type="range" id="r17" min="0" max="20" value="0"><div class="seg" id="s17b"></div><p id="u17" class="lead" aria-live="polite"></p></div>
+  <div class="fill two" style="flex:none"><div class="panel"><h3>On the test, with no limit</h3><div class="big num">0.768</div>value per turn. 11.3% of turns end in a wrong action.</div><div class="panel"><h3>On the test, with the limit from validation (0.95)</h3><div class="big num">0.709</div>value per turn. 8.7% end in a wrong action, but 11.7% become questions.</div></div><p class="mute">Value: +1 for a right action, −1 for a wrong one, 0 for a question. With other costs, the answer could change.</p>
+</section>
+
+<section id="s18" data-c="The mirror" data-t="Features" data-n="These parts turn the research into something you can use. We checked that they work; we did not measure their quality. Choose a feature to explain how it works and where it runs. The website needs no installation; the laptop version has the stronger models.">
+  <header><h2>Around the language engine, six features make it a mirror</h2><p>We checked that these work. We did not measure how good they are.</p></header>
+  <div class="fill list"><div class="pick" id="b18"></div><div class="stack"><div class="panel stack" id="d18" aria-live="polite" style="min-height:11rem"></div>
+  <table><thead><tr><th></th><th>Public website</th><th>Laptop version</th></tr></thead><tbody><tr><td>Language model</td><td>E1 rules, in the browser</td><td>E3 DistilBERT</td></tr><tr><td>Voice</td><td>The browser’s own service</td><td>Whisper, on the laptop</td></tr><tr><td>Clothes on a person</td><td>Live drawing on the camera picture</td><td>Generated picture, about 25 s for each garment</td></tr><tr><td>Needs</td><td>A browser</td><td>Our code and an NVIDIA graphics card for the photos</td></tr></tbody></table></div></div>
+</section>
+
+<section id="s19" data-c="The mirror" data-t="Photo try-on" data-n="This explains the picture generator on the laptop. Move the slider slowly. The picture here is a drawing that shows the idea; it is not output from CatVTON. The real one takes about 25 seconds for each garment. CatVTON may only be used for non-commercial work.">
+  <header><h2>The laptop version repaints the clothes in a photo</h2><p>Move the slider to go through the stages. This drawing explains the idea. It is not a result from the model.</p></header>
+  <div class="fill list wide19"><div style="height:min(60vh,34rem)"><canvas id="c19" role="img" aria-label="Drawing of the try-on stages"></canvas></div><div class="stack"><label for="r19"><b id="h19" style="font-size:1.5rem"></b></label><input type="range" id="r19" min="0" max="24" value="0"><p id="t19" class="lead" style="min-height:5em" aria-live="polite"></p>
+  <table><thead><tr><th>Ready-made model</th><th>Its job in the mirror</th></tr></thead><tbody><tr><td>SegFormer</td><td>Finds which pixels are clothes, skin, hair and face</td></tr><tr><td>CatVTON</td><td>Paints the chosen garment into that area (a diffusion model)</td></tr><tr><td>Whisper</td><td>Turns speech into text on the laptop</td></tr><tr><td>MediaPipe Pose</td><td>Finds 33 body points for the live drawing on the website</td></tr></tbody></table><p class="small mute">We use these four as they are. We did not train them.</p></div></div>
+</section>
+
+<section id="s20" data-c="The mirror" data-t="Try the mirror" data-n="The real website, running inside this slide. Press Load the mirror. Typed requests always work. For the camera, stand back until shoulders and hips are in the picture. If the room has no internet or the camera fails, use typing and the 3D figure.">
+  <header class="row" style="display:flex;justify-content:space-between"><h2>Now try the real mirror</h2><span class="row"><button class="btn main" id="l20">Load the mirror</button><a class="btn" href="index.html" target="_blank" rel="noopener">Open it in its own tab</a></span></header>
+  <div id="p20" class="fill" style="display:flex;flex-direction:column"><div class="three"><div class="panel stack"><h3 style="font-size:1.5rem">1. Ask</h3><p class="lead">“show me black shirts under 800 pounds”</p></div><div class="panel stack"><h3 style="font-size:1.5rem">2. Point</h3><p class="lead">“try the second one”, then “do you have it in white?”</p></div><div class="panel stack"><h3 style="font-size:1.5rem">3. Build an outfit</h3><p class="lead">“try on black jeans and a white shirt”</p></div></div></div>
+</section>
+
+<section id="s21" data-c="Honest ending" data-t="Privacy and ethics" data-n="Privacy was part of the design from the start. Be exact about the website: two kinds of data can leave the device, and we say so on the page and in the paper.">
+  <header><h2>The camera and microphone stay off until the person agrees</h2></header>
+  <div class="fill three">
+  <div class="panel stack"><h3 style="font-size:1.4rem">What we promise</h3><ul><li>We store no photos, video or audio, and train on none.</li><li>The mirror does not guess age, gender, health or anything else personal from looks or voice.</li><li>Typing always works instead of speaking.</li><li>Undo corrects a misunderstanding.</li></ul></div>
+  <div class="panel stack"><h3 style="font-size:1.4rem">What can leave the device</h3><ul><li>On the website, video from a phone camera travels encrypted to the mirror screen. If it cannot go directly, encrypted pictures pass through a public message service.</li><li>In some browsers, the speech service sends audio to the browser maker.</li></ul><p>On the laptop version, speech and photos are processed on the laptop.</p></div>
+  <div class="panel stack"><h3 style="font-size:1.4rem">What a preview is not</h3><p>Every try-on says that it is a virtual preview. It does not show size, guarantee fit or measure the body.</p></div></div>
+</section>
+
+<section id="s22" data-c="Honest ending" data-t="Limits and questions" data-n="Open the questions as they are asked. It is better to raise the limits yourselves than to have them pointed out.">
+  <header><h2>What we cannot claim yet, and questions you may ask</h2></header>
+  <div id="q22"></div>
+</section>
+
+<section id="s23" class="berry" data-c="Honest ending" data-t="Conclusion" data-n="Close with the three findings and the next step. Then leave this slide open during the questions.">
+  <header><h2 style="font-size:2.8rem">Three things we learned</h2></header>
+  <div class="three">
+  <div class="panel stack"><div class="big">1</div><h3 style="font-size:1.5rem">The best model depends on whose words you test</h3><p class="lead">Rules win on our own templates (0.95). On outside requests DistilBERT beats the rules, 0.77 to 0.69.</p></div>
+  <div class="panel stack"><div class="big">2</div><h3 style="font-size:1.5rem">Understanding one sentence is not enough</h3><p class="lead">Two thirds of simulated turns need memory, and only 39–65% of conversations finish without a mistake.</p></div>
+  <div class="panel stack"><div class="big">3</div><h3 style="font-size:1.5rem">No model is ready for real shoppers</h3><p class="lead">Only 21–27% of outside requests are fully understood, and we have not tested real people’s requests.</p></div></div>
+  <p style="font-size:1.3rem;max-width:80ch"><b>Next:</b> requests written by people who have not seen our templates, labels checked by two people, stronger models to compare with, and Arabic.</p>
+  <div class="row"><a class="btn main" href="index.html" target="_blank" rel="noopener">The mirror</a><a class="btn" href="documentation/paper/ICE354_paper.pdf" target="_blank" rel="noopener">The paper</a><a class="btn" href="https://github.com/Gasser-ehab/AI-Powered-Smart-Holographic-Virtual-Fitting-Room-Mirror" target="_blank" rel="noopener">Code and data</a></div>
+</section>
+
+<aside id="notes" hidden></aside>
+<nav aria-label="Slides"><button id="prev" aria-label="Previous slide">◀</button><button id="menu">Slides</button><div id="tape"></div><span id="count" class="num"></span><button id="note" class="wide" title="Speaker notes (N)">Notes</button><button id="full" class="wide" title="Full screen (F)">Full screen</button><button id="next" aria-label="Next slide">▶</button></nav>
+<dialog id="map" aria-label="All slides"><div class="row" style="justify-content:space-between"><h3 style="font-size:1.4rem">All slides</h3><button class="btn" id="shut">Close</button></div><ol></ol><p class="small mute">Keys: arrows or space to move, M for this list, N for speaker notes, F for full screen.</p></dialog>
+
+<script>/*ENGINE*/</script>
+<script>/*GARMENTS*/</script>
+<script type="module">
+const DATA = /*DATA*/null;
+/*DRESS*/
+const { FashionAssistant, RuleBasedNLU, CATALOG, ONT, normalizeText, tokenize, frameFrom } = globalThis.FashionEngine;
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+const ITEM = new Map(CATALOG.map((i) => [i.id, i]));
+const NAMES = { E1: "E1 rules", E2a: "E2a logistic", E2b: "E2b SVM", E3: "E3 DistilBERT" }, KEYS = Object.keys(NAMES);
+const pct = (x) => `${Math.round(x * 100)}%`, f3 = (x) => x.toFixed(3);
+const INTENTS = {
+  SEARCH_CLOTHING: ["Search for clothes", "black shirts under 500 pounds", "Looks in the catalogue and shows up to five items."],
+  TRY_ON_ITEM: ["Try something on", "put the second one on me", "Shows the item on the person or the 3D figure."],
+  CHANGE_ATTRIBUTE: ["Change the item", "do you have it in white?", "Finds the closest item with the new colour, size, style or material."],
+  FILTER_PRICE: ["Change the price", "something cheaper", "Searches again with a new price limit."],
+  RECOMMEND_OUTFIT: ["Suggest an outfit", "what goes with these jeans?", "Suggests items from categories that go with it."],
+  COMPARE_ITEMS: ["Compare items", "which is better, the first or the third?", "Puts the items side by side."],
+  SELECT_ITEM: ["Choose an item", "I'll take the third", "Makes that item the current one."],
+  SMALL_TALK_HELP: ["Small talk and help", "what can you do?", "Answers without touching the catalogue."],
+};
+const iname = (k) => INTENTS[k]?.[0] ?? k;
+const SLOT = { CATEGORY: ["garment", "g"], COLOR: ["colour", "g"], STYLE: ["style", "g"], SIZE: ["size", "g"], MATERIAL: ["material", "g"], PATTERN: ["pattern", "g"],
+  PRICE_MIN: ["lowest price", "p"], PRICE_MAX: ["highest price", "p"], PRICE_RELATIVE: ["cheaper or dearer", "p"], ITEM_POSITION: ["position", "r"], ITEM_REFERENCE: ["pointing word", "r"],
+  SEASON: ["season", "u"], OCCASION: ["occasion", "u"], ATTRIBUTE_TARGET: ["which feature", "o"], PREFERENCE: ["like or dislike", "o"] };
+const val = (v) => v === null || v === undefined ? "not in our list" : Array.isArray(v) ? v.map(val).join(", ") : typeof v === "object" ? ("amount" in v ? `${v.amount} ${v.currency}` : Object.entries(v).map(([k, x]) => `${k} ${val(x)}`).join(", ")) : String(v);
+
+/** Text with its details marked. spans: [start, end, label] */
+function mark(text, spans, cls = () => "") {
+  let out = "", at = 0;
+  for (const [s, e, l] of [...spans].sort((a, b) => a[0] - b[0])) {
+    if (s < at) continue;
+    out += esc(text.slice(at, s)) + `<span class="mk ${SLOT[l][1]} ${cls(s, e, l)}">${esc(text.slice(s, e))}<small>${SLOT[l][0]}</small></span>`; at = e;
+  }
+  return out + esc(text.slice(at));
+}
+const trio = (ss) => ss.map((s) => [s.start, s.end, s.label]);
+const cards = (items) => `<div class="cards">${items.map((i, n) => `<figure><img alt="" src="${garmentImage(i)}">${items.length > 1 ? n + 1 + ". " : ""}${esc(i.color)} ${esc(i.category)}<br>${Math.round(i.price)} EGP</figure>`).join("")}</div>`;
+const FAILED = new Set(["UNRESOLVED", "CLARIFY", "NOT_IN_CATALOG"]);
+/** The engine's reply without the item listing (the cards show it) and without the repeated preview notice. */
+function brief(r) {
+  if (["SEARCH", "FILTER", "COMPARE", "RECOMMEND"].includes(r.action.kind) && r.items.length) return r.reply.split(": ")[0] + ":";
+  return r.reply.split(" This is a virtual preview only.")[0];
+}
+const bubble = (r) => `<div class="b1 ${FAILED.has(r.action.kind) ? "no" : ""}">${esc(brief(r))}${r.items.length && !FAILED.has(r.action.kind) ? cards(r.items) : ""}</div>`;
+const chips = (box, list, go) => { box.innerHTML = list.map((t) => `<button type="button" class="btn">${esc(t)}</button>`).join(""); [...box.children].forEach((b, i) => (b.onclick = () => go(list[i], i))); };
+const form = (f, i, go) => $(f).addEventListener("submit", (e) => { e.preventDefault(); const t = $(i).value.trim() || $(i).placeholder; if (t) go(t); });
+const press = (box, on) => [...box.children].forEach((b, i) => b.setAttribute("aria-pressed", String(i === on)));
+
+// ---------------------------------------------------------------- mannequin in a 600 x 900 space
+function pose(t = 0) {
+  const s = Math.sin(t / 900) * 7, p = Array(33).fill([300, 112]);
+  Object.assign(p, { 0: [300, 118], 2: [315, 102], 5: [285, 102], 7: [337, 110], 8: [263, 110], 9: [311, 140], 10: [289, 140], 11: [368, 232], 12: [232, 232],
+    13: [396 + s * .5, 350], 14: [204 + s * .5, 350], 15: [408 + s, 462], 16: [192 + s, 462], 23: [330, 474], 24: [270, 474], 25: [335, 642], 26: [265, 642], 27: [337, 800], 28: [263, 800],
+    29: [336, 826], 30: [264, 826], 31: [354, 838], 32: [246, 838] });
+  return p;
+}
+function body(x, p) {
+  const g = x.createLinearGradient(180, 0, 420, 0); g.addColorStop(0, "#b8a595"); g.addColorStop(.4, "#efe3d6"); g.addColorStop(1, "#c3b0a0");
+  x.fillStyle = "rgba(42,15,24,.16)"; x.beginPath(); x.ellipse(300, 846, 130, 16, 0, 0, 7); x.fill();
+  x.strokeStyle = x.fillStyle = g; x.lineCap = x.lineJoin = "round";
+  const limb = (a, w) => { x.lineWidth = w; x.beginPath(); a.forEach((i, n) => (n ? x.lineTo(...p[i]) : x.moveTo(...p[i]))); x.stroke(); };
+  limb([23, 25], 62); limb([24, 26], 62); limb([25, 27], 42); limb([26, 28], 42); limb([27, 31], 30); limb([28, 32], 30);
+  limb([11, 13], 40); limb([12, 14], 40); limb([13, 15], 30); limb([14, 16], 30);
+  x.beginPath(); x.moveTo(276, 205); x.quadraticCurveTo(232, 208, 220, 236); x.quadraticCurveTo(250, 330, 246, 390); x.quadraticCurveTo(236, 440, 232, 500);
+  x.lineTo(368, 500); x.quadraticCurveTo(364, 440, 354, 390); x.quadraticCurveTo(350, 330, 380, 236); x.quadraticCurveTo(368, 208, 324, 205); x.closePath(); x.fill();
+  x.fillRect(278, 150, 44, 62); x.beginPath(); x.ellipse(300, 112, 40, 52, 0, 0, 7); x.fill();
+  for (const i of [15, 16]) { x.beginPath(); x.ellipse(p[i][0], p[i][1] + 18, 13, 22, 0, 0, 7); x.fill(); }
+}
+const frameOf = (cv) => { const k = Math.min(cv.width / 600, cv.height / 900); return [k, 0, 0, k, (cv.width - 600 * k) / 2, (cv.height - 900 * k) / 2]; };
+/** The clothes alone, on a transparent canvas the size of cv. */
+const layer = document.createElement("canvas");
+function clothes(cv, worn, t = 0) {
+  layer.width = cv.width; layer.height = cv.height; const y = layer.getContext("2d"); y.setTransform(...frameOf(cv)); drawOutfit(y, pose(t), outfitOf(worn)); return layer;
+}
+function paint(cv, worn, t = 0) {
+  const d = Math.min(2, devicePixelRatio || 1), w = Math.round(cv.clientWidth * d), h = Math.round(cv.clientHeight * d);
+  if (!w || !h) return false;
+  if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; }
+  const x = cv.getContext("2d"); x.setTransform(1, 0, 0, 1, 0, 0); x.clearRect(0, 0, w, h); x.setTransform(...frameOf(cv)); body(x, pose(t)); x.setTransform(1, 0, 0, 1, 0, 0);
+  if (worn.length) x.drawImage(clothes(cv, worn, t), 0, 0);
+  return true;
+}
+
+const enter = {}, leave = {}, still = matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+// ---------------------------------------------------------------- 1 welcome
+{ const bot = new FashionAssistant(), worn = []; let raf = 0;
+  const say = (t) => { const r = bot.turn(t), k = r.action.kind, n = worn.length; $("i1").value = t;
+    if (["TRY_ON", "MODIFY", "SELECT"].includes(k)) worn.push(...r.items);
+    if (k === "RECOMMEND") { const used = new Set([slotOf(r.active_item?.category)]); r.items.forEach((i) => { const s = slotOf(i.category); if (!used.has(s)) { used.add(s); worn.push(i); } }); }
+    $("a1").textContent = brief(r) + (worn.length === n && r.items.length && !FAILED.has(k) ? " " + r.items.map((i, n) => `${n + 1}. ${i.color} ${i.style} ${i.category}`).join(", ") + ". Now say “try the second one”." : ""); if (still) paint($("c1"), worn); };
+  form("f1", "i1", say); chips($("x1"), ["try on black jeans and a white shirt", "try on a red dress", "try on a blue jacket", "show me green hoodies"], say);
+  say("try on black jeans and a white shirt");
+  const loop = (t) => { paint($("c1"), worn, t); if (!still) raf = requestAnimationFrame(loop); };
+  enter.s1 = () => { cancelAnimationFrame(raf); raf = requestAnimationFrame(loop); }; leave.s1 = () => cancelAnimationFrame(raf); }
+
+// ---------------------------------------------------------------- 2 the problem
+{ const list = ["show me black shirts", "try the second one", "do you have it in white?", "something cheaper"]; let bot, n;
+  const step = () => { document.querySelectorAll("#s2 .b1 .cards").forEach((c) => c.remove()); const t = list[n++], u = `<div class="u1">${esc(t)}</div>`; $("m2").insertAdjacentHTML("beforeend", u + bubble(bot.turn(t))); $("o2").insertAdjacentHTML("beforeend", u + bubble(new FashionAssistant().turn(t)));
+    $("n2").disabled = n >= list.length; if (n > 1) $("m2").lastChild.scrollIntoView({ block: "nearest" }); };
+  const reset = () => { bot = new FashionAssistant(); n = 0; $("m2").innerHTML = $("o2").innerHTML = ""; step(); };
+  $("n2").onclick = step; $("r2").onclick = reset; reset(); }
+
+// ---------------------------------------------------------------- 3 research questions
+{ const qs = [["How well can different methods recognise what a shopper wants?", "On our own templates, 79–95% of intents are right. On outside requests this falls to 69–77%, and the order of the models changes."],
+    ["Does a transformer beat rules and classical learning?", "For intents on outside requests it clearly beats the rules and E2a, but not E2b. For details it is worse overall, yet it is the only model that finds new words."],
+    ["Does remembering the conversation help?", "Yes. 65% of simulated turns cannot be done without it. With memory, 84–92% of turns succeed."],
+    ["What are the trade-offs between accuracy, task success and speed?", "Speed does not separate them: every model typically answers in under 30 thousandths of a second on a laptop processor. Accuracy, and mistakes that add up over a conversation, do."]];
+  $("q3").innerHTML = qs.map(([q]) => `<button class="panel stack flip" aria-expanded="false"><b>${q}</b><span class="mute">Show the answer</span></button>`).join("");
+  [...$("q3").children].forEach((b, i) => (b.onclick = () => { const on = b.getAttribute("aria-expanded") !== "true"; b.setAttribute("aria-expanded", on); b.lastChild.textContent = on ? qs[i][1] : "Show the answer"; b.lastChild.className = on ? "" : "mute"; })); }
+
+// ---------------------------------------------------------------- 4 inside one request
+{ let bot = new FashionAssistant(), run = 0;
+  const ex = ["show me black shirts under 800 pounds", "try the second one", "do you have it in white?", "what goes with it?", "compare the first and the second"];
+  const nm = (id) => (ITEM.has(id) ? esc(`${ITEM.get(id).color} ${ITEM.get(id).category}`) : "none");
+  const show = async (t) => { const id = ++run; $("i4").value = t; const before = bot.state(), r = bot.turn(t), fr = frameFrom(r.nlu.intent, t, r.nlu.slots), after = r.state;
+    const said = (g) => g.kind === "position" ? `position ${g.value === -1 ? "last" : g.value}` : g.kind === "category" ? `the ${g.value}` : { current: "“it”", other: "“the other one”", previous: "“the previous one”", all: "“these”" }[g.value] ?? g.value;
+    const mem = `<p>On screen: ${before.last_results.length ? before.last_results.length + " items" : "nothing"}. Current item: ${nm(before.active_item)}.</p><p>${fr.targets.length ? `The request points at ${esc(fr.targets.map(said).join(" and "))}. ${r.action.kind === "UNRESOLVED" ? "Memory has nothing that fits, so the mirror must ask." : "Memory turns that into an item."}` : "This request points at nothing, so it does not need memory."}</p>`;
+    const want = Object.entries(fr.constraints).map(([k, v]) => `${k.replace("_", " ")}: ${val(v)}`);
+    const st = [["1. Clean the words", `<div class="row" style="gap:.25rem">${tokenize(normalizeText(t)).map((k) => `<span class="tok">${esc(k.text)}</span>`).join("")}</div>`],
+      ["2. Understand", `<p>Intent: <b>${iname(r.nlu.intent)}</b></p><p style="line-height:2.2">${mark(t, trio(r.nlu.slots))}</p>`],
+      ["3. Write an order", `<pre>${esc([`action: ${fr.type}`, ...want, ...fr.targets.map((g) => `target: ${g.kind} ${g.value}`)].join("\n"))}</pre>`],
+      ["4. Look in memory", mem], ["5. Act on the catalogue", r.items.length ? cards(r.items) : "<p>Nothing to show.</p>"],
+      ["6. Answer and remember", `<p>${esc(brief(r).replace(/:$/, "."))}</p><p class="mute">Now on screen: ${after.last_results.length} items. Current item: ${nm(after.active_item)}.</p>`]];
+    $("l4").innerHTML = st.map(([h, b]) => `<div class="st wait"><h3>${h}</h3>${b}</div>`).join("");
+    for (const el of [...$("l4").children]) { if (id !== run) return; el.classList.remove("wait"); el.classList.add("hot"); if (!still) await new Promise((k) => setTimeout(k, 450)); el.classList.remove("hot"); } };
+  form("f4", "i4", show); chips($("x4"), ex, show); $("r4").onclick = () => { bot = new FashionAssistant(); show(ex[0]); }; let first = true; enter.s4 = () => { if (first) { first = false; show(ex[0]); } }; }
+
+// ---------------------------------------------------------------- 5 project steps
+{ const G = "https://github.com/Gasser-ehab/AI-Powered-Smart-Holographic-Virtual-Fitting-Room-Mirror/blob/main/";
+  const S = [["Plan", "We checked the starting material, read related work and fixed the research questions before writing code.", "A research plan with the experiments and the risks", "documentation/00_audit_and_research_plan.md"],
+    ["Define the language", "We listed 8 intents, 15 kinds of detail and their standard values, with rules for unclear cases.", "One ontology file that every part of the system reads", "configs/ontology.yaml"],
+    ["Make the data", "273 templates were filled in, then varied with polite forms, typing mistakes and speech-style text. A check removed 9 near copies of training sentences.", "1,629 labelled sentences, split by template", "documentation/dataset_card.md"],
+    ["Build baselines", "Hand-written rules (E1) and classical learning (E2a, E2b) set the score to beat.", "Scores, errors and intervals for three models", "documentation/stage3_baselines_report.md"],
+    ["Train DistilBERT", "We chose the learning rate on validation data and trained five times on a laptop processor. BERT-base was planned but not run.", "Five trained models and their scores", "documentation/stage4_transformers_report.md"],
+    ["Add memory", "We built the dialogue manager and a simulator, then tested each model with and without memory in 300 conversations.", "Success per turn and per conversation", "documentation/stage5_context_report.md"],
+    ["Test on outside words", "We labelled and froze 162 requests that did not come from our templates, then ran every model once.", "The result that changed the ranking", "data/raw/challenge/README.md"],
+    ["Build the mirror", "We added voice, a 3D figure, a camera, photo try-on and a public website, then finished the paper.", "A working demonstration, checked for function only", "documentation/demo_integration.md"]];
+  const go = (i) => { press($("b5"), i); const [h, what, out, file] = S[i]; $("d5").innerHTML = `<div class="stack"><h3 style="font-size:1.8rem">${i + 1}. ${h}</h3></div><div class="stack"><h3>What we did</h3><p class="lead">${what}</p></div><div class="stack"><h3>What it produced</h3><p class="lead">${out}</p><p>Read more: <a href="${G + file}" target="_blank" rel="noopener"><code>${file}</code></a></p></div>`; };
+  $("b5").innerHTML = S.map(([h], i) => `<button><span class="num">${i + 1}</span>${h}</button>`).join(""); [...$("b5").children].forEach((b, i) => (b.onclick = () => go(i))); go(0); }
+
+// ---------------------------------------------------------------- 6 intents and slots
+{ const K = Object.keys(INTENTS), nlu = new RuleBasedNLU(), groups = [["g", "The garment"], ["p", "The price"], ["r", "Which item is meant"], ["u", "What it is for"], ["o", "An opinion"]];
+  const go = (i) => { press($("b6"), i); const [, ex, does] = INTENTS[K[i]], p = nlu.predict(ex), used = new Set(p.spans.map((s) => s.label));
+    $("d6").innerHTML = `<p class="sent" style="font-size:2rem">“${mark(ex, trio(p.spans))}”</p><p class="lead">${does} <span class="mute">Name in the data: <code>${K[i]}</code></span></p><h3>The 15 kinds of detail (outlined: used in this example)</h3>` +
+      groups.map(([g, h]) => `<div class="bar" style="grid-template-columns:11rem minmax(0,1fr)"><b>${h}</b><div class="row">${Object.entries(SLOT).filter(([, v]) => v[1] === g).map(([k, v]) => `<button class="mk ${g}" style="outline:${used.has(k) ? "2.5px solid var(--ink)" : "0"};padding:.3rem .7rem" data-k="${k}">${v[0]}</button>`).join("")}</div></div>`).join("") + `<p id="v6" class="panel" aria-live="polite" style="min-height:5.6em;max-width:none">Press a kind of detail to see some of the values we know.</p>`;
+    $("d6").querySelectorAll("[data-k]").forEach((b) => (b.onclick = () => { const k = b.dataset.k, s = ONT.slots[k], vs = s ? [...Object.entries(s.values || {}), ...Object.entries(s.relative_values || {})] : [];
+      $("v6").innerHTML = `<b>${SLOT[k][0]}</b>: ` + (vs.length ? vs.slice(0, 7).map(([c, syn]) => { const o = syn.map(String).filter((x) => x !== c).slice(0, 3); return esc(c) + (o.length ? ` <span class="mute">(${o.map(esc).join(", ")})</span>` : ""); }).join("; ") + (vs.length > 7 ? `, and ${vs.length - 7} more` : "") : k === "ITEM_POSITION" ? "read from words such as “first”, “3rd” or “number 4”." : "read from the numbers in the sentence, for example “under 800 pounds” gives 800 EGP."); })); };
+  $("b6").innerHTML = K.map((k) => `<button>${INTENTS[k][0]}</button>`).join(""); [...$("b6").children].forEach((b, i) => (b.onclick = () => go(i))); go(0); }
+
+// ---------------------------------------------------------------- 7 data
+{ let t = 0, u = 0; const TAG = { polite: "polite form", misspelling: "typing mistake", asr_style: "speech style", colloquial: "everyday language", short_command: "short command", follow_up: "follow-up" };
+  const show = () => { const T = DATA.templates[t], x = T.u[u % T.u.length]; $("m7").textContent = T.m; $("u7").innerHTML = mark(x.t, x.s); $("g7").textContent = `Sentence ${(u % T.u.length) + 1} of ${T.u.length} from template ${T.id}, in the ${{ train: "training", validation: "validation", test: "test" }[T.split]} part.${x.tags.length ? ` Marked as: ${x.tags.map((k) => TAG[k] || k).join(", ")}.` : ""}`; };
+  $("n7").onclick = () => { u++; show(); }; $("t7").onclick = () => { t = (t + 1) % DATA.templates.length; u = 0; show(); }; show();
+  const R = 6, C = 14, col = ["var(--berry)", "var(--tape)", "var(--E2a)"], rnd = [...Array(R * C)].map((_, i) => ((i * 37 + 11) % 100) / 100);
+  const split = (by) => { $("a7").setAttribute("aria-pressed", !by); $("b7").setAttribute("aria-pressed", by); const part = (r, c) => { const v = by ? r / R : rnd[r * C + c]; return v < .66 ? 0 : v < .83 ? 1 : 2; };
+    $("v7").innerHTML = [...Array(R)].map((_, r) => `<div class="row" style="flex-wrap:nowrap;margin:.28rem 0"><span class="small" style="flex:0 0 5.6rem">Template ${r + 1}</span><span class="dots">${[...Array(C)].map((_, c) => `<i style="background:${col[part(r, c)]}"></i>`).join("")}</span></div>`).join("") + `<p class="small" style="margin-top:.5rem"><span class="m" style="--c:${col[0]}">training</span> &nbsp; <span class="m" style="--c:${col[1]}">validation</span> &nbsp; <span class="m" style="--c:${col[2]}">test</span> &nbsp; (a drawing, not our real counts)</p>`;
+    $("w7").textContent = by ? "Every sentence from one template stays in one part, so the test asks about wording the model has never seen. This is what we did." : "Sentences from the same template land in training and in the test. The model has almost seen the answers, so its score looks too good."; };
+  $("a7").onclick = () => split(false); $("b7").onclick = () => split(true); split(true); }
+
+// ---------------------------------------------------------------- 8 rules
+{ const nlu = new RuleBasedNLU(), order = [["COMPARE_ITEMS", "“compare”, “which is better”"], ["RECOMMEND_OUTFIT", "“goes with”, “outfit”"], ["TRY_ON_ITEM", "“try on”, “put it on me”"], ["FILTER_PRICE", "“cheaper”, or a price with no garment"], ["CHANGE_ATTRIBUTE", "“in white”, “a size up”"], ["SELECT_ITEM", "points at an item"], ["SEARCH_CLOTHING", "describes clothes"], ["SMALL_TALK_HELP", "greets, asks for help, or nothing else fits"]];
+  const go = (t) => { $("i8").value = t; const a = performance.now(); let p; for (let i = 0; i < 50; i++) p = nlu.predict(t); const ms = (performance.now() - a) / 50;
+    $("s8o").innerHTML = mark(t, trio(p.spans)); $("t8").innerHTML = p.spans.map((s) => `<tr><td>${esc(t.slice(s.start, s.end))}</td><td>${SLOT[s.label][0]}</td><td>${esc(val(s.value))}</td></tr>`).join("") || `<tr><td colspan="3">No known words found.</td></tr>`;
+    $("k8").textContent = `This browser needed ${ms < .1 ? "less than 0.1" : "about " + ms.toFixed(1)} ms. Words without a mark gave the rules no detail.`; const at = order.findIndex(([k]) => k === p.intent);
+    $("o8").innerHTML = order.map(([k, h], i) => `<div class="check ${i === at ? "hit" : i < at ? "no" : ""}"><b>${iname(k)}</b><span>${h}</span><em>${i === at ? "fits" : i < at ? "no" : ""}</em></div>`).join(""); };
+  form("f8", "i8", go); chips($("x8"), ["show me black shirts under 800 pounds", "which is better, the first or the third?", "I want a velvet jumpsuit for a gala"], go); go("show me black shirts under 800 pounds"); }
+
+// ---------------------------------------------------------------- 9 classical
+{ const nlu = new RuleBasedNLU(), shape = (w) => w.replace(/[A-Z]/g, "X").replace(/[a-z]/g, "x").replace(/\d/g, "d").replace(/(.)\1+/g, "$1$1");
+  const go = (t) => { $("i9").value = t; const n = normalizeText(t), w = n.match(/\b\w\w+\b/g) || [], w2 = w.slice(1).map((x, i) => w[i] + " " + x), ch = new Set();
+    for (const x of n.split(/\s+/)) { const y = ` ${x} `; for (let k = 2; k <= 5; k++) for (let i = 0; i + k <= y.length; i++) ch.add(y.slice(i, i + k)); }
+    $("c9").innerHTML = `This sentence has <b>${w.length}</b> words, <b>${w2.length}</b> word pairs and <b>${ch.size}</b> different letter pieces:`; const pick = [...ch].filter((_, i, a) => i % Math.ceil(a.length / 14) === 0);
+    $("g9").innerHTML = [...w, ...w2].map((x) => `<span class="tok" style="border-color:var(--E2b)">${esc(x)}</span>`).join("") + pick.map((x) => `<span class="tok"><code>${esc(x.replaceAll(" ", "␣"))}</code></span>`).join("") + "<span>and more</span>";
+    const { toks, matches } = nlu.matcher.match(t), word = (k) => t.slice(k.start, k.end), lex = toks.map((_, i) => matches.find((m) => i >= m.s && i < m.e)?.label);
+    $("w9").innerHTML = toks.map((k) => `<button class="btn">${esc(word(k))}</button>`).join("");
+    const at = (i) => { press($("w9"), i); const x = word(toks[i]), l = x.toLowerCase(); $("t9").innerHTML = [["The word", l], ["First and last letters", `${l.slice(0, 3)}… and …${l.slice(-3)}`], ["Its shape", shape(x)], ["In our word list?", lex[i] ? `yes, as ${SLOT[lex[i]][0]}` : "no"], ["Word before", i ? word(toks[i - 1]).toLowerCase() : "(start)"], ["Word after", i + 1 < toks.length ? word(toks[i + 1]).toLowerCase() : "(end)"]].map(([a, b]) => `<tr><td>${a}</td><td><b>${esc(b)}</b></td></tr>`).join(""); };
+    [...$("w9").children].forEach((b, i) => (b.onclick = () => at(i))); if (toks.length) at(Math.max(0, lex.findIndex(Boolean))); };
+  form("f9", "i9", go); go("show me black shirts under 800 pounds"); }
+
+// ---------------------------------------------------------------- 10 DistilBERT
+{ const go = (_, i) => { press($("x10"), i); const T = DATA.traces[i]; $("p10").innerHTML = T.pieces.map((p) => `<span class="tok" ${p === "[CLS]" ? 'style="background:var(--E3);color:#fff;border-color:var(--E3)"' : p === "[SEP]" ? 'style="opacity:.5"' : ""}><code>${esc(p)}</code></span>`).join("");
+    $("w10").innerHTML = T.words.map((w, j) => { const g = T.tags[j], l = g.slice(2); return `<span class="mk ${g === "O" ? "" : SLOT[l][1]}" style="font-size:1.25rem;${g === "O" ? "box-shadow:inset 0 0 0 1.5px var(--line)" : ""}">${esc(w)}<small>${g === "O" ? "O" : `${g[0]}: ${SLOT[l][0]}`}</small></span>`; }).join("");
+    $("b10").innerHTML = Object.entries(T.probs).sort((a, b) => b[1] - a[1]).map(([k, v], j) => `<div class="bar" style="grid-template-columns:10rem minmax(0,1fr) 3.6rem"><span ${j ? "" : 'style="font-weight:800"'}>${iname(k)}</span><div class="track"><i style="width:${v * 100}%;background:var(--E3)"></i></div><span class="num">${(v * 100).toFixed(1)}%</span></div>`).join("");
+    $("r10").innerHTML = /velvet/.test(T.t) ? "<b>“Velvet”, “jumpsuit” and “gala” are not in our list.</b> The model marks all three, but calls “velvet” a colour. It is a material." : /I'll take/.test(T.t) ? "<b>A mistake.</b> The shopper chooses an item, but the model reads a search, and is less sure than usual. Choosing is the hardest intent for every model." : ""; };
+  chips($("x10"), DATA.traces.map((t) => t.t), go); go(0, 3); }
+
+// ---------------------------------------------------------------- 11 memory
+{ const bot = new FashionAssistant(); let old = {}; const nm = (id) => (ITEM.has(id) ? `${ITEM.get(id).color} ${ITEM.get(id).category}` : id);
+  const draw = () => { const s = bot.state(), box = { "On screen": s.last_results.map((x, i) => `${i + 1}. ${nm(x)}`).join(", ") || "nothing", "Current item": s.active_item ? nm(s.active_item) : "none", "Items so far": s.history.map(nm).join(", then ") || "none", "Last comparison": s.compared.map(nm).join(" and ") || "none",
+      "Last search": Object.entries(s.search || {}).map(([k, v]) => `${k.replace("_", " ")}: ${val(v)}`).join("; ") || "none", "Size": s.size || "not given" };
+    $("m11").innerHTML = Object.entries(box).map(([k, v]) => { const c = old[k] !== undefined && old[k] !== v; return `<div class="st ${c ? "hot" : ""}" style="min-height:5.4rem"><h3>${k}${c ? " <span>changed</span>" : ""}</h3><p>${esc(v)}</p></div>`; }).join(""); old = box; };
+  const say = (t) => { $("i11").value = t; const r = bot.turn(t); $("t11").innerHTML = `<div class="u1">${esc(t)}</div>` + bubble(r); draw(); };
+  form("f11", "i11", say); $("u11").onclick = () => { $("t11").innerHTML = `<div class="b1">${esc(bot.undo().reply)}</div>`; draw(); };
+  chips($("x11"), ["show me black jackets", "try the first one", "a size up", "compare the first and the second", "something cheaper"], say); draw(); say("show me black jackets"); }
+
+// ---------------------------------------------------------------- 12 beat the models
+{ const K = Object.keys(INTENTS), sc = { You: [0, 0], E1: [0, 0], E2a: [0, 0], E2b: [0, 0], E3: [0, 0] }; let cur, bag = [];
+  const same = (a, b) => a[0] === b[0] && a[1] === b[1] && a[2] === b[2], colour = (k) => (k === "You" ? "var(--tape)" : `var(--${k})`);
+  const score = () => { $("k12").innerHTML = Object.entries(sc).map(([k, [a, n]]) => `<div class="bar" style="grid-template-columns:8.6rem minmax(0,1fr) 4.8rem"><span class="m" style="--c:${colour(k)}">${NAMES[k] || "You"}</span><div class="track"><i style="width:${n ? (a / n) * 100 : 0}%;background:${colour(k)}"></i></div><span class="num">${a} of ${n}</span></div>`).join(""); };
+  const next = () => { if (!bag.length) { bag = DATA.challenge.map((_, i) => i); for (let i = bag.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [bag[i], bag[j]] = [bag[j], bag[i]]; } }
+    cur = DATA.challenge[bag.pop()]; $("q12").textContent = `“${cur.t}”`; $("a12").innerHTML = ""; $("n12").disabled = true;
+    $("b12").innerHTML = K.map((k) => `<button class="btn">${iname(k)}</button>`).join(""); [...$("b12").children].forEach((b, i) => (b.onclick = () => guess(K[i]))); };
+  const guess = (g) => { [...$("b12").children].forEach((b, i) => { b.disabled = true; const c = K[i] === cur.i ? "var(--good)" : K[i] === g ? "var(--bad)" : ""; if (c) b.style.cssText = `background:${c};border-color:${c};color:#fff;opacity:1`; });
+    sc.You[1]++; sc.You[0] += g === cur.i; for (const k of KEYS) { sc[k][1]++; sc[k][0] += cur.p[k][0] === cur.i; } score(); $("n12").disabled = false;
+    const tag = (i, pre = "") => `<span class="tag ${i === cur.i ? "ok" : "ko"}">${pre}${iname(i)}</span>`, rest = (s) => `<td style="line-height:2.2">${mark(cur.t, s, (a, b, l) => (cur.s.some((x) => same(x, [a, b, l])) ? "" : "miss"))}</td></tr>`, who = (n, c) => `<tr><td><span class="m" style="--c:${c}">${n}</span></td><td>`;
+    $("a12").innerHTML = `<div style="overflow-x:auto"><table><thead><tr><th>Who</th><th>Intent</th><th>Details</th></tr></thead><tbody>${who("Label", "var(--ink)")}<b>${iname(cur.i)}</b></td>${rest(cur.s)}${who("E1 rules", "var(--E1)")}${tag(cur.p.E1[0])}</td>${rest(cur.p.E1[1])}${who("E2a, E2b", "var(--E2b)")}${cur.p.E2a[0] === cur.p.E2b[0] ? tag(cur.p.E2b[0]) : tag(cur.p.E2a[0], "E2a: ") + "<br>" + tag(cur.p.E2b[0], "E2b: ")}</td>${rest(cur.p.E2b[1])}${who("E3", "var(--E3)")}${tag(cur.p.E3[0])}</td>${rest(cur.p.E3[1])}</tbody></table></div><p class="small mute">A dashed red box does not match the label. No person has reviewed the labels, so you may disagree with them. E3 is seed 0.</p>`; };
+  $("n12").onclick = next; score(); next(); }
+
+// ---------------------------------------------------------------- 13 scoring
+{ const T = "black shirts under 500 pounds", S = [[0, 5, "COLOR"], [6, 12, "CATEGORY"], [19, 29, "PRICE_MAX"]], st = [0, 0, 0], W = ["found ✓", "missed ✗", "wrong words marked ✗"]; let intent = true;
+  const draw = () => { $("t13").innerHTML = mark(T, S.filter((_, i) => st[i] !== 1), (s) => (st[S.findIndex((x) => x[0] === s)] === 2 ? "miss" : ""));
+    $("b13").innerHTML = `<button class="btn" style="text-align:left">Intent: ${intent ? "search for clothes ✓" : "change the price ✗"}</button>` + S.map(([a, b, l], i) => `<button class="btn" style="text-align:left">${SLOT[l][0]}, “${T.slice(a, b)}”: ${W[st[i]]}</button>`).join("");
+    [...$("b13").children].forEach((b, i) => (b.onclick = () => { if (i) st[i - 1] = (st[i - 1] + 1) % 3; else intent = !intent; draw(); $("b13").children[i].focus(); }));
+    const tp = st.filter((x) => !x).length, fp = st.filter((x) => x === 2).length; $("i13").textContent = intent ? "1.00" : "0.00"; $("s13f").textContent = ((2 * tp) / (2 * tp + fp + (3 - tp))).toFixed(2); $("f13").textContent = intent && tp === 3 ? "1.00" : "0.00"; };
+  draw(); }
+
+// ---------------------------------------------------------------- 14 results
+{ const M = { intent_accuracy: "Intent accuracy", intent_macro_f1: "Intent, every class equal (macro-F1)", slot_f1: "Details (slot F1)", frame_accuracy: "Whole request" }; let set = "home", m = "intent_accuracy";
+  const H = { home: { intent_accuracy: "On our own templates, the hand-written rules win", intent_macro_f1: "With every intent weighted equally, the rules still lead", slot_f1: "Details are found well when the words are in our list", frame_accuracy: "Whole requests are harder, and the rules lead" },
+    away: { intent_accuracy: "On outside requests every model drops, and DistilBERT leads", intent_macro_f1: "With every intent weighted equally, no outside gap is clear", slot_f1: "On details in outside requests, DistilBERT falls behind", frame_accuracy: "No model gets more than about a quarter of outside requests fully right" } };
+  const btn = [...document.querySelectorAll("[data-set]")], n = (k) => `<b style="color:var(--${k})">${k}</b>`;
+  $("c14").innerHTML = KEYS.map((k) => `<div class="bar"><span class="m" style="--c:var(--${k})">${NAMES[k]}</span><div class="track" style="height:3.4rem"><i style="background:var(--${k})"></i><s></s><b></b></div><strong class="num" style="font-size:1.25rem"></strong></div>`).join("");
+  const draw = () => { $("h14").textContent = H[set][m]; btn.forEach((b) => b.setAttribute("aria-pressed", b.dataset.set === set)); press($("b14"), Object.keys(M).indexOf(m));
+    KEYS.forEach((k, i) => { const [v, lo, hi] = DATA[set][k][m], row = $("c14").children[i], t = row.children[1]; t.children[0].style.width = v * 100 + "%"; t.children[1].style.width = DATA.home[k][m][0] * 100 + "%"; t.children[1].style.visibility = set === "away" ? "visible" : "hidden"; t.children[2].style.left = lo * 100 + "%"; t.children[2].style.width = (hi - lo) * 100 + "%"; row.lastChild.textContent = f3(v); });
+    const P = DATA[set + "Pairs"][m].map(([a, b, d, lo, hi]) => (d < 0 ? [b, a, -d, -hi, -lo] : [a, b, d, lo, hi])), clear = P.filter((p) => p[3] > 0), not = P.filter((p) => !(p[3] > 0));
+    $("g14").innerHTML = (clear.length ? clear.map(([a, b, d, lo, hi]) => `<div>${n(a)} beats ${n(b)} by ${f3(d)} <span class="mute small num">(${f3(lo)} to ${f3(hi)})</span></div>`).join("") : "<div><b>None.</b> No model is clearly better than another here.</div>") + (not.length ? `<div class="mute">No clear difference: ${not.map(([a, b]) => `${a} and ${b}`).join(", ")}.</div>` : ""); };
+  $("b14").innerHTML = Object.values(M).map((x) => `<button class="btn">${x}</button>`).join(""); [...$("b14").children].forEach((b, i) => (b.onclick = () => { m = Object.keys(M)[i]; draw(); })); btn.forEach((b) => (b.onclick = () => { set = b.dataset.set; draw(); })); draw(); }
+
+// ---------------------------------------------------------------- 15 new words
+{ $("d15").innerHTML = "<i></i>".repeat(DATA.unknown); const T = { E1: "The rules only see words in the list, so this is zero by design.", E2a: "The random field learned to lean on the word list, so it finds none either.", E2b: "E2b finds details in the same way as E2a, so the result is the same.", E3: "It learned English before it saw our data. But it also marks more wrong words: 75% of its marks are right, against 94% for the others. (Mean of 5 seeds.)" };
+  const go = (_, i) => { press($("b15"), i); const k = KEYS[i], b = DATA.breakdown[k], n = Math.round(b.recall_unknown_words * DATA.unknown); [...$("d15").children].forEach((d, j) => { d.style.background = j < n ? `var(--${k})` : ""; d.style.transitionDelay = `${j * 6}ms`; }); $("n15").textContent = pct(b.recall_unknown_words); $("k15").textContent = pct(b.recall_known_words); $("t15").textContent = T[k]; };
+  chips($("b15"), KEYS.map((k) => NAMES[k]), go); go(0, 3); }
+
+// ---------------------------------------------------------------- 16 context
+{ $("c16").innerHTML = KEYS.map((k) => `<div class="bar"><span class="m" style="--c:var(--${k})">${NAMES[k]}</span><div class="track"><i style="background:var(--${k})"></i></div><strong class="num"></strong></div>`).join("");
+  const go = (on) => { $("m16").setAttribute("aria-pressed", on); $("o16").setAttribute("aria-pressed", !on); KEYS.forEach((k, i) => { const v = DATA.context[k][on ? "on" : "off"], r = $("c16").children[i]; r.children[1].firstChild.style.width = v * 100 + "%"; r.lastChild.textContent = pct(v); }); };
+  $("m16").onclick = () => go(true); $("o16").onclick = () => go(false); go(false);
+  const draw = () => { const s = $("g16"), W = s.clientWidth, H = s.clientHeight; if (!W) return; const L = 48, R = 92, T = 12, B = 34, X = (i) => L + (W - L - R) * i / 4, Y = (v) => T + (H - T - B) * (1 - (v - .3) / .7); let o = "";
+    for (const v of [.4, .6, .8, 1]) o += `<line x1="${L}" x2="${W - R}" y1="${Y(v)}" y2="${Y(v)}" stroke="#e6cfd5"/><text x="${L - 8}" y="${Y(v) + 5}" text-anchor="end" font-size="14">${v * 100}%</text>`;
+    ["Turn 1", "2", "3", "4", "End"].forEach((t, i) => (o += `<text x="${X(i)}" y="${H - 10}" text-anchor="middle" font-size="14">${t}</text>`));
+    for (const k of KEYS) { const d = DATA.survival[k]; o += `<polyline fill="none" stroke="var(--${k})" stroke-width="3" points="${d.map((v, i) => `${X(i)},${Y(v)}`).join(" ")}"/>` + d.map((v, i) => `<circle cx="${X(i)}" cy="${Y(v)}" r="5" fill="var(--${k})" stroke="#fff" stroke-width="2"><title>${NAMES[k]}: ${pct(v)}</title></circle>`).join(""); }
+    const lab = KEYS.map((k) => [k, Y(DATA.survival[k][4])]).sort((a, b) => a[1] - b[1]); lab.forEach((l, i) => { if (i && l[1] - lab[i - 1][1] < 19) l[1] = lab[i - 1][1] + 19; o += `<text x="${X(4) + 12}" y="${l[1] + 5}" font-size="15" font-weight="600">${l[0]} ${pct(DATA.survival[l[0]][4])}</text>`; }); s.innerHTML = o; };
+  const ro16 = new ResizeObserver(draw); ro16.observe($("g16")); enter.s16 = draw; }
+
+// ---------------------------------------------------------------- 17 clarification
+{ const best = DATA.tau.reduce((a, x) => (x[4] > a[4] ? x : a));
+  const go = () => { const [t, ok, bad, ask, u] = DATA.tau[+$("r17").value]; $("v17").textContent = t.toFixed(2); $("s17b").innerHTML = [[ok, "var(--good)", "right"], [bad, "var(--bad)", "wrong"], [ask, "#7a5d00", "asks"]].map(([v, c, n]) => `<div style="width:${v * 100}%;background:${c}">${v > .055 ? `${pct(v)} ${n}` : ""}</div>`).join("");
+    $("u17").innerHTML = `Right ${(ok * 100).toFixed(1)}%, wrong ${(bad * 100).toFixed(1)}%, asks ${(ask * 100).toFixed(1)}%. Value per turn: <b class="num">${f3(u)}</b>${t === best[0] ? ' <span class="tag ok">best on validation</span>' : ""}`; };
+  $("r17").oninput = go; go(); }
+
+// ---------------------------------------------------------------- 18 features
+{ const F = [["Talk or type", "Press the microphone once and speak. The words appear in the chat, then go through exactly the same steps as typed text, so you can always see what was heard.", "Website: the browser’s speech service. Laptop: Whisper."], ["3D hologram figure", "A 3D figure made in code wears each item in its colour and pattern. Drag to turn it.", "Three.js, in both versions."],
+    ["Live clothes on you", "The page finds 33 points on the body in each camera picture and draws the clothes between them. They follow you as you move.", "MediaPipe Pose, in the browser. Website only. These are flat drawings, not real fabric."], ["Your phone as the camera", "Scan a QR code and the phone becomes the mirror’s camera. On the website, if the network blocks direct video, encrypted pictures take another route.", "Website: a direct browser connection with a backup. Laptop: your own Wi-Fi."],
+    ["Photo try-on", "An image model repaints the clothes in a camera picture. Garments add up: a shirt first, then trousers on the same picture.", "CatVTON with SegFormer. Laptop only, about 25 seconds for each garment."], ["Whole outfits and undo", "“Try on black jeans and a white shirt” dresses you in both. Undo takes back the last step. If an item is missing, the mirror says so and offers the closest one.", "Our own program, in both versions."]];
+  const go = (i) => { press($("b18"), i); $("d18").innerHTML = `<h3 style="font-size:1.6rem">${F[i][0]}</h3><p class="lead">${F[i][1]}</p><p><b>How:</b> ${F[i][2]}</p>`; }; $("b18").innerHTML = F.map((f) => `<button>${f[0]}</button>`).join(""); [...$("b18").children].forEach((b, i) => (b.onclick = () => go(i))); go(0); }
+
+// ---------------------------------------------------------------- 19 photo try-on (a drawing of the idea)
+{ const find = (f) => CATALOG.find(f), old = [find((i) => i.category === "t-shirt" && i.color === "white") || find((i) => i.category === "t-shirt"), find((i) => i.category === "jeans" && ["blue", "navy", "grey", "gray", "black"].includes(i.color)) || find((i) => i.category === "jeans")], neu = find((i) => i.category === "shirt" && i.color === "red") || find((i) => i.category === "shirt");
+  const tmp = document.createElement("canvas"), noise = document.createElement("canvas"); noise.width = noise.height = 200;
+  { const n = noise.getContext("2d"); for (let y = 0; y < 200; y += 4) for (let x = 0; x < 200; x += 4) { n.fillStyle = `hsl(${Math.random() * 360} 55% ${20 + Math.random() * 65}%)`; n.fillRect(x, y, 4, 4); } }
+  const draw = () => { const v = +$("r19").value, step = Math.max(0, Math.min(20, v - 2)), cv = $("c19");
+    const S = v === 0 ? ["Stage 1: take the photo", "After the person agrees, the mirror takes one picture. It stays in the laptop’s memory."] : v === 1 ? ["Stage 2: find the clothes", "SegFormer labels the pixels. We mark the area that the new garment may cover, and protect the face, the hair and the other clothes."] : v < 23 ? [`Stage 3: paint, step ${step} of 20`, "CatVTON fills the area with noise, then removes a little noise at every step, guided by the photo and by a picture of the garment."] : ["Stage 4: check and show", "A safety filter checks the picture before it is shown, with a note that it is a preview and not a promise of fit."];
+    $("h19").textContent = S[0]; $("t19").textContent = S[1]; if (!paint(cv, v >= 23 ? [...old, neu] : old) || !v || v >= 23) return;
+    tmp.width = cv.width; tmp.height = cv.height; const y = tmp.getContext("2d"), x = cv.getContext("2d"); y.drawImage(clothes(cv, [neu]), 0, 0); y.globalCompositeOperation = "source-atop"; y.globalAlpha = v === 1 ? 1 : (1 - step / 20) ** 1.3; y.fillStyle = v === 1 ? "#ffc928" : y.createPattern(noise, "repeat"); y.fillRect(0, 0, tmp.width, tmp.height); x.drawImage(tmp, 0, 0); };
+  $("r19").oninput = draw; enter.s19 = draw; const ro19 = new ResizeObserver(draw); ro19.observe($("c19")); }
+
+// ---------------------------------------------------------------- 20 the real mirror
+$("l20").onclick = () => { const f = document.createElement("iframe"); f.src = "index.html"; f.title = "The fitting-room mirror"; f.allow = "camera; microphone; autoplay; fullscreen"; $("p20").replaceChildren(f); $("l20").disabled = true; };
+leave.s20 = () => { const d = $("p20").querySelector("iframe")?.contentDocument, b = d?.getElementById("cameraBtn"); if (b?.textContent === "Camera off") b.click(); }; // never leave a camera running behind another slide
+
+// ---------------------------------------------------------------- 22 questions
+{ const Q = [["Did real shoppers test it?", "No. All the text in the experiments is synthetic, so we make no claim about real shoppers. A plan for collecting requests from people is ready, but we had not collected any when we wrote the paper."],
+    ["Why do the rules do so well on your own test?", "The rules, the word list and the templates come from the same source, so that test favours the rules. That is why we added the outside requests."],
+    ["Where do the 162 outside requests come from?", "From a typed list and handwritten pages supplied to the project. Who wrote them is unconfirmed. An AI assistant mapped the detail labels before any model was run, and no person has reviewed them yet."],
+    ["Is DistilBERT the best model?", "Only for some things. It has the highest intent accuracy on outside requests and finds new words. It is not clearly better than E2b on intents there, and it is worse on details overall."],
+    ["Why not a large language model such as ChatGPT?", "We did not test one, so we cannot say how it would compare. It is on our list of next steps, together with BERT-base."],
+    ["Does it work in Arabic?", "No, English only. Arabic is an important next step because the mirror is meant for Egypt."],
+    ["Does it show how clothes really fit?", "No. The figure and the live drawing show colour and pattern, and the photo try-on is a generated picture. None of them measures the body."],
+    ["Is it ready to publish?", "Not yet. It first needs requests from real people, labels checked by two people, and stronger models to compare with. The paper lists suitable conferences for after that."]];
+  $("q22").innerHTML = Q.map(([q, a], i) => `<details name="q" ${i ? "" : "open"}><summary>${q}</summary><p>${a}</p></details>`).join(""); }
+
+// ---------------------------------------------------------------- moving between slides
+const S = [...document.querySelectorAll("section")]; let at = -1;
+$("tape").innerHTML = S.map((s, i) => `<button title="${esc(s.dataset.t)}" aria-label="Slide ${i + 1}: ${esc(s.dataset.t)}">${i + 1}</button>`).join("");
+{ let c = "", h = ""; S.forEach((s, i) => { if (s.dataset.c !== c) { c = s.dataset.c; h += `<h3>${c}</h3>`; } h += `<li><button data-i="${i}">${i + 1}. ${esc(s.dataset.t)}</button></li>`; }); $("map").querySelector("ol").innerHTML = h; }
+function go(i, push = true) {
+  i = Math.max(0, Math.min(S.length - 1, i)); if (i === at) return; if (at >= 0) { S[at].classList.remove("on"); leave[S[at].id]?.(); }
+  at = i; S[i].classList.add("on"); S[i].scrollTop = 0; enter[S[i].id]?.(); $("notes").textContent = S[i].dataset.n; $("count").textContent = `${i + 1} of ${S.length}`; $("prev").disabled = !i; $("next").disabled = i === S.length - 1;
+  [...$("tape").children].forEach((b, j) => { b.className = j === i ? "now" : j < i ? "done" : ""; if (j === i) b.setAttribute("aria-current", "true"); else b.removeAttribute("aria-current"); }); if (push) history.replaceState(null, "", "#" + (i + 1));
+}
+[...$("tape").children].forEach((b, i) => (b.onclick = () => { go(i); b.blur(); })); for (const [id, d] of [["prev", -1], ["next", 1]]) $(id).onclick = () => { go(at + d); $(id).blur(); };
+$("menu").onclick = () => $("map").showModal(); $("shut").onclick = () => $("map").close(); $("map").onclick = (e) => { const b = e.target.closest("[data-i]"); if (b) { $("map").close(); go(+b.dataset.i); } else if (e.target === $("map")) $("map").close(); };
+const note = () => { $("notes").hidden = !$("notes").hidden; }, full = () => { if (document.fullscreenElement) document.exitFullscreen(); else document.documentElement.requestFullscreen?.(); };
+$("note").onclick = note; $("full").onclick = full;
+addEventListener("keydown", (e) => { if (e.ctrlKey || e.altKey || e.metaKey || $("map").open || e.target.matches("input:not([type=range])")) return; const range = e.target.matches("input[type=range]"), k = e.key;
+  if ((k === "ArrowRight" && !range) || k === "PageDown" || (k === " " && !e.target.matches("button,summary,a,input"))) { e.preventDefault(); go(at + 1); } else if ((k === "ArrowLeft" && !range) || k === "PageUp") { e.preventDefault(); go(at - 1); }
+  else if (k === "Home" && !range) go(0); else if (k === "End" && !range) go(S.length - 1); else if (k.toLowerCase() === "m") $("map").showModal(); else if (k.toLowerCase() === "n") note(); else if (k.toLowerCase() === "f") full(); });
+{ let x0 = null, y0 = 0; addEventListener("touchstart", (e) => { x0 = e.target.closest?.("input,iframe,table") ? null : e.touches[0].clientX; y0 = e.touches[0].clientY; }, { passive: true }); addEventListener("touchend", (e) => { if (x0 === null) return; const d = e.changedTouches[0].clientX - x0; if (Math.abs(d) > 80 && Math.abs(e.changedTouches[0].clientY - y0) < 50) go(at + (d < 0 ? 1 : -1)); }, { passive: true }); }
+const fromHash = () => (parseInt(location.hash.slice(1), 10) || 1) - 1;
+addEventListener("hashchange", () => go(fromHash(), false)); go(fromHash(), false);
+</script>
+</body>
+</html>

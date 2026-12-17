@@ -6,6 +6,10 @@ ICE 354 – Natural Language Processing, Faculty of Engineering, Suez Canal Univ
 **Demonstration website:** https://gasser-ehab.github.io/AI-Powered-Smart-Holographic-Virtual-Fitting-Room-Mirror/
 (`index.html`; a browser version of the rules and dialogue manager, without DistilBERT or photo try-on).
 
+**Interactive presentation:** https://gasser-ehab.github.io/AI-Powered-Smart-Holographic-Virtual-Fitting-Room-Mirror/presentation.html
+(23 slides with live demonstrations; arrow keys move, N shows the speaker notes, F is full screen). It is built from
+`documentation/slides/presentation_src.html` and the files in `results/` by `python scripts/build_presentation.py`.
+
 The research contribution is the **context-aware NLU engine** (`src/fashion_nlu`): intent classification,
 slot filling, dialogue state tracking and reference resolution for fashion-shopping requests. Speech, the
 3D avatar and virtual try-on are integration layers around it.
