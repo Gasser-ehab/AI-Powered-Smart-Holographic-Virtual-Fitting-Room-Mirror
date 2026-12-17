@@ -1,0 +1,1596 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Smart Holographic Fitting-Room Mirror (research prototype)</title>
+<meta name="description" content="Context-aware conversational fashion assistant with a 3D hologram avatar. Runs entirely in the browser.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23060b18'/%3E%3Cpath d='M22 14h20l8 8-6 6-3-3v25H23V25l-3 3-6-6z' fill='none' stroke='%235ef2ff' stroke-width='3'/%3E%3C/svg%3E">
+<style>
+  :root { --bg:#060b18; --panel:#0d1528; --line:#1d2a48; --ink:#e7f1ff; --mute:#8aa0c2; --holo:#5ef2ff; --accent:#f2a65a; }
+  * { box-sizing: border-box; }
+  html, body { margin:0; height:100%; background: radial-gradient(1200px 700px at 30% 40%, #0c1c3a 0%, var(--bg) 60%); color:var(--ink);
+    font: 15px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif; }
+  body { display:flex; flex-direction:column; height:100vh; height:100dvh; overflow:hidden; }
+  header { flex:none; display:flex; align-items:center; gap:16px; padding:10px 18px; border-bottom:1px solid var(--line); min-height:52px; }
+  header h1 { font-size:17px; margin:0; letter-spacing:.3px; white-space:nowrap; } header h1 b { color:var(--holo); font-weight:600; }
+  .chips { margin-left:auto; display:flex; gap:8px; flex-wrap:wrap; align-items:center; }
+  .chip { font-size:12px; padding:3px 9px; border-radius:999px; border:1px solid var(--line); color:var(--mute); }
+  .chip.ok { color:#9ff7c8; border-color:#1f6b4a; } .chip.warn { color:#ffd39a; border-color:#7a5a24; }
+  .linkbtn { font-size:12px; padding:3px 10px; border-radius:999px; }
+  main { flex:1; min-height:0; display:grid; grid-template-columns: minmax(380px, 1.05fr) minmax(400px, 1fr); grid-template-rows: minmax(0, 1fr); }
+  #stage { position:relative; border-right:1px solid var(--line); overflow:hidden; }
+  #avatar { width:100%; height:100%; display:block; cursor:grab; touch-action:none; }
+  #flat { position:absolute; inset:60px 15% 120px; width:70%; height:calc(100% - 180px); object-fit:contain; display:none; }
+  #stage.no3d #flat.has { display:block; }
+  #itemLabel { position:absolute; left:18px; bottom:18px; right:18px; display:flex; gap:12px; align-items:center;
+    background:rgba(8,16,34,.72); border:1px solid var(--line); border-radius:12px; padding:10px 12px; backdrop-filter: blur(6px); z-index:3; }
+  #itemLabel img { width:54px; height:72px; object-fit:contain; background:#fff; border-radius:6px; }
+  #itemLabel .t { font-weight:600; } #itemLabel .n { font-size:12px; color:var(--mute); }
+  .tag { position:absolute; top:16px; left:18px; font-size:12px; color:var(--mute); z-index:2; }
+  #side { display:flex; flex-direction:column; min-height:0; }
+  #log { flex:1; overflow:auto; padding:16px 18px; display:flex; flex-direction:column; gap:10px; }
+  .msg { max-width:88%; padding:9px 12px; border-radius:12px; white-space:pre-wrap; }
+  .user { align-self:flex-end; background:#1b4f8f; } .bot { align-self:flex-start; background:var(--panel); border:1px solid var(--line); }
+  .meta { font-size:11.5px; color:var(--mute); margin-top:5px; font-family: ui-monospace, Consolas, monospace; }
+  .cards { display:flex; gap:8px; flex-wrap:wrap; margin-top:8px; }
+  .card { width:92px; background:#fff; color:#111; border-radius:8px; padding:4px; cursor:pointer; text-align:center; font-size:11px; border:2px solid transparent; }
+  .card:hover { border-color: var(--holo); } .card img { width:100%; height:100px; object-fit:contain; }
+  #controls { border-top:1px solid var(--line); padding:12px 18px; display:flex; flex-direction:column; gap:10px; }
+  #examples { display:flex; gap:6px; flex-wrap:wrap; }
+  #examples button { font-size:12px; padding:4px 10px; border-radius:999px; color:#c9d6ea; }
+  form { display:flex; gap:8px; }
+  input[type=text] { flex:1; min-width:0; padding:11px 12px; border-radius:10px; border:1px solid var(--line); background:#0a1224; color:var(--ink); font-size:15px; }
+  button { padding:10px 14px; border-radius:10px; border:1px solid var(--line); background:#13203d; color:var(--ink); cursor:pointer; font-size:14px; }
+  button:hover { border-color:#3a5a92; } button:disabled { opacity:.5; cursor:default; }
+  #mic { width:48px; font-size:20px; } #mic.rec { background:#7a1d2a; border-color:#d24a5d; animation: pulse 1s infinite; }
+  #mic.on { background:#14532d; border-color:#22c55e; }
+  @keyframes pulse { 50% { box-shadow: 0 0 0 6px rgba(210,74,93,.25); } }
+  .row { display:flex; gap:8px; align-items:center; flex-wrap:wrap; font-size:13px; color:var(--mute); }
+  dialog { background:var(--panel); color:var(--ink); border:1px solid var(--line); border-radius:14px; max-width:480px; }
+  dialog::backdrop { background: rgba(0,0,0,.6); } dialog p, dialog li { color:#c9d6ea; }
+  .primary { background:#1d6b8f; border-color:#2a8fbd; }
+  .notice { font-size:11.5px; color:var(--mute); }
+  /* live mirror camera: the person fills the stage (mirror-image), the hologram moves to a corner */
+  #liveVideo { position:absolute; inset:0; width:100%; height:100%; object-fit:cover; transform:scaleX(-1); display:none; background:#000; }
+  #stage.live #liveVideo { display:block; }
+  #stage.live #avatar { position:absolute; top:40px; right:14px; width:30%; height:40%; z-index:2; border-radius:12px;
+    background:rgba(6,11,24,.55); border:1px solid var(--line); }
+  #stage.live .tag { text-shadow:0 1px 3px #000; color:#dfe9f7; }
+  /* portrait mirror screens and narrow windows: hologram on top, conversation below */
+  @media (max-aspect-ratio: 1/1), (max-width: 820px) {
+    header { flex-wrap:wrap; gap:6px 12px; padding:8px 12px; } header .notice { display:none; }
+    .chips { margin-left:0; gap:5px; } .chip { font-size:11px; padding:2px 7px; }
+    main { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 42fr) minmax(0, 58fr); }
+    #stage, #side { min-width:0; } #stage { border-right:0; border-bottom:1px solid var(--line); }
+    header h1 { font-size:15px; }
+    #itemLabel { left:10px; right:10px; bottom:10px; padding:6px 10px; } #itemLabel img { width:40px; height:54px; }
+    #log { padding:10px 12px; } #controls { padding:8px 12px; gap:8px; }
+    #examples { flex-wrap:nowrap; overflow-x:auto; scrollbar-width:none; } #examples button { flex:none; }
+    #controls > .notice { display:none; }
+  }
+</style>
+</head>
+<body>
+<header>
+  <h1><b>Smart mirror</b> · fitting-room assistant</h1>
+  <span class="notice">Research prototype · runs in your browser · synthetic catalogue · previews are not a guaranteed fit</span>
+  <div class="chips"><span class="chip" id="chipNlu">NLU …</span><span class="chip" id="chipVoice">Voice …</span><span class="chip" id="chipHolo">Hologram …</span><span class="chip" id="chipCam">Camera: off</span><button type="button" class="linkbtn" id="aboutBtn">About</button></div>
+</header>
+<main>
+  <section id="stage">
+    <video id="liveVideo" autoplay muted playsinline></video>
+    <canvas id="avatar" aria-label="3D hologram avatar showing the selected item"></canvas>
+    <img id="flat" alt="Selected garment">
+    <span class="tag" id="stageTag">3D hologram · drag to turn</span>
+    <div id="itemLabel"><img id="labelImg" alt="" style="display:none"><div><div class="t" id="labelTitle">Nothing selected yet</div>
+      <div class="n" id="labelNote">Say or type what you are looking for, then "try the second one".</div></div></div>
+  </section>
+  <section id="side">
+    <div id="log" aria-live="polite"></div>
+    <div id="controls">
+      <div id="examples" aria-label="Example requests"></div>
+      <form id="f">
+        <button type="button" id="mic" title="Hands-free voice: click to start listening, click again to stop" aria-label="Voice input">🎤</button>
+        <input type="text" id="t" placeholder="e.g. show me black shirts under 800 pounds" autocomplete="off" aria-label="Your message">
+        <button type="submit" id="send">Send</button>
+      </form>
+      <div class="row">
+        <button type="button" id="undo" title="Undo the last step (if I misunderstood)">Undo</button>
+        <button type="button" id="reset">Reset</button>
+        <span style="margin-left:auto"></span>
+        <button type="button" id="cameraBtn">Mirror camera</button>
+      </div>
+      <div class="notice">Everything runs in this page: nothing you type is sent to a server. The microphone and camera are used only after you agree. Typing always works.</div>
+    </div>
+  </section>
+</main>
+
+<dialog id="consentVoice">
+  <h3>Turn on hands-free voice?</h3>
+  <p>While this is on (the 🎤 button is green), the mirror listens for your commands and puts what it hears into the chat. Speech is turned into text by your <b>browser's</b> speech recognition. In some browsers (for example Chrome) that service sends the audio to the browser maker's servers; this page itself never stores or uploads it. Click 🎤 again to stop listening.</p>
+  <div class="row"><button class="primary" id="voiceYes">Allow for this session</button><button id="voiceNo">Not now</button></div>
+</dialog>
+<dialog id="consentCamera">
+  <h3>Turn on the mirror camera?</h3>
+  <p>The camera shows you live on this screen, mirror-image, with the hologram in the corner. The video stays in this browser tab: it is not recorded, saved or sent anywhere. You can turn it off at any time.</p>
+  <div class="row"><button class="primary" id="camYes">Turn on</button><button id="camNo">Not now</button></div>
+</dialog>
+<dialog id="about">
+  <h3>About this demo</h3>
+  <p><b>AI-Powered Smart Holographic Virtual Fitting Room Mirror</b>: a context-aware conversational fashion assistant (ICE 354, Natural Language Processing, Faculty of Engineering, Suez Canal University).</p>
+  <p>This page is a self-contained web build of the project. It runs in your browser, with no server:</p>
+  <ul>
+    <li>the <b>rule-based NLU</b> (E1): intent classification and slot filling over the project ontology;</li>
+    <li>the <b>dialogue manager</b>: state tracking, reference resolution ("the second one", "it", "the other one"), undo;</li>
+    <li>the <b>synthetic catalogue</b> (480 items, prices in EGP; not real products) with drawn garment pictures;</li>
+    <li>the <b>3D hologram avatar</b> (Three.js) and hands-free voice through the browser's speech recognition.</li>
+  </ul>
+  <p>The full repository also has the DistilBERT model, local Whisper speech-to-text, the phone camera link and GPU photo try-on (CatVTON). They need the Python server and are not part of this page.</p>
+  <p class="notice">Ontology v<span id="ontVersion"></span>. Previews are illustrations: they do not show your size or fit.</p>
+  <div class="row"><button class="primary" id="aboutClose">Close</button></div>
+</dialog>
+
+<!-- ======================================================================================================
+     ENGINE: ontology, rule-based NLU (E1), dialogue manager and reply templates. A port of src/fashion_nlu
+     (preprocessing, models/lexicon_matcher.py, models/rules.py, schema/actions.py, dialogue/manager.py,
+     api/service.py). No DOM access here.
+     ====================================================================================================== -->
+<script id="engine">
+"use strict";
+(function () {
+const ONT_RAW = {"version":"0.1.1","default_currency":"EGP","slots":{"CATEGORY":{"value_type":"categorical","values":{"t-shirt":["t-shirt","t-shirts","tshirt","tshirts","t shirt","t shirts","tee","tees","tee shirt"],"shirt":["shirt","shirts","button-down","button down","button-up"],"polo":["polo","polos","polo shirt","polo shirts"],"blouse":["blouse","blouses"],"sweater":["sweater","sweaters","jumper","jumpers","pullover","knit","knitwear"],"hoodie":["hoodie","hoodies","hoody","hooded sweatshirt"],"sweatshirt":["sweatshirt","sweatshirts"],"jacket":["jacket","jackets"],"coat":["coat","coats","overcoat","trench coat","parka"],"blazer":["blazer","blazers","suit jacket"],"suit":["suit","suits"],"dress":["dress","dresses","gown","gowns"],"skirt":["skirt","skirts"],"jeans":["jeans","denims","denim jeans"],"trousers":["trousers","pants","chinos","slacks"],"shorts":["shorts"],"sneakers":["sneakers","trainers","sneaker","running shoes"],"shoes":["shoes","shoe","loafers","heels"],"boots":["boots","boot"],"sandals":["sandals","sandal","slippers","flip flops"],"scarf":["scarf","scarves"],"hat":["hat","hats","cap","caps","beanie"],"bag":["bag","bags","handbag","handbags","backpack"],"belt":["belt","belts"]},"relative_values":{},"numeric_allowed":false},"COLOR":{"value_type":"categorical","values":{"black":["black"],"white":["white","off-white","off white","cream","ivory"],"grey":["grey","gray","charcoal"],"red":["red","burgundy","maroon","wine"],"blue":["blue","light blue","sky blue","royal blue"],"navy":["navy","navy blue","dark blue"],"green":["green","olive","khaki green","dark green"],"yellow":["yellow","mustard"],"orange":["orange"],"pink":["pink","rose"],"purple":["purple","violet","lilac","lavender"],"brown":["brown","chocolate","tan","camel"],"beige":["beige","nude","sand","khaki"],"multicolor":["multicolor","multicolour","colorful","colourful"]},"relative_values":{"darker":["darker","a darker shade","deeper"],"lighter":["lighter","a lighter shade","brighter","paler"]},"numeric_allowed":false},"STYLE":{"value_type":"categorical","values":{"oversized":["oversized","oversize","baggy","loose","loose-fit","loose fit","relaxed","relaxed fit"],"slim":["slim","slim fit","slim-fit","fitted","skinny","tight"],"regular":["regular","regular fit","classic fit","straight","straight fit"],"cropped":["cropped","crop"],"long-sleeve":["long sleeve","long-sleeve","long sleeved","long-sleeved"],"short-sleeve":["short sleeve","short-sleeve","short sleeved","short-sleeved"],"sleeveless":["sleeveless"],"casual":["casual","everyday","laid-back"],"formal":["formal","smart","elegant","dressy","classy"],"sporty":["sporty","athletic","sport"],"vintage":["vintage","retro"]},"relative_values":{},"numeric_allowed":false},"SIZE":{"value_type":"categorical","values":{"XS":["xs","extra small","extra-small"],"S":["s","small"],"M":["m","medium"],"L":["l","large"],"XL":["xl","extra large","extra-large"],"XXL":["xxl","2xl","double xl","double extra large"]},"relative_values":{"larger":["larger","bigger","a size up","one size up","a bigger size","a larger size","size up"],"smaller":["smaller","a size down","one size down","a smaller size","size down","tighter"]},"numeric_allowed":true},"MATERIAL":{"value_type":"categorical","values":{"cotton":["cotton"],"linen":["linen"],"denim":["denim"],"leather":["leather","faux leather"],"wool":["wool","woolen","woollen","cashmere"],"silk":["silk","satin"],"polyester":["polyester"]},"relative_values":{},"numeric_allowed":false},"PATTERN":{"value_type":"categorical","values":{"plain":["plain","solid","basic"],"striped":["striped","stripes","stripy"],"checked":["checked","checkered","plaid","tartan"],"floral":["floral","flowery","flower print"],"printed":["printed","print","graphic","logo"],"polka-dot":["polka dot","polka-dot","dotted"]},"relative_values":{},"numeric_allowed":false},"SEASON":{"value_type":"categorical","values":{"summer":["summer","summery","hot weather"],"winter":["winter","wintry","cold weather"],"spring":["spring"],"autumn":["autumn","fall"]},"relative_values":{},"numeric_allowed":false},"OCCASION":{"value_type":"categorical","values":{"work":["work","office","business"],"wedding":["wedding","weddings"],"party":["party","parties","night out","evening"],"interview":["interview","job interview"],"gym":["gym","workout","running","training"],"beach":["beach","pool"],"everyday":["everyday","daily","day to day"]},"relative_values":{},"numeric_allowed":false},"PRICE_MIN":{"value_type":"price","values":{},"relative_values":{},"numeric_allowed":false},"PRICE_MAX":{"value_type":"price","values":{},"relative_values":{},"numeric_allowed":false},"PRICE_RELATIVE":{"value_type":"relative","values":{"lower":["cheaper","less expensive","more affordable","lower price","cheaper ones","budget","on a budget","lower priced","too expensive","too pricey"],"higher":["more expensive","pricier","premium","higher end","higher-end","fancier","too cheap"]},"relative_values":{},"numeric_allowed":false},"ITEM_POSITION":{"value_type":"ordinal","values":{},"relative_values":{},"numeric_allowed":false},"ITEM_REFERENCE":{"value_type":"relative","values":{"current":["it","this","that","this one","that one","the current one","the one i'm wearing","the one i am wearing","this item","the same"],"other":["the other one","the other","another one","other one"],"previous":["the previous one","the one before","the last one i tried","the earlier one"],"all":["them","all of them","both","all","all of these","all of those"]},"relative_values":{},"numeric_allowed":false},"ATTRIBUTE_TARGET":{"value_type":"categorical","values":{"color":["color","colour","colors","colours","shade"],"size":["size","sizes","sizing"],"style":["style","cut","look","design"],"fit":["fit"],"material":["material","fabric"],"pattern":["pattern","print"],"price":["price","prices","cost"],"length":["length","sleeve length"]},"relative_values":{},"numeric_allowed":false},"PREFERENCE":{"value_type":"relative","values":{"like":["like","love","prefer","i like","i love","fan of"],"dislike":["don't like","do not like","dont like","hate","dislike","not a fan of","not keen on","not into"]},"relative_values":{},"numeric_allowed":false}},"ordinals":{"first":1,"1st":1,"second":2,"2nd":2,"third":3,"3rd":3,"fourth":4,"4th":4,"fifth":5,"5th":5,"sixth":6,"6th":6,"seventh":7,"eighth":8,"ninth":9,"tenth":10,"last":-1,"final":-1},"currencies":{"EGP":["pounds","pound","egp","le","l.e.","l.e","egyptian pounds","gneih","guineh"],"USD":["dollars","dollar","usd","$","bucks"],"EUR":["euros","euro","eur"]}};
+const CATALOG_ROWS = "P0001|bag|orange|vintage|polyester|plain|1190|0;P0002|bag|purple|vintage|polyester|plain|1150|0;P0003|bag|navy|vintage|polyester|plain|1180|0;P0004|bag|brown|vintage|polyester|plain|1190|0;P0005|bag|white|vintage|polyester|plain|1190|0;P0006|bag|pink|vintage|denim|printed|1610|1;P0007|bag|purple|vintage|denim|printed|1640|1;P0008|bag|green|vintage|denim|printed|1620|1;P0009|bag|navy|vintage|denim|printed|1660|1;P0010|bag|white|vintage|denim|printed|1750|1;P0011|bag|purple|regular|cotton|checked|1280|2;P0012|bag|grey|regular|cotton|checked|1290|2;P0013|bag|black|regular|cotton|checked|1280|2;P0014|bag|beige|regular|cotton|checked|1290|2;P0015|bag|brown|regular|cotton|checked|1370|2;P0016|bag|blue|regular|cotton|checked|1060|3;P0017|bag|purple|regular|cotton|checked|1080|3;P0018|bag|navy|regular|cotton|checked|1060|3;P0019|bag|green|regular|cotton|checked|1100|3;P0020|bag|brown|regular|cotton|checked|1130|3;P0021|belt|blue|vintage|leather|plain|550|0;P0022|belt|red|vintage|leather|plain|560|0;P0023|belt|white|vintage|leather|plain|580|0;P0024|belt|grey|vintage|leather|plain|550|0;P0025|belt|green|vintage|leather|plain|570|0;P0026|belt|brown|casual|polyester|striped|240|1;P0027|belt|pink|casual|polyester|striped|230|1;P0028|belt|orange|casual|polyester|striped|230|1;P0029|belt|yellow|casual|polyester|striped|250|1;P0030|belt|purple|casual|polyester|striped|240|1;P0031|belt|beige|oversized|leather|polka-dot|390|2;P0032|belt|red|oversized|leather|polka-dot|380|2;P0033|belt|white|oversized|leather|polka-dot|390|2;P0034|belt|black|oversized|leather|polka-dot|410|2;P0035|belt|brown|oversized|leather|polka-dot|380|2;P0036|belt|green|vintage|polyester|checked|190|3;P0037|belt|grey|vintage|polyester|checked|200|3;P0038|belt|white|vintage|polyester|checked|190|3;P0039|belt|beige|vintage|polyester|checked|200|3;P0040|belt|purple|vintage|polyester|checked|190|3;P0041|blazer|grey|formal|denim|plain|3100|0;P0042|blazer|blue|formal|denim|plain|2960|0;P0043|blazer|black|formal|denim|plain|3110|0;P0044|blazer|yellow|formal|denim|plain|2980|0;P0045|blazer|pink|formal|denim|plain|2970|0;P0046|blazer|orange|slim|silk|striped|2740|1;P0047|blazer|blue|slim|silk|striped|2940|1;P0048|blazer|white|slim|silk|striped|3010|1;P0049|blazer|black|slim|silk|striped|2760|1;P0050|blazer|red|slim|silk|striped|2770|1;P0051|blazer|purple|regular|wool|printed|2290|2;P0052|blazer|brown|regular|wool|printed|2310|2;P0053|blazer|blue|regular|wool|printed|2330|2;P0054|blazer|pink|regular|wool|printed|2240|2;P0055|blazer|navy|regular|wool|printed|2190|2;P0056|blazer|pink|vintage|wool|floral|3710|3;P0057|blazer|purple|vintage|wool|floral|3940|3;P0058|blazer|orange|vintage|wool|floral|4000|3;P0059|blazer|black|vintage|wool|floral|3720|3;P0060|blazer|beige|vintage|wool|floral|3760|3;P0061|blouse|orange|oversized|linen|plain|820|0;P0062|blouse|purple|oversized|linen|plain|790|0;P0063|blouse|yellow|oversized|linen|plain|830|0;P0064|blouse|blue|oversized|linen|plain|800|0;P0065|blouse|green|oversized|linen|plain|810|0;P0066|blouse|white|oversized|linen|striped|580|1;P0067|blouse|pink|oversized|linen|striped|620|1;P0068|blouse|navy|oversized|linen|striped|630|1;P0069|blouse|grey|oversized|linen|striped|580|1;P0070|blouse|purple|oversized|linen|striped|620|1;P0071|blouse|purple|short-sleeve|wool|checked|660|2;P0072|blouse|brown|short-sleeve|wool|checked|660|2;P0073|blouse|multicolor|short-sleeve|wool|checked|660|2;P0074|blouse|green|short-sleeve|wool|checked|700|2;P0075|blouse|grey|short-sleeve|wool|checked|670|2;P0076|blouse|black|oversized|polyester|printed|610|3;P0077|blouse|orange|oversized|polyester|printed|620|3;P0078|blouse|green|oversized|polyester|printed|610|3;P0079|blouse|yellow|oversized|polyester|printed|570|3;P0080|blouse|multicolor|oversized|polyester|printed|580|3;P0081|boots|purple|casual|denim|plain|2500|0;P0082|boots|multicolor|casual|denim|plain|2380|0;P0083|boots|pink|casual|denim|plain|2310|0;P0084|boots|blue|casual|denim|plain|2520|0;P0085|boots|grey|casual|denim|plain|2380|0;P0086|boots|brown|oversized|denim|plain|2360|1;P0087|boots|beige|oversized|denim|plain|2340|1;P0088|boots|grey|oversized|denim|plain|2160|1;P0089|boots|pink|oversized|denim|plain|2300|1;P0090|boots|yellow|oversized|denim|plain|2150|1;P0091|boots|orange|casual|polyester|plain|2590|2;P0092|boots|black|casual|polyester|plain|2380|2;P0093|boots|red|casual|polyester|plain|2360|2;P0094|boots|grey|casual|polyester|plain|2470|2;P0095|boots|pink|casual|polyester|plain|2390|2;P0096|boots|red|regular|leather|plain|4910|3;P0097|boots|brown|regular|leather|plain|4880|3;P0098|boots|multicolor|regular|leather|plain|4690|3;P0099|boots|beige|regular|leather|plain|4640|3;P0100|boots|yellow|regular|leather|plain|4800|3;P0101|coat|navy|sporty|cotton|plain|3180|0;P0102|coat|green|sporty|cotton|plain|2970|0;P0103|coat|white|sporty|cotton|plain|3180|0;P0104|coat|multicolor|sporty|cotton|plain|3150|0;P0105|coat|blue|sporty|cotton|plain|3150|0;P0106|coat|yellow|regular|cotton|polka-dot|2950|1;P0107|coat|navy|regular|cotton|polka-dot|2900|1;P0108|coat|orange|regular|cotton|polka-dot|2750|1;P0109|coat|pink|regular|cotton|polka-dot|2760|1;P0110|coat|purple|regular|cotton|polka-dot|2870|1;P0111|coat|pink|formal|linen|printed|2440|2;P0112|coat|beige|formal|linen|printed|2420|2;P0113|coat|grey|formal|linen|printed|2470|2;P0114|coat|navy|formal|linen|printed|2270|2;P0115|coat|orange|formal|linen|printed|2470|2;P0116|coat|purple|slim|polyester|polka-dot|2560|3;P0117|coat|pink|slim|polyester|polka-dot|2670|3;P0118|coat|black|slim|polyester|polka-dot|2510|3;P0119|coat|white|slim|polyester|polka-dot|2590|3;P0120|coat|multicolor|slim|polyester|polka-dot|2570|3;P0121|dress|yellow|casual|cotton|plain|1530|0;P0122|dress|orange|casual|cotton|plain|1570|0;P0123|dress|beige|casual|cotton|plain|1630|0;P0124|dress|brown|casual|cotton|plain|1520|0;P0125|dress|navy|casual|cotton|plain|1650|0;P0126|dress|multicolor|sporty|wool|printed|2520|1;P0127|dress|orange|sporty|wool|printed|2700|1;P0128|dress|red|sporty|wool|printed|2530|1;P0129|dress|black|sporty|wool|printed|2610|1;P0130|dress|white|sporty|wool|printed|2760|1;P0131|dress|multicolor|sporty|wool|striped|1690|2;P0132|dress|orange|sporty|wool|striped|1650|2;P0133|dress|purple|sporty|wool|striped|1680|2;P0134|dress|red|sporty|wool|striped|1660|2;P0135|dress|pink|sporty|wool|striped|1580|2;P0136|dress|brown|formal|wool|checked|2130|3;P0137|dress|white|formal|wool|checked|2010|3;P0138|dress|black|formal|wool|checked|2080|3;P0139|dress|multicolor|formal|wool|checked|2010|3;P0140|dress|beige|formal|wool|checked|2000|3;P0141|hat|red|slim|silk|plain|540|0;P0142|hat|navy|slim|silk|plain|540|0;P0143|hat|black|slim|silk|plain|510|0;P0144|hat|pink|slim|silk|plain|540|0;P0145|hat|brown|slim|silk|plain|550|0;P0146|hat|purple|oversized|linen|polka-dot|320|1;P0147|hat|grey|oversized|linen|polka-dot|340|1;P0148|hat|pink|oversized|linen|polka-dot|350|1;P0149|hat|orange|oversized|linen|polka-dot|320|1;P0150|hat|multicolor|oversized|linen|polka-dot|340|1;P0151|hat|navy|formal|cotton|checked|320|2;P0152|hat|green|formal|cotton|checked|330|2;P0153|hat|blue|formal|cotton|checked|330|2;P0154|hat|purple|formal|cotton|checked|330|2;P0155|hat|multicolor|formal|cotton|checked|320|2;P0156|hat|purple|casual|cotton|plain|210|3;P0157|hat|red|casual|cotton|plain|200|3;P0158|hat|navy|casual|cotton|plain|210|3;P0159|hat|white|casual|cotton|plain|200|3;P0160|hat|green|casual|cotton|plain|210|3;P0161|hoodie|purple|slim|polyester|plain|680|0;P0162|hoodie|multicolor|slim|polyester|plain|740|0;P0163|hoodie|blue|slim|polyester|plain|720|0;P0164|hoodie|green|slim|polyester|plain|720|0;P0165|hoodie|yellow|slim|polyester|plain|700|0;P0166|hoodie|red|slim|silk|polka-dot|1550|1;P0167|hoodie|blue|slim|silk|polka-dot|1470|1;P0168|hoodie|green|slim|silk|polka-dot|1530|1;P0169|hoodie|multicolor|slim|silk|polka-dot|1590|1;P0170|hoodie|navy|slim|silk|polka-dot|1510|1;P0171|hoodie|orange|short-sleeve|denim|floral|1260|2;P0172|hoodie|purple|short-sleeve|denim|floral|1150|2;P0173|hoodie|green|short-sleeve|denim|floral|1240|2;P0174|hoodie|red|short-sleeve|denim|floral|1220|2;P0175|hoodie|navy|short-sleeve|denim|floral|1220|2;P0176|hoodie|brown|casual|polyester|printed|710|3;P0177|hoodie|green|casual|polyester|printed|720|3;P0178|hoodie|orange|casual|polyester|printed|780|3;P0179|hoodie|multicolor|casual|polyester|printed|730|3;P0180|hoodie|blue|casual|polyester|printed|770|3;P0181|jacket|multicolor|regular|cotton|plain|1820|0;P0182|jacket|beige|regular|cotton|plain|1720|0;P0183|jacket|orange|regular|cotton|plain|1780|0;P0184|jacket|white|regular|cotton|plain|1780|0;P0185|jacket|blue|regular|cotton|plain|1770|0;P0186|jacket|purple|casual|linen|checked|2490|1;P0187|jacket|white|casual|linen|checked|2460|1;P0188|jacket|brown|casual|linen|checked|2540|1;P0189|jacket|black|casual|linen|checked|2500|1;P0190|jacket|green|casual|linen|checked|2490|1;P0191|jacket|green|formal|denim|plain|1960|2;P0192|jacket|purple|formal|denim|plain|1830|2;P0193|jacket|yellow|formal|denim|plain|1820|2;P0194|jacket|beige|formal|denim|plain|1820|2;P0195|jacket|grey|formal|denim|plain|1910|2;P0196|jacket|red|casual|wool|floral|2620|3;P0197|jacket|pink|casual|wool|floral|2610|3;P0198|jacket|blue|casual|wool|floral|2620|3;P0199|jacket|orange|casual|wool|floral|2690|3;P0200|jacket|black|casual|wool|floral|2630|3;P0201|jeans|yellow|slim|wool|plain|1570|0;P0202|jeans|black|slim|wool|plain|1550|0;P0203|jeans|navy|slim|wool|plain|1620|0;P0204|jeans|green|slim|wool|plain|1620|0;P0205|jeans|brown|slim|wool|plain|1610|0;P0206|jeans|purple|sporty|linen|plain|1640|1;P0207|jeans|grey|sporty|linen|plain|1530|1;P0208|jeans|pink|sporty|linen|plain|1620|1;P0209|jeans|green|sporty|linen|plain|1650|1;P0210|jeans|black|sporty|linen|plain|1510|1;P0211|jeans|orange|regular|linen|polka-dot|1010|2;P0212|jeans|white|regular|linen|polka-dot|980|2;P0213|jeans|beige|regular|linen|polka-dot|940|2;P0214|jeans|yellow|regular|linen|polka-dot|980|2;P0215|jeans|grey|regular|linen|polka-dot|930|2;P0216|jeans|pink|slim|silk|checked|1920|3;P0217|jeans|navy|slim|silk|checked|2060|3;P0218|jeans|red|slim|silk|checked|2010|3;P0219|jeans|grey|slim|silk|checked|1980|3;P0220|jeans|black|slim|silk|checked|2070|3;P0221|polo|multicolor|regular|polyester|plain|480|0;P0222|polo|purple|regular|polyester|plain|480|0;P0223|polo|pink|regular|polyester|plain|480|0;P0224|polo|blue|regular|polyester|plain|460|0;P0225|polo|yellow|regular|polyester|plain|450|0;P0226|polo|pink|long-sleeve|cotton|floral|440|1;P0227|polo|navy|long-sleeve|cotton|floral|440|1;P0228|polo|red|long-sleeve|cotton|floral|440|1;P0229|polo|white|long-sleeve|cotton|floral|450|1;P0230|polo|brown|long-sleeve|cotton|floral|470|1;P0231|polo|white|slim|wool|striped|890|2;P0232|polo|multicolor|slim|wool|striped|870|2;P0233|polo|red|slim|wool|striped|900|2;P0234|polo|pink|slim|wool|striped|880|2;P0235|polo|navy|slim|wool|striped|860|2;P0236|polo|green|short-sleeve|linen|floral|640|3;P0237|polo|red|short-sleeve|linen|floral|610|3;P0238|polo|multicolor|short-sleeve|linen|floral|660|3;P0239|polo|blue|short-sleeve|linen|floral|650|3;P0240|polo|black|short-sleeve|linen|floral|640|3;P0241|sandals|grey|oversized|denim|plain|710|0;P0242|sandals|black|oversized|denim|plain|720|0;P0243|sandals|beige|oversized|denim|plain|750|0;P0244|sandals|purple|oversized|denim|plain|720|0;P0245|sandals|white|oversized|denim|plain|730|0;P0246|sandals|blue|vintage|polyester|plain|530|1;P0247|sandals|grey|vintage|polyester|plain|520|1;P0248|sandals|green|vintage|polyester|plain|570|1;P0249|sandals|orange|vintage|polyester|plain|570|1;P0250|sandals|black|vintage|polyester|plain|570|1;P0251|sandals|brown|regular|leather|plain|1170|2;P0252|sandals|yellow|regular|leather|plain|1130|2;P0253|sandals|navy|regular|leather|plain|1100|2;P0254|sandals|pink|regular|leather|plain|1090|2;P0255|sandals|grey|regular|leather|plain|1110|2;P0256|sandals|purple|sporty|denim|plain|730|3;P0257|sandals|green|sporty|denim|plain|740|3;P0258|sandals|navy|sporty|denim|plain|710|3;P0259|sandals|brown|sporty|denim|plain|710|3;P0260|sandals|black|sporty|denim|plain|710|3;P0261|scarf|red|formal|cotton|plain|310|0;P0262|scarf|grey|formal|cotton|plain|290|0;P0263|scarf|orange|formal|cotton|plain|310|0;P0264|scarf|multicolor|formal|cotton|plain|300|0;P0265|scarf|yellow|formal|cotton|plain|310|0;P0266|scarf|pink|regular|wool|polka-dot|510|1;P0267|scarf|multicolor|regular|wool|polka-dot|490|1;P0268|scarf|red|regular|wool|polka-dot|510|1;P0269|scarf|beige|regular|wool|polka-dot|480|1;P0270|scarf|blue|regular|wool|polka-dot|480|1;P0271|scarf|navy|vintage|denim|floral|280|2;P0272|scarf|red|vintage|denim|floral|290|2;P0273|scarf|yellow|vintage|denim|floral|280|2;P0274|scarf|blue|vintage|denim|floral|290|2;P0275|scarf|pink|vintage|denim|floral|270|2;P0276|scarf|navy|oversized|cotton|plain|370|3;P0277|scarf|multicolor|oversized|cotton|plain|400|3;P0278|scarf|yellow|oversized|cotton|plain|370|3;P0279|scarf|white|oversized|cotton|plain|380|3;P0280|scarf|black|oversized|cotton|plain|390|3;P0281|shirt|beige|slim|linen|plain|700|0;P0282|shirt|multicolor|slim|linen|plain|710|0;P0283|shirt|brown|slim|linen|plain|710|0;P0284|shirt|red|slim|linen|plain|730|0;P0285|shirt|black|slim|linen|plain|720|0;P0286|shirt|purple|cropped|denim|plain|570|1;P0287|shirt|brown|cropped|denim|plain|580|1;P0288|shirt|pink|cropped|denim|plain|600|1;P0289|shirt|green|cropped|denim|plain|600|1;P0290|shirt|blue|cropped|denim|plain|580|1;P0291|shirt|white|casual|linen|floral|880|2;P0292|shirt|pink|casual|linen|floral|890|2;P0293|shirt|blue|casual|linen|floral|900|2;P0294|shirt|black|casual|linen|floral|930|2;P0295|shirt|green|casual|linen|floral|900|2;P0296|shirt|pink|oversized|polyester|checked|650|3;P0297|shirt|black|oversized|polyester|checked|650|3;P0298|shirt|multicolor|oversized|polyester|checked|640|3;P0299|shirt|blue|oversized|polyester|checked|660|3;P0300|shirt|white|oversized|polyester|checked|680|3;P0301|shoes|yellow|casual|denim|plain|1590|0;P0302|shoes|red|casual|denim|plain|1600|0;P0303|shoes|blue|casual|denim|plain|1640|0;P0304|shoes|navy|casual|denim|plain|1570|0;P0305|shoes|purple|casual|denim|plain|1650|0;P0306|shoes|grey|oversized|polyester|plain|1430|1;P0307|shoes|red|oversized|polyester|plain|1510|1;P0308|shoes|multicolor|oversized|polyester|plain|1480|1;P0309|shoes|pink|oversized|polyester|plain|1470|1;P0310|shoes|brown|oversized|polyester|plain|1490|1;P0311|shoes|white|oversized|polyester|plain|2060|2;P0312|shoes|purple|oversized|polyester|plain|2250|2;P0313|shoes|multicolor|oversized|polyester|plain|2220|2;P0314|shoes|pink|oversized|polyester|plain|2100|2;P0315|shoes|navy|oversized|polyester|plain|2140|2;P0316|shoes|grey|formal|leather|plain|3190|3;P0317|shoes|blue|formal|leather|plain|3280|3;P0318|shoes|brown|formal|leather|plain|3240|3;P0319|shoes|multicolor|formal|leather|plain|3180|3;P0320|shoes|orange|formal|leather|plain|3200|3;P0321|shorts|multicolor|vintage|silk|plain|690|0;P0322|shorts|brown|vintage|silk|plain|720|0;P0323|shorts|yellow|vintage|silk|plain|740|0;P0324|shorts|purple|vintage|silk|plain|760|0;P0325|shorts|white|vintage|silk|plain|720|0;P0326|shorts|purple|oversized|wool|floral|500|1;P0327|shorts|green|oversized|wool|floral|480|1;P0328|shorts|beige|oversized|wool|floral|470|1;P0329|shorts|blue|oversized|wool|floral|510|1;P0330|shorts|navy|oversized|wool|floral|480|1;P0331|shorts|multicolor|vintage|polyester|plain|410|2;P0332|shorts|grey|vintage|polyester|plain|390|2;P0333|shorts|green|vintage|polyester|plain|420|2;P0334|shorts|yellow|vintage|polyester|plain|420|2;P0335|shorts|beige|vintage|polyester|plain|400|2;P0336|shorts|yellow|sporty|linen|plain|440|3;P0337|shorts|grey|sporty|linen|plain|450|3;P0338|shorts|white|sporty|linen|plain|440|3;P0339|shorts|black|sporty|linen|plain|450|3;P0340|shorts|pink|sporty|linen|plain|430|3;P0341|skirt|pink|formal|denim|plain|850|0;P0342|skirt|purple|formal|denim|plain|910|0;P0343|skirt|navy|formal|denim|plain|860|0;P0344|skirt|blue|formal|denim|plain|840|0;P0345|skirt|brown|formal|denim|plain|870|0;P0346|skirt|orange|regular|cotton|printed|730|1;P0347|skirt|white|regular|cotton|printed|740|1;P0348|skirt|purple|regular|cotton|printed|710|1;P0349|skirt|pink|regular|cotton|printed|750|1;P0350|skirt|multicolor|regular|cotton|printed|740|1;P0351|skirt|red|oversized|polyester|striped|710|2;P0352|skirt|beige|oversized|polyester|striped|730|2;P0353|skirt|white|oversized|polyester|striped|750|2;P0354|skirt|purple|oversized|polyester|striped|690|2;P0355|skirt|orange|oversized|polyester|striped|740|2;P0356|skirt|black|sporty|polyester|printed|480|3;P0357|skirt|brown|sporty|polyester|printed|490|3;P0358|skirt|grey|sporty|polyester|printed|480|3;P0359|skirt|red|sporty|polyester|printed|480|3;P0360|skirt|green|sporty|polyester|printed|470|3;P0361|sneakers|orange|formal|polyester|plain|1490|0;P0362|sneakers|purple|formal|polyester|plain|1590|0;P0363|sneakers|pink|formal|polyester|plain|1620|0;P0364|sneakers|white|formal|polyester|plain|1530|0;P0365|sneakers|green|formal|polyester|plain|1570|0;P0366|sneakers|yellow|vintage|polyester|plain|1000|1;P0367|sneakers|grey|vintage|polyester|plain|990|1;P0368|sneakers|brown|vintage|polyester|plain|1060|1;P0369|sneakers|green|vintage|polyester|plain|1040|1;P0370|sneakers|red|vintage|polyester|plain|1070|1;P0371|sneakers|navy|formal|leather|plain|3000|2;P0372|sneakers|multicolor|formal|leather|plain|3000|2;P0373|sneakers|purple|formal|leather|plain|2910|2;P0374|sneakers|black|formal|leather|plain|2810|2;P0375|sneakers|grey|formal|leather|plain|3070|2;P0376|sneakers|green|formal|leather|plain|2240|3;P0377|sneakers|blue|formal|leather|plain|2220|3;P0378|sneakers|navy|formal|leather|plain|2260|3;P0379|sneakers|pink|formal|leather|plain|2180|3;P0380|sneakers|black|formal|leather|plain|2220|3;P0381|suit|blue|formal|polyester|plain|4090|0;P0382|suit|orange|formal|polyester|plain|4220|0;P0383|suit|green|formal|polyester|plain|4140|0;P0384|suit|red|formal|polyester|plain|4110|0;P0385|suit|yellow|formal|polyester|plain|4050|0;P0386|suit|multicolor|slim|polyester|striped|3150|1;P0387|suit|black|slim|polyester|striped|3180|1;P0388|suit|beige|slim|polyester|striped|3060|1;P0389|suit|green|slim|polyester|striped|3140|1;P0390|suit|red|slim|polyester|striped|3150|1;P0391|suit|multicolor|slim|denim|striped|6830|2;P0392|suit|purple|slim|denim|striped|6910|2;P0393|suit|white|slim|denim|striped|6500|2;P0394|suit|brown|slim|denim|striped|6490|2;P0395|suit|pink|slim|denim|striped|6620|2;P0396|suit|black|vintage|linen|checked|6380|3;P0397|suit|purple|vintage|linen|checked|6370|3;P0398|suit|red|vintage|linen|checked|6970|3;P0399|suit|yellow|vintage|linen|checked|6590|3;P0400|suit|multicolor|vintage|linen|checked|6400|3;P0401|sweater|black|vintage|cotton|plain|1100|0;P0402|sweater|green|vintage|cotton|plain|1160|0;P0403|sweater|grey|vintage|cotton|plain|1070|0;P0404|sweater|beige|vintage|cotton|plain|1100|0;P0405|sweater|red|vintage|cotton|plain|1060|0;P0406|sweater|green|short-sleeve|silk|polka-dot|1760|1;P0407|sweater|multicolor|short-sleeve|silk|polka-dot|1890|1;P0408|sweater|black|short-sleeve|silk|polka-dot|1770|1;P0409|sweater|brown|short-sleeve|silk|polka-dot|1730|1;P0410|sweater|grey|short-sleeve|silk|polka-dot|1720|1;P0411|sweater|yellow|long-sleeve|denim|plain|1120|2;P0412|sweater|orange|long-sleeve|denim|plain|1090|2;P0413|sweater|white|long-sleeve|denim|plain|1070|2;P0414|sweater|purple|long-sleeve|denim|plain|1100|2;P0415|sweater|brown|long-sleeve|denim|plain|1090|2;P0416|sweater|purple|short-sleeve|linen|printed|1180|3;P0417|sweater|yellow|short-sleeve|linen|printed|1080|3;P0418|sweater|multicolor|short-sleeve|linen|printed|1070|3;P0419|sweater|green|short-sleeve|linen|printed|1110|3;P0420|sweater|blue|short-sleeve|linen|printed|1120|3;P0421|sweatshirt|beige|casual|polyester|plain|570|0;P0422|sweatshirt|black|casual|polyester|plain|570|0;P0423|sweatshirt|navy|casual|polyester|plain|530|0;P0424|sweatshirt|green|casual|polyester|plain|560|0;P0425|sweatshirt|yellow|casual|polyester|plain|550|0;P0426|sweatshirt|orange|regular|denim|polka-dot|860|1;P0427|sweatshirt|white|regular|denim|polka-dot|920|1;P0428|sweatshirt|pink|regular|denim|polka-dot|940|1;P0429|sweatshirt|beige|regular|denim|polka-dot|920|1;P0430|sweatshirt|multicolor|regular|denim|polka-dot|890|1;P0431|sweatshirt|pink|long-sleeve|polyester|striped|700|2;P0432|sweatshirt|yellow|long-sleeve|polyester|striped|740|2;P0433|sweatshirt|red|long-sleeve|polyester|striped|720|2;P0434|sweatshirt|grey|long-sleeve|polyester|striped|740|2;P0435|sweatshirt|multicolor|long-sleeve|polyester|striped|740|2;P0436|sweatshirt|green|short-sleeve|silk|printed|1190|3;P0437|sweatshirt|white|short-sleeve|silk|printed|1240|3;P0438|sweatshirt|blue|short-sleeve|silk|printed|1210|3;P0439|sweatshirt|brown|short-sleeve|silk|printed|1230|3;P0440|sweatshirt|pink|short-sleeve|silk|printed|1160|3;P0441|t-shirt|black|casual|wool|plain|560|0;P0442|t-shirt|orange|casual|wool|plain|600|0;P0443|t-shirt|red|casual|wool|plain|570|0;P0444|t-shirt|blue|casual|wool|plain|590|0;P0445|t-shirt|purple|casual|wool|plain|600|0;P0446|t-shirt|beige|cropped|cotton|printed|370|1;P0447|t-shirt|orange|cropped|cotton|printed|390|1;P0448|t-shirt|red|cropped|cotton|printed|400|1;P0449|t-shirt|multicolor|cropped|cotton|printed|390|1;P0450|t-shirt|navy|cropped|cotton|printed|380|1;P0451|t-shirt|multicolor|slim|wool|plain|510|2;P0452|t-shirt|purple|slim|wool|plain|490|2;P0453|t-shirt|blue|slim|wool|plain|530|2;P0454|t-shirt|navy|slim|wool|plain|520|2;P0455|t-shirt|black|slim|wool|plain|520|2;P0456|t-shirt|black|regular|wool|printed|470|3;P0457|t-shirt|yellow|regular|wool|printed|470|3;P0458|t-shirt|white|regular|wool|printed|480|3;P0459|t-shirt|navy|regular|wool|printed|470|3;P0460|t-shirt|beige|regular|wool|printed|490|3;P0461|trousers|brown|formal|silk|plain|1380|0;P0462|trousers|blue|formal|silk|plain|1350|0;P0463|trousers|purple|formal|silk|plain|1410|0;P0464|trousers|pink|formal|silk|plain|1390|0;P0465|trousers|multicolor|formal|silk|plain|1400|0;P0466|trousers|yellow|regular|cotton|striped|790|1;P0467|trousers|beige|regular|cotton|striped|760|1;P0468|trousers|orange|regular|cotton|striped|800|1;P0469|trousers|grey|regular|cotton|striped|730|1;P0470|trousers|black|regular|cotton|striped|780|1;P0471|trousers|beige|oversized|linen|printed|1300|2;P0472|trousers|orange|oversized|linen|printed|1280|2;P0473|trousers|grey|oversized|linen|printed|1370|2;P0474|trousers|pink|oversized|linen|printed|1360|2;P0475|trousers|brown|oversized|linen|printed|1370|2;P0476|trousers|beige|slim|wool|striped|1260|3;P0477|trousers|black|slim|wool|striped|1190|3;P0478|trousers|pink|slim|wool|striped|1240|3;P0479|trousers|navy|slim|wool|striped|1280|3;P0480|trousers|purple|slim|wool|striped|1170|3";
+
+// ------------------------------------------------------------------ ontology
+const lexicalKey = (s) => s.toLowerCase().replace(/’/g, "'").split(/\s+/).filter(Boolean).join(" ");
+function buildOntology(raw) {
+  const synonymIndex = {};
+  for (const [name, slot] of Object.entries(raw.slots)) {
+    const idx = new Map();
+    for (const [canon, syns] of [...Object.entries(slot.values), ...Object.entries(slot.relative_values)]) {
+      for (const surface of [canon, ...syns]) idx.set(lexicalKey(String(surface)), canon);
+    }
+    synonymIndex[name] = idx;
+  }
+  const ordinals = new Map(Object.entries(raw.ordinals).map(([k, v]) => [lexicalKey(k), v]));
+  const currencyIndex = new Map();
+  for (const [code, syns] of Object.entries(raw.currencies)) for (const s of [code, ...syns]) currencyIndex.set(lexicalKey(String(s)), code);
+  return { version: raw.version, defaultCurrency: raw.default_currency, slots: raw.slots, synonymIndex, ordinals, currencyIndex };
+}
+const ONT = buildOntology(ONT_RAW);
+
+// ------------------------------------------------------------------ preprocessing
+const TRANSLATE = { "‘": "'", "’": "'", "‚": "'", "′": "'", "`": "'", "“": '"', "”": '"',
+  "„": '"', "″": '"', "‐": "-", "‑": "-", "‒": "-", "–": "-", "—": "-", "−": "-", "…": "..." };
+function normalizeText(text) {
+  const chars = [];
+  for (const ch of text) for (const o of ch.normalize("NFKC").toLowerCase()) for (const c of (TRANSLATE[o] ?? o)) chars.push(c);
+  let out = "", pending = false;
+  for (const c of chars) {
+    if (/\s/.test(c)) { pending = true; continue; }
+    if (pending && out) out += " ";
+    pending = false; out += c;
+  }
+  return out;
+}
+const TOKEN_RE = /\p{Nd}+(?:[.,]\p{Nd}+)+|[\p{L}\p{M}\p{N}_]+(?:['’-][\p{L}\p{M}\p{N}_]+)*|[^\p{L}\p{M}\p{N}_\s]/gu;
+function tokenize(text) { return [...text.matchAll(TOKEN_RE)].map((m) => ({ text: m[0], start: m.index, end: m.index + m[0].length })); }
+
+// ------------------------------------------------------------------ value normaliser (preprocessing/values.py)
+const UNITS = { zero: 0, one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9, ten: 10, eleven: 11,
+  twelve: 12, thirteen: 13, fourteen: 14, fifteen: 15, sixteen: 16, seventeen: 17, eighteen: 18, nineteen: 19 };
+const TENS = { twenty: 20, thirty: 30, forty: 40, fifty: 50, sixty: 60, seventy: 70, eighty: 80, ninety: 90 };
+const SCALES = { hundred: 100, thousand: 1000 };
+const has = (o, k) => Object.prototype.hasOwnProperty.call(o, k);
+const LEADING_FILLERS = ["a", "an", "the", "some", "any", "this", "that", "these", "those", "my", "your", "in", "a pair of", "pair of"]
+  .map((f, i) => [f, i]).sort((a, b) => b[0].length - a[0].length || a[1] - b[1]).map((x) => x[0]);
+const SIZE_PREFIX = /^(?:in\s+)?(?:a\s+)?size\s+/i;
+const NUMBER_RE = /(?<![\w.])(\d+(?:[.,]\d+)*)\s*(k)?(?!\w)/i;
+
+function parseNumberToken(token, hasK) {
+  if (token.includes(",") && !token.includes(".")) {
+    const groups = token.split(",");
+    token = groups.slice(1).every((g) => g.length === 3) ? token.replace(/,/g, "") : token.replace(/,/g, ".");
+  } else token = token.replace(/,/g, "");
+  const v = parseFloat(token);
+  return hasK ? v * 1000 : v;
+}
+function wordsToNumber(words) {
+  let total = 0, current = 0, seen = false;
+  for (const w of words) {
+    if (w === "and" || w === "-") continue;
+    if (w === "a" && !seen) { current = 1; seen = true; continue; }
+    if (has(UNITS, w)) current += UNITS[w];
+    else if (has(TENS, w)) current += TENS[w];
+    else if (w === "hundred") current = Math.max(current, 1) * 100;
+    else if (w === "thousand") { total += Math.max(current, 1) * 1000; current = 0; }
+    else return null;
+    seen = true;
+  }
+  return seen ? total + current : null;
+}
+const tidy = (a) => (Number.isInteger(a) ? a : Math.round(a * 100) / 100);
+
+const Values = {
+  normalize(label, surface) {
+    const slot = ONT.slots[label];
+    if (slot.value_type === "price") return this.parsePrice(surface);
+    if (slot.value_type === "ordinal") return this.parseOrdinal(surface);
+    return this.lookup(label, surface, slot.numeric_allowed);
+  },
+  normalizeInContext(label, text, start, end) {
+    const surface = text.slice(start, end);
+    if (label === "ITEM_REFERENCE" && ["these", "those"].includes(lexicalKey(surface))) {
+      const nxt = /^\s*([\w'-]+)/.exec(text.slice(end));
+      return nxt && this.isCategoryWord(nxt[1]) ? "current" : "all";
+    }
+    return this.normalize(label, surface);
+  },
+  isCategoryWord(word) {
+    const key = lexicalKey(word), cats = ONT.synonymIndex.CATEGORY;
+    return [key, key.endsWith("s") ? key.slice(0, -1) : null, key.endsWith("es") ? key.slice(0, -2) : null].some((c) => c && cats.has(c));
+  },
+  parsePrice(surface) {
+    const text = lexicalKey(surface);
+    let amount = null;
+    const m = NUMBER_RE.exec(text);
+    if (m) amount = parseNumberToken(m[1], !!m[2]);
+    else {
+      const words = (text.match(/[a-z]+/g) || []).filter((w) => !ONT.currencyIndex.has(w));
+      const nw = words.filter((w) => has(UNITS, w) || has(TENS, w) || has(SCALES, w) || w === "a" || w === "and");
+      const real = nw.some((w) => has(UNITS, w) || has(TENS, w) || has(SCALES, w));
+      const parsed = real ? wordsToNumber(nw) : null;
+      amount = parsed !== null ? parsed : null;
+    }
+    if (amount === null || !(amount > 0)) return null;
+    return { amount: tidy(amount), currency: this.detectCurrency(text) };
+  },
+  parseOrdinal(surface) {
+    const tokens = lexicalKey(surface).match(/[a-z]+|\d+(?:st|nd|rd|th)?|#/g) || [];
+    for (const t of tokens) if (ONT.ordinals.has(t)) return ONT.ordinals.get(t);
+    for (let i = 0; i < tokens.length; i++) {
+      const num = /^(\d+)(?:st|nd|rd|th)?$/.exec(tokens[i]);
+      if (num) { const v = parseInt(num[1], 10); return v > 0 ? v : null; }
+      const t = tokens[i];
+      if (has(UNITS, t) && UNITS[t] > 0 && i > 0 && ["number", "no", "item", "option", "#"].includes(tokens[i - 1])) return UNITS[t];
+    }
+    return null;
+  },
+  detectCurrency(text) {
+    if (text.includes("$")) return "USD";
+    const idx = ONT.currencyIndex, tokens = text.match(/[a-z.$]+/g) || [];
+    for (let i = 0; i < tokens.length - 1; i++) { const pair = tokens[i] + " " + tokens[i + 1]; if (idx.has(pair)) return idx.get(pair); }
+    for (const t of tokens) {
+      if (idx.has(t)) return idx.get(t);
+      const s = t.replace(/\.+$/, "");
+      if (idx.has(s)) return idx.get(s);
+    }
+    return ONT.defaultCurrency;
+  },
+  lookup(label, surface, numericAllowed) {
+    const idx = ONT.synonymIndex[label], key = lexicalKey(surface);
+    for (const c of this.candidates(key)) if (idx.has(c)) return idx.get(c);
+    if (numericAllowed) {
+      const stripped = key.replace(SIZE_PREFIX, "");
+      if (/^\d{1,3}(?:\.5)?$/.test(stripped)) return stripped;
+      if (idx.has(stripped)) return idx.get(stripped);
+    }
+    return null;
+  },
+  candidates(key) {
+    const out = [key];
+    let current = key, changed = true;
+    while (changed) {
+      changed = false;
+      for (const f of LEADING_FILLERS) {
+        if (current.startsWith(f + " ")) { current = current.slice(f.length + 1); out.push(current); changed = true; break; }
+      }
+    }
+    for (const base of out.slice()) {
+      if (base.endsWith("es")) out.push(base.slice(0, -2));
+      if (base.endsWith("s")) out.push(base.slice(0, -1));
+    }
+    return out;
+  },
+};
+
+// ------------------------------------------------------------------ lexicon matcher (models/lexicon_matcher.py)
+const LABEL_PRIORITY = ["ITEM_REFERENCE", "PREFERENCE", "PRICE_RELATIVE", "CATEGORY", "COLOR", "PATTERN", "MATERIAL", "STYLE",
+  "SIZE", "SEASON", "OCCASION", "ATTRIBUTE_TARGET"];
+const MAX_NGRAM = 6;
+const DETERMINERS = new Set(["this", "that", "the", "its", "these", "those", "my", "their"]);
+const NUMBER_WORDS = new Set([...Object.keys(UNITS), ...Object.keys(TENS), ...Object.keys(SCALES)]);
+const POSITION_KEYWORDS = new Set(["number", "item", "option", "#"]);
+const MIN_CUES = ["over", "above", "at least", "more than", "from", "minimum", "starting at", "min"];
+const MAX_OVERRIDE = ["nothing over", "not over", "pay more than", "spend more than", "no more than"];
+const PRICE_CUES = ["under", "below", "less than", "max", "maximum", "up to", "budget is", "budget of", "spend",
+  "between", "cost", "costs", "for", "around", ...MIN_CUES];
+const isDigits = (w) => /^\d+$/.test(w);
+
+class LexiconMatcher {
+  constructor() {
+    this.index = new Map();
+    for (const label of LABEL_PRIORITY) {
+      for (const key of ONT.synonymIndex[label].keys()) {
+        if ([...key].length === 1) continue;
+        if (label === "PREFERENCE" && key.startsWith("i ")) continue;
+        if (!this.index.has(key)) this.index.set(key, []);
+        this.index.get(key).push(label);
+      }
+    }
+    this.currencyWords = new Set([...ONT.currencyIndex.keys(), "egyptian"]);
+  }
+  match(text) {
+    const toks = tokenize(text), low = toks.map((t) => normalizeText(t.text));
+    const taken = new Array(toks.length).fill(false), matches = [];
+    const claim = (m) => {
+      if (!m) return;
+      for (let k = m.s; k < m.e; k++) if (taken[k]) return;
+      for (let k = m.s; k < m.e; k++) taken[k] = true;
+      matches.push(m);
+    };
+    for (const m of this.sizes(low)) claim(m);
+    for (const m of this.positions(low)) claim(m);
+    for (const m of this.prices(low, taken)) claim(m);
+    let i = 0;
+    while (i < toks.length) {
+      if (taken[i]) { i++; continue; }
+      let found = null;
+      for (let n = Math.min(MAX_NGRAM, toks.length - i); n > 0; n--) {
+        if (taken.slice(i, i + n).some(Boolean)) continue;
+        const key = lexicalKey(low.slice(i, i + n).join(" "));
+        const labels = (this.index.get(key) || []).length ? this.index.get(key) : this.pluralCategory(key);
+        if (labels.length) {
+          const label = this.choose(labels, low, i, i + n);
+          if (label) { found = { s: i, e: i + n, label }; break; }
+        }
+      }
+      if (found) { claim(found); i = found.e; } else i++;
+    }
+    for (const m of this.ordinals(low, taken)) claim(m);
+    matches.sort((a, b) => a.s - b.s);
+    return { toks, matches };
+  }
+  pluralCategory(key) {
+    const cat = ONT.synonymIndex.CATEGORY;
+    for (const c of [key.endsWith("es") ? key.slice(0, -2) : null, key.endsWith("s") ? key.slice(0, -1) : null]) if (c && cat.has(c)) return ["CATEGORY"];
+    return [];
+  }
+  isLabel(word, label) { return (this.index.get(lexicalKey(word)) || []).includes(label); }
+  choose(labels, low, i, j) {
+    const prev = i > 0 ? low[i - 1] : "", prev2 = low.slice(Math.max(0, i - 2), i).join(" ");
+    const nxt = j < low.length ? low[j] : "", surface = low.slice(i, j).join(" ");
+    const ok = [];
+    for (const label of labels) {
+      if (label === "ITEM_REFERENCE") {
+        if (["this", "that", "other", "the other"].includes(surface) && nxt && this.isLabel(nxt, "ATTRIBUTE_TARGET")) continue;
+        if (surface === "it" && ["keep", "make"].includes(prev) && ["under", "below"].includes(nxt)) continue;
+        if (prev === "not") continue;
+        if (["that", "which"].includes(surface) && prev && (this.isLabel(prev, "CATEGORY") || this.pluralCategory(prev).length)) continue;
+        if (["all", "both"].includes(surface) && !["", "?", ".", "!"].includes(nxt) && !prev.startsWith("compare")) continue;
+      }
+      if (label === "PREFERENCE" && ["like", "love", "prefer"].includes(surface)) {
+        if (["would", "i'd", "you'd", "look", "looks", "looking", "something"].includes(prev) || prev2.endsWith("would")) continue;
+        if (!["i", "really", "we", "also", "do"].includes(prev)) continue;
+      }
+      if ((label === "STYLE" || label === "SIZE") && prev === "too") continue;
+      if (label === "OCCASION" && ["work", "business"].includes(surface) && !["for", "to", "at"].includes(prev)) continue;
+      if (label === "OCCASION" && ["everyday", "daily"].includes(surface) && !["for", "to"].includes(prev)) continue;
+      if (label === "PRICE_RELATIVE" && surface === "budget" && (["my", "the", "a", "our", "your"].includes(prev) || ["is", "of"].includes(nxt))) continue;
+      if (label === "ATTRIBUTE_TARGET" && surface.startsWith("cost") && ["that", "which", "they", "it"].includes(prev)) continue;
+      if (label === "ATTRIBUTE_TARGET" && !DETERMINERS.has(prev) && !["the price", "of the"].includes(prev2)) {
+        if (!["change", "switch", "compare"].includes(prev)) continue;
+      }
+      ok.push(label);
+    }
+    if (!ok.length) return null;
+    if (ok.includes("ATTRIBUTE_TARGET") && DETERMINERS.has(prev)) return "ATTRIBUTE_TARGET";
+    if (ok.includes("OCCASION") && ["for", "to"].includes(prev)) return "OCCASION";
+    return ok.reduce((a, b) => (LABEL_PRIORITY.indexOf(b) < LABEL_PRIORITY.indexOf(a) ? b : a));
+  }
+  sizes(low) {
+    const out = [];
+    for (let i = 0; i < low.length - 1; i++) {
+      if (low[i] === "size" && (["xs", "s", "m", "l", "xl", "xxl", "2xl"].includes(low[i + 1]) || /^\d{2}$/.test(low[i + 1]))) out.push({ s: i, e: i + 2, label: "SIZE" });
+    }
+    return out;
+  }
+  positions(low) {
+    const out = [];
+    for (let i = 0; i < low.length - 1; i++) {
+      if (POSITION_KEYWORDS.has(low[i]) && (isDigits(low[i + 1]) || has(UNITS, low[i + 1]))) out.push({ s: i, e: i + 2, label: "ITEM_POSITION" });
+    }
+    return out;
+  }
+  ordinals(low, taken) {
+    const out = [];
+    low.forEach((w, i) => {
+      if (taken[i] || !(ONT.ordinals.has(w) || /^\d+(?:st|nd|rd|th)$/.test(w))) return;
+      const prev = i ? low[i - 1] : "";
+      if (prev === "a" || prev === "at") return;
+      out.push({ s: i, e: i + 1, label: "ITEM_POSITION" });
+    });
+    return out;
+  }
+  numberRun(low, i) {
+    if (/^\d+(?:[.,]\d+)*$/.test(low[i])) return i + 1 < low.length && low[i + 1] === "k" ? 2 : 1;
+    if (/^\d+k$/.test(low[i])) return 1;
+    let n = 0;
+    while (i + n < low.length && (NUMBER_WORDS.has(low[i + n]) || (n && low[i + n] === "and") || (n === 0 && low[i] === "a"))) n++;
+    while (n && (low[i + n - 1] === "and" || low[i + n - 1] === "a")) n--;
+    const hasNumber = low.slice(i, i + n).some((w) => NUMBER_WORDS.has(w));
+    return hasNumber && !(n === 1 && has(UNITS, low[i]) && UNITS[low[i]] < 10) ? n : 0;
+  }
+  prices(low, taken) {
+    const out = [];
+    let i = 0;
+    while (i < low.length) {
+      if (taken[i]) { i++; continue; }
+      const start = i, dollar = low[i] === "$", j = dollar ? i + 1 : i;
+      if (j >= low.length) break;
+      const n = this.numberRun(low, j);
+      if (!n) { i++; continue; }
+      let end = j + n, currency = false;
+      if (end < low.length && this.currencyWords.has(low[end])) {
+        end += low[end] === "egyptian" && end + 1 < low.length && low[end + 1].startsWith("pound") ? 2 : 1;
+        currency = true;
+      }
+      const before = low.slice(Math.max(0, start - 3), start).join(" ");
+      if (!(dollar || currency || PRICE_CUES.some((c) => before.endsWith(c)) || LexiconMatcher.afterBetween(low, start))) { i = end; continue; }
+      out.push({ s: start, e: end, label: LexiconMatcher.bound(low, start) });
+      i = end;
+    }
+    return out;
+  }
+  static afterBetween(low, start) {
+    const head = low.slice(0, start);
+    return (start >= 2 && ["and", "to"].includes(low[start - 1]) && head.includes("between")) ||
+      (start >= 1 && low[start - 1] === "to" && head.includes("from"));
+  }
+  static bound(low, start) {
+    const before = low.slice(Math.max(0, start - 4), start).join(" "), head = low.slice(0, start);
+    if (MAX_OVERRIDE.some((c) => before.endsWith(c))) return "PRICE_MAX";
+    if (start >= 1 && low[start - 1] === "between") return "PRICE_MIN";
+    if (start >= 1 && ["and", "to"].includes(low[start - 1]) && (head.includes("between") || head.includes("from"))) return "PRICE_MAX";
+    if (MIN_CUES.some((c) => before.endsWith(c))) return "PRICE_MIN";
+    return "PRICE_MAX";
+  }
+}
+
+// ------------------------------------------------------------------ E1 rule-based NLU (models/rules.py)
+const anyRe = (res, t) => res.some((r) => r.test(t));
+const STRONG_SMALL_TALK = [
+  /^(good (morning|evening|afternoon|night)|hi|hello|hey|thanks?|thank you|bye|goodbye)[\s!.,]*$/,
+  /\bhow (does|do) [\w -]+ work\b/, /\bpay by\b/, /\bmy (photo|picture)\b.*\b(saved|stored|kept)\b/,
+  /\bdelete my (photo|picture|data)\b/, /\b(this|the) app\b/, /\bhow do i use\b/,
+  /\bwhat (should|can|do) i say\b/, /\brepeat (that|it)\b/,
+];
+const SMALL_TALK = [
+  /^(hi|hello|hey|good (morning|evening|afternoon)|bye|goodbye|see you|thanks?|thank you|cheers)\b/,
+  /\b(what can you do|help|who are you|real person|joke|weather|taxi|music)\b/,
+  /\b(nearest store|deliver|what time|close|just browsing|never mind|start over|cancel|wait|repeat|not what i meant|let me think|speak arabic|explain)\b/,
+  /^(ok(ay)?|cool|nice|great|awesome|you'?re (awesome|great)|sorry)\b/,
+];
+const SELECT_EARLY = /(\b(i'?ll|let'?s|i will) go with\b|^go with\b)/;
+const COMPARE = [
+  /\bcompare\b/, /\bdifference\b/, /\bdifferent from\b/, /\b(vs|versus)\b/, /\bside by side\b/,
+  /\bwhich (one |of them |of these )?is (better|nicer)\b/, /\bwhich of (them|these|those)\b/,
+  /\b(decide|choose) between\b/, /\bbetter than\b/, /\bwhich [\w -]+ is better\b/, /\bnext to the\b/,
+];
+const RECOMMEND = [
+  /\bgo(es)? (well |best |nicely )with\b/, /\bgoes with\b/, /\bto go with\b/,
+  /\bwhat (would |will |can )?go(es)? with\b/, /\bmatch(es|ing)?\b/, /\bpair (it|this|that|them)\b/,
+  /\boutfit\b/, /\bcomplete the look\b/, /\bstyle (it|this|that)\b/, /\bwear with\b/,
+  /\bwhat (should|can|do) i wear\b/, /\blook good with\b/, /\b(put together|build) (a |an |me )\b/,
+  /\bwhat top\b/,
+];
+const TRY_ON = [/\btry\b/, /\btry-on\b/, /\bon me\b/, /\blooks? on me\b/, /\bmy (photo|picture|image)\b/, /\bdress me\b/, /\blook like in\b/, /\b(put|show) .* on\b/];
+const FILTER = [/\bbudget\b/, /\bspend\b/, /\bpay\b/, /\btoo (expensive|pricey|cheap)\b/, /\bcosts? too much\b/, /\bprice\b/, /\balternatives\b/];
+const CHANGE = [
+  /\bchange\b/, /\bswitch\b/, /\bswap\b/, /\bmake (it|this|that|the)\b/, /\bcome in\b/,
+  /\bavailable in\b/, /\b(do|does) (you have )?(it|this|that)( one)? (come )?in\b/, /\bthe same\b/,
+  /\bsame,? but\b/, /\bversion\b/, /\btoo (tight|loose|big|small)\b/, /\bdoes not suit\b/,
+  /\bget (me )?(it|this|that)\b/, /\bi (want|need) (it|that one|this)\b/, /^in [\w -]+\??$/,
+  /\bone in (a |an |size )?\w+/, /^go \w+/, /\b(it|this|that)( one)? in\b/,
+  /\b(darker|lighter|brighter|larger|bigger|smaller|size (up|down))\b/,
+];
+const SELECT = [/\bselect\b/, /\bpick\b/, /\bchoose\b/, /\bopen\b/, /\bi'?ll take\b/, /\bzoom\b/, /\bdetails\b/,
+  /\btell me more\b/, /\bclick\b/, /\bback to\b/, /\blook at the\b/, /\bnot that one\b/];
+const SEARCH_VERBS = /\b(show|find|search|looking for|browse|do you (have|sell))\b/;
+const SEARCH_SLOTS = new Set(["CATEGORY", "COLOR", "STYLE", "MATERIAL", "PATTERN", "SEASON", "OCCASION", "SIZE"]);
+
+class RuleBasedNLU {
+  constructor() { this.name = "E1_rules"; this.matcher = new LexiconMatcher(); }
+  predict(text) {
+    const { toks, matches } = this.matcher.match(text);
+    let spans = matches.map((m) => {
+      const start = toks[m.s].start, end = toks[m.e - 1].end;
+      return { start, end, label: m.label, value: Values.normalizeInContext(m.label, text, start, end), role: null };
+    });
+    const intent = RuleBasedNLU.classify(normalizeText(text), new Set(spans.map((s) => s.label)));
+    if (intent === "SMALL_TALK_HELP") spans = [];
+    return { intent, spans };
+  }
+  static classify(t, labels) {
+    const hasRef = labels.has("ITEM_POSITION") || labels.has("ITEM_REFERENCE");
+    const hasPrice = labels.has("PRICE_MIN") || labels.has("PRICE_MAX") || labels.has("PRICE_RELATIVE");
+    const hasAttrs = [...labels].some((l) => SEARCH_SLOTS.has(l));
+    if (anyRe(STRONG_SMALL_TALK, t)) return "SMALL_TALK_HELP";
+    if (SELECT_EARLY.test(t)) return "SELECT_ITEM";
+    if (anyRe(COMPARE, t)) return "COMPARE_ITEMS";
+    if (anyRe(RECOMMEND, t)) return "RECOMMEND_OUTFIT";
+    if (anyRe(TRY_ON, t)) return "TRY_ON_ITEM";
+    if (labels.has("PRICE_RELATIVE") || ((hasPrice || anyRe(FILTER, t)) && !labels.has("CATEGORY"))) return "FILTER_PRICE";
+    if (anyRe(CHANGE, t) || labels.has("ATTRIBUTE_TARGET") || (labels.has("PREFERENCE") && !labels.has("CATEGORY") && !hasAttrs)) return "CHANGE_ATTRIBUTE";
+    if (anyRe(SELECT, t) || (hasRef && !hasAttrs) || (hasRef && /\bthe \w+ one\b/.test(t))) return "SELECT_ITEM";
+    if (/^(i choose |i want )?the [\w -]+ one\b/.test(t) && !labels.has("CATEGORY")) return "SELECT_ITEM";
+    if (hasAttrs || hasPrice || SEARCH_VERBS.test(t)) return "SEARCH_CLOTHING";
+    if (anyRe(SMALL_TALK, t) || !labels.size) return "SMALL_TALK_HELP";
+    return "SEARCH_CLOTHING";
+  }
+}
+
+// ------------------------------------------------------------------ action frames (schema/actions.py)
+const INTENT_TO_ACTION = { SEARCH_CLOTHING: "SEARCH", FILTER_PRICE: "FILTER", TRY_ON_ITEM: "TRY_ON", CHANGE_ATTRIBUTE: "MODIFY",
+  RECOMMEND_OUTFIT: "RECOMMEND", COMPARE_ITEMS: "COMPARE", SELECT_ITEM: "SELECT", SMALL_TALK_HELP: "RESPOND" };
+const SLOT_TO_KEY = { CATEGORY: "category", COLOR: "color", STYLE: "style", SIZE: "size", MATERIAL: "material", PATTERN: "pattern",
+  SEASON: "season", OCCASION: "occasion", PRICE_MIN: "price_min", PRICE_MAX: "price_max", PRICE_RELATIVE: "price_relative",
+  ATTRIBUTE_TARGET: "attribute", PREFERENCE: "preference" };
+const EXCLUDABLE = new Set(["COLOR", "STYLE", "MATERIAL", "PATTERN", "CATEGORY"]);
+const REFERENCE_SCOPE = { current: "active_item", previous: "history", other: "last_results", all: "last_results" };
+function addConstraint(c, key, value) {
+  if (!has(c, key)) c[key] = value;
+  else if (Array.isArray(c[key])) c[key].push(value);
+  else c[key] = [c[key], value];
+}
+function buildAction(intent, spans) {
+  const type = INTENT_TO_ACTION[intent];
+  const ordered = spans.map((s, i) => [s, i]).sort((a, b) => a[0].start - b[0].start || a[1] - b[1]).map((x) => x[0]);
+  const constraints = {}, targets = [];
+  const hasBase = ordered.some((s) => s.label === "CATEGORY" && s.role === "base");
+  const excluded = new Set();
+  if (type === "SEARCH") {
+    ordered.forEach((s, i) => {
+      if (s.label !== "PREFERENCE") return;
+      let nxt = null;
+      for (let j = i + 1; j < ordered.length; j++) if (EXCLUDABLE.has(ordered[j].label)) { nxt = j; break; }
+      if (nxt !== null && s.value === "dislike") excluded.add(nxt);
+      excluded.add(i);
+    });
+  }
+  ordered.forEach((s, i) => {
+    if (type === "SEARCH" && s.label === "PREFERENCE") return;
+    if (excluded.has(i)) { constraints.exclude = constraints.exclude || {}; addConstraint(constraints.exclude, SLOT_TO_KEY[s.label], s.value); return; }
+    if (s.label === "ITEM_POSITION") targets.push({ kind: "position", value: s.value, scope: "last_results" });
+    else if (s.label === "ITEM_REFERENCE") {
+      if (hasBase && s.value === "current") return;
+      const value = s.value !== null && s.value !== undefined ? s.value : "current";
+      targets.push({ kind: "deictic", value, scope: REFERENCE_SCOPE[value] || "last_results" });
+    } else if (s.label === "CATEGORY" && s.role === "base") targets.push({ kind: "category", value: s.value, scope: "active_item" });
+    else if (has(SLOT_TO_KEY, s.label)) addConstraint(constraints, SLOT_TO_KEY[s.label], s.value);
+  });
+  if (!targets.length) {
+    const descriptive = ["color", "style", "pattern", "material", "category"].some((k) => has(constraints, k));
+    if (type === "MODIFY" || (type === "TRY_ON" && !descriptive)) targets.push({ kind: "deictic", value: "current", scope: "active_item" });
+  }
+  return { type, constraints, targets };
+}
+const BASE_CUES = new Set(["with", "these", "this", "that", "those", "my", "have", "for"]);
+function inferRoles(intent, text, spans) {
+  return spans.map((s) => {
+    let role = s.role ?? null;
+    if (role === null && intent === "RECOMMEND_OUTFIT" && s.label === "CATEGORY") {
+      const before = (text.slice(0, s.start).toLowerCase().match(/[\w'-]+/g) || []).slice(-5);
+      if (before.some((w) => BASE_CUES.has(w)) && !(before.length && before[before.length - 1] === "for")) role = "base";
+    }
+    return { ...s, role };
+  });
+}
+function frameFrom(intent, text, spans) {
+  const s2 = inferRoles(intent, text, spans).map((s) => ({ ...s, value: s.label === "ITEM_POSITION" && s.value === null ? 0 : s.value }));
+  return buildAction(intent, s2);
+}
+
+// ------------------------------------------------------------------ catalogue (dialogue/catalog.py)
+const TOPS = new Set(["t-shirt", "shirt", "polo", "blouse", "sweater", "hoodie", "sweatshirt"]);
+const OUTER = new Set(["jacket", "coat", "blazer"]);
+const BOTTOMS = new Set(["jeans", "trousers", "shorts", "skirt"]);
+const SHOES = new Set(["sneakers", "shoes", "boots", "sandals"]);
+const ACCESSORIES = new Set(["scarf", "hat", "bag", "belt"]);
+const FULL = new Set(["suit", "dress"]);
+const SIZES = ["XS", "S", "M", "L", "XL", "XXL"];
+function seasonsOf(cat, material) {
+  if (material === "wool" || ["coat", "boots", "scarf", "sweater"].includes(cat)) return ["winter", "autumn"];
+  if (material === "linen" || ["shorts", "sandals", "t-shirt"].includes(cat)) return ["summer", "spring"];
+  return ["spring", "autumn", "summer", "winter"];
+}
+function occasionsOf(cat, style) {
+  const occ = new Set(["everyday"]);
+  const add = (...xs) => xs.forEach((x) => occ.add(x));
+  if (["suit", "blazer", "shoes"].includes(cat) || style === "formal") add("work", "interview", "wedding");
+  if (["shirt", "blouse", "trousers", "skirt", "dress", "bag", "belt"].includes(cat)) add("work", "party");
+  if (["dress", "suit"].includes(cat)) add("party", "wedding");
+  if (style === "sporty" || ["sneakers", "hoodie", "shorts", "t-shirt"].includes(cat)) add("gym");
+  if (["shorts", "sandals", "hat", "t-shirt"].includes(cat)) add("beach");
+  return [...occ].sort();
+}
+const CATALOG = CATALOG_ROWS.split(";").map((row) => {
+  const [id, category, color, style, material, pattern, price, m] = row.split("|");
+  return { id, category, color, style, material, pattern, price: Number(price), seasons: seasonsOf(category, material),
+    occasions: occasionsOf(category, style), model_id: `M-${category}-${m}` };
+});
+
+// ------------------------------------------------------------------ dialogue manager (dialogue/manager.py)
+const N_RESULTS = 5, N_RECOMMEND = 3;
+const FX_TO_EGP = { EGP: 1.0, USD: 50.0, EUR: 55.0 };
+const ATTRS = ["category", "color", "style", "material", "pattern"];
+const DARKER = { white: "grey", grey: "black", beige: "brown", pink: "red", blue: "navy", yellow: "orange", green: "navy", red: "brown", purple: "navy", orange: "brown", brown: "black", navy: "black" };
+const LIGHTER = { black: "grey", grey: "white", navy: "blue", brown: "beige", red: "pink", blue: "white", green: "yellow", purple: "pink", orange: "yellow", beige: "white", pink: "white" };
+const NEUTRAL = new Set(["black", "white", "grey", "beige", "navy"]);
+const COMPLEMENT = {};
+for (const c of TOPS) COMPLEMENT[c] = ["trousers", "jeans", "sneakers"];
+for (const c of BOTTOMS) COMPLEMENT[c] = ["shirt", "t-shirt", "sneakers"];
+for (const c of SHOES) COMPLEMENT[c] = ["jeans", "t-shirt", "sweater"];
+for (const c of OUTER) COMPLEMENT[c] = ["shirt", "trousers", "shoes"];
+for (const c of FULL) COMPLEMENT[c] = ["shoes", "bag", "belt"];
+for (const c of ACCESSORIES) COMPLEMENT[c] = ["t-shirt", "jeans", "jacket"];
+
+const initialState = () => ({ last_results: [], active_item: null, history: [], compared: [], search: {}, size: "M" });
+const outcome = (kind, items = [], extra = [], targets = null) => ({ kind, items, extra, targets });
+const asList = (v) => (Array.isArray(v) ? v : [v]);
+const isDesc = (i) => typeof i === "string" && i.startsWith("desc:");
+function cmpTuple(a, b) { for (let k = 0; k < a.length; k++) { if (a[k] < b[k]) return -1; if (a[k] > b[k]) return 1; } return 0; }
+const pushHistory = (st, item) => (!st.history.length || st.history[st.history.length - 1] !== item ? [...st.history, item] : st.history);
+
+class DialogueManager {
+  constructor(catalog) { this.items = catalog; this.byId = new Map(catalog.map((i) => [i.id, i])); }
+  static amount(v) {
+    if (v && typeof v === "object" && !Array.isArray(v) && has(v, "amount")) return Number(v.amount) * (FX_TO_EGP[v.currency || "EGP"] ?? 1.0);
+    return null;
+  }
+  search(cons, k = N_RESULTS) {
+    let cats = cons.category;
+    cats = cats ? new Set(asList(cats)) : null;
+    const lo = DialogueManager.amount(cons.price_min), hi = DialogueManager.amount(cons.price_max);
+    const excl = cons.exclude || {};
+    const scored = [];
+    for (const it of this.items) {
+      if (cats && !cats.has(it.category)) continue;
+      if ((lo !== null && it.price < lo) || (hi !== null && it.price > hi)) continue;
+      if (Object.entries(excl).some(([key, val]) => DialogueManager.matches(it, key, val))) continue;
+      let score = ["color", "style", "material", "pattern"].filter((key) => has(cons, key) && DialogueManager.matches(it, key, cons[key])).length;
+      score += has(cons, "season") && DialogueManager.listed(cons.season, it.seasons) ? 1 : 0;
+      score += has(cons, "occasion") && DialogueManager.listed(cons.occasion, it.occasions) ? 1 : 0;
+      scored.push([-score, it.price, it.id]);
+    }
+    return scored.sort(cmpTuple).slice(0, k).map((x) => x[2]);
+  }
+  static listed(want, have) { return asList(want).some((w) => have.includes(w)); }
+  static matches(it, key, val) { return ATTRS.includes(key) && asList(val).includes(it[key]); }
+
+  resolve(ref, st) {
+    const res = st.last_results;
+    if (ref.kind === "position") {
+      const k = Math.trunc(Number(ref.value));
+      if (k === -1 && res.length) return [res[res.length - 1]];
+      return k >= 1 && k <= res.length ? [res[k - 1]] : null;
+    }
+    if (ref.kind === "deictic") {
+      if (ref.value === "current") {
+        if (st.active_item) return [st.active_item];
+        return res.length === 1 ? [res[0]] : null;
+      }
+      if (ref.value === "all") return res.length ? res : null;
+      if (ref.value === "previous") return st.history.length >= 2 ? [st.history[st.history.length - 2]] : null;
+      if (ref.value === "other") {
+        const pool = (st.compared.length ? st.compared : res.slice(0, 2)).filter((i) => i !== st.active_item);
+        return pool.length === 1 || (pool.length && st.active_item) ? [pool[0]] : null;
+      }
+    }
+    if (ref.kind === "category") {
+      if (st.active_item && this.byId.get(st.active_item).category === ref.value) return [st.active_item];
+      const hit = res.filter((i) => this.byId.get(i).category === ref.value);
+      return hit.length ? [hit[0]] : [`desc:${ref.value}`];
+    }
+    if (ref.kind === "item_id") return [String(ref.value)];
+    return null;
+  }
+  describe(cons, st) {
+    const keys = ATTRS.filter((k) => has(cons, k));
+    if (!keys.length) return null;
+    for (const i of st.last_results) if (keys.every((k) => DialogueManager.matches(this.byId.get(i), k, cons[k]))) return i;
+    return null;
+  }
+  step(frame, st) {
+    const t = frame.type, cons = { ...frame.constraints };
+    if (t === "RESPOND") return [outcome("RESPOND"), st];
+    if (t === "SEARCH") {
+      const res = this.search(cons);
+      return [outcome("SEARCH", res), { ...st, last_results: res, search: cons, compared: [] }];
+    }
+    if (t === "FILTER") return this.filter(frame, cons, st);
+    if (t === "TRY_ON" || t === "SELECT") return this.focus(frame, cons, st);
+    if (t === "MODIFY") return this.modify(frame, cons, st);
+    if (t === "COMPARE") return this.compare(frame, cons, st);
+    if (t === "RECOMMEND") return this.recommend(frame, cons, st);
+    return [outcome("UNRESOLVED", [], [t]), st];
+  }
+  targets(frame, st) {
+    const cat = frame.type !== "RECOMMEND" ? frame.constraints.category : null;
+    const cats = cat ? new Set(asList(cat)) : null;
+    const out = [];
+    for (const ref of frame.targets) {
+      const r = this.resolve(ref, st);
+      if (r === null) return null;
+      if (cats && (ref.kind === "position" || ref.kind === "deictic") && r.some((i) => !isDesc(i) && !cats.has(this.byId.get(i).category))) return null;
+      out.push(...r);
+    }
+    return out;
+  }
+  filter(frame, cons, st) {
+    const base = { ...st.search };
+    for (const k of ["price_min", "price_max", "price_relative"]) delete base[k];
+    for (const [k, v] of Object.entries(cons)) if (k !== "price_relative") base[k] = v;
+    const rel = cons.price_relative;
+    if (rel) {
+      const tg = frame.targets.length ? this.targets(frame, st) : [];
+      if (tg === null) return [outcome("UNRESOLVED", [], ["FILTER"]), st];
+      let refIds = tg.filter((i) => !isDesc(i));
+      if (!refIds.length) refIds = st.active_item ? [st.active_item] : [...st.last_results];
+      if (!refIds.length) return [outcome("UNRESOLVED", [], ["FILTER"]), st];
+      const prices = refIds.map((i) => this.byId.get(i).price);
+      if (!has(base, "category")) base.category = [...new Set(refIds.map((i) => this.byId.get(i).category))].sort();
+      if (rel === "lower") base.price_max = { amount: Math.min(...prices) - 1, currency: "EGP" };
+      else base.price_min = { amount: Math.max(...prices) + 1, currency: "EGP" };
+    }
+    const res = this.search(base);
+    return [outcome("FILTER", res), { ...st, last_results: res, search: base }];
+  }
+  focus(frame, cons, st) {
+    const kind = frame.type === "TRY_ON" ? "TRY_ON" : "SELECT";
+    let item;
+    if (frame.targets.length) {
+      const tg = this.targets(frame, st);
+      if (tg === null || !tg.length || isDesc(tg[0])) return [outcome("UNRESOLVED", [], [kind]), st];
+      item = tg[0];
+    } else {
+      item = this.describe(cons, st);
+      if (item === null) {
+        const found = ATTRS.some((k) => has(cons, k)) ? this.search(cons, 1) : [];
+        if (!found.length) return [outcome("UNRESOLVED", [], [kind]), st];
+        item = found[0];
+      }
+    }
+    return [outcome(kind, [item], [], [item]), { ...st, active_item: item, history: pushHistory(st, item) }];
+  }
+  modify(frame, cons, st) {
+    const tg = this.targets(frame, st);
+    if (!tg || !tg.length || isDesc(tg[0])) return [outcome("UNRESOLVED", [], ["MODIFY"]), st];
+    const cur = this.byId.get(tg[0]);
+    const want = {};
+    for (const k of ATTRS) want[k] = cur[k];
+    let size = st.size, changed = false;
+    const requested = [];
+    for (const k of ["color", "style", "material", "pattern"]) {
+      let v = cons[k];
+      if (v === undefined || v === null) continue;
+      v = Array.isArray(v) ? v[0] : v;
+      if (k === "color" && (v === "darker" || v === "lighter")) v = (v === "darker" ? DARKER : LIGHTER)[cur.color] || cur.color;
+      want[k] = v; changed = true; requested.push(k);
+    }
+    let s = cons.size;
+    if (s !== undefined && s !== null) {
+      s = Array.isArray(s) ? s[0] : s;
+      if (s === "larger" || s === "smaller") {
+        const i = SIZES.includes(size) ? SIZES.indexOf(size) : 2;
+        s = s === "larger" ? SIZES[Math.min(SIZES.length - 1, i + 1)] : SIZES[Math.max(0, i - 1)];
+      }
+      size = String(s); changed = true;
+    }
+    let avoid = null;
+    if (!changed && (cons.preference === "dislike" || has(cons, "attribute"))) {
+      let attr = has(cons, "attribute") ? cons.attribute : "color";
+      if (Array.isArray(attr)) attr = attr[0];
+      attr = has({ fit: 1, length: 1, price: 1 }, attr) ? { fit: "style", length: "style", price: null }[attr] : attr;
+      if (attr === "size") return [outcome("UNRESOLVED", [], ["MODIFY"]), st];
+      if (["color", "style", "material", "pattern"].includes(attr)) { avoid = [attr, cur[attr]]; changed = true; }
+    }
+    if (!changed) return [outcome("UNRESOLVED", [], ["MODIFY"]), st];
+    let best = null;
+    for (const it of this.items) {
+      if (it.category !== cur.category || (it.id === cur.id && avoid)) continue;
+      if (avoid && it[avoid[0]] === avoid[1]) continue;
+      const score = [requested.filter((k) => it[k] === want[k]).length,
+        ["color", "style", "material", "pattern"].filter((k) => !requested.includes(k) && it[k] === want[k]).length,
+        it.model_id === cur.model_id ? 1 : 0, -Math.abs(it.price - cur.price)];
+      if (best === null || cmpTuple(score, best[0]) > 0) best = [score, it.id];
+    }
+    if (best === null) return [outcome("UNRESOLVED", [], ["MODIFY"]), st];
+    const nw = best[1];
+    return [outcome("MODIFY", [nw], [size], tg.slice(0, 1)), { ...st, active_item: nw, history: pushHistory(st, nw), size }];
+  }
+  compare(frame, cons, st) {
+    let ids = [];
+    if (frame.targets.length) {
+      const tg = this.targets(frame, st);
+      if (tg === null) return [outcome("UNRESOLVED", [], ["COMPARE"]), st];
+      ids.push(...tg);
+    }
+    const colors = cons.color;
+    for (const c of colors ? asList(colors) : []) {
+      const q = has(cons, "category") ? { category: cons.category, color: c } : { color: c };
+      const hit = this.describe(q, st);
+      if (hit === null) return [outcome("UNRESOLVED", [], ["COMPARE"]), st];
+      ids.push(hit);
+    }
+    if (!ids.length) ids = st.last_results.slice(0, 2);
+    ids = [...new Set(ids.filter((i) => !isDesc(i)))].sort();
+    if (ids.length < 2) return [outcome("UNRESOLVED", [], ["COMPARE"]), st];
+    return [outcome("COMPARE", ids, [], ids), { ...st, compared: ids }];
+  }
+  recommend(frame, cons, st) {
+    let base = null;
+    if (frame.targets.length) {
+      const tg = this.targets(frame, st);
+      if (tg === null) return [outcome("UNRESOLVED", [], ["RECOMMEND"]), st];
+      base = tg[0];
+    }
+    const baseItem = base ? this.byId.get(base) : null;
+    const baseCat = baseItem ? baseItem.category : base && isDesc(base) ? base.slice(5) : null;
+    const query = {};
+    for (const [k, v] of Object.entries(cons)) if (["category", "style", "material", "pattern", "season", "occasion", "price_max"].includes(k)) query[k] = v;
+    let cats;
+    if (has(query, "category")) { cats = [query.category]; delete query.category; }
+    else cats = COMPLEMENT[baseCat || ""] || ["shirt", "trousers", "shoes"];
+    const cands = [];
+    for (const cat of Array.isArray(cats[0]) ? cats[0] : cats) {
+      const q = { ...query, category: cat };
+      const col = cons.color;
+      if (col) q.color = col;
+      let found = this.search(q, N_RESULTS).filter((i) => i !== base);
+      if (baseItem && !col) found = found.map((i, n) => [i, n]).sort((a, b) =>
+        (NEUTRAL.has(this.byId.get(a[0]).color) ? 0 : 1) - (NEUTRAL.has(this.byId.get(b[0]).color) ? 0 : 1) || a[1] - b[1]).map((x) => x[0]);
+      cands.push(...(cats.length > 1 ? found.slice(0, 1) : found.slice(0, N_RECOMMEND)));
+    }
+    const res = cands.slice(0, N_RECOMMEND);
+    return [outcome("RECOMMEND", res, [base || ""], base ? [base] : null), { ...st, last_results: res }];
+  }
+}
+
+// ------------------------------------------------------------------ assistant service (api/service.py)
+const TRY_ON_NOTICE = "This is a virtual preview only. It does not guarantee fit or show exact measurements; please check the size guide.";
+const ITEM_ATTRS = new Set(["COLOR", "STYLE", "MATERIAL", "PATTERN"]);
+const REFERENCES = new Set(["ITEM_POSITION", "ITEM_REFERENCE"]);
+const JOIN_RE = /\b(?:and|plus|with|or)\b|[,&+]/i;
+const SOFT_ATTRS = ["color", "style", "material", "pattern"];
+
+class FashionAssistant {
+  constructor() { this.model = new RuleBasedNLU(); this.dm = new DialogueManager(CATALOG); this.stack = [initialState()]; }
+  get modelName() { return this.model.name; }
+  state() { return this.stack[this.stack.length - 1]; }
+  understand(text, p = this.model.predict(text)) {
+    return { text, normalized_text: normalizeText(text), intent: p.intent, confidence: 1.0,
+      slots: p.spans.map((s) => ({ label: s.label, text: text.slice(s.start, s.end), start: s.start, end: s.end, value: s.value, role: s.role })),
+      needs_clarification: false, model_name: this.model.name, ontology_version: ONT.version };
+  }
+  turn(text) {
+    const p = this.model.predict(text), nlu = this.understand(text, p);
+    const st = this.state();
+    let wanted = {}, out, nw, outfit = [];
+    const unknown = p.spans.filter((s) => s.label === "CATEGORY" && s.value === null).map((s) => text.slice(s.start, s.end));
+    const known = p.spans.filter((s) => s.label === "CATEGORY" && s.value !== null);
+    const hasRef = p.spans.some((s) => REFERENCES.has(s.label));
+    if (unknown.length && !known.length && !hasRef && ["SEARCH_CLOTHING", "TRY_ON_ITEM"].includes(p.intent)) {
+      out = outcome("NOT_IN_CATALOG", [], unknown); nw = st;
+    } else if (p.intent === "TRY_ON_ITEM" && known.length && known.length + unknown.length >= 2 && !hasRef) {
+      [out, nw, outfit] = this.tryOutfit(p, text, st);
+    } else {
+      const spans = p.spans.filter((s) => !(s.label === "CATEGORY" && s.value === null));
+      const frame = frameFrom(p.intent, text, spans);
+      [out, nw] = this.dm.step(frame, st);
+      if (out.kind === "SEARCH" && known.length >= 2 && !hasRef) [out, nw] = this.searchEach(p, text, out, nw);
+      wanted = ["SEARCH", "FILTER"].includes(out.kind) ? { ...nw.search } : { ...frame.constraints };
+    }
+    if (!["UNRESOLVED", "CLARIFY", "RESPOND", "NOT_IN_CATALOG"].includes(out.kind)) this.stack.push(nw);
+    let reply;
+    if (outfit.length) reply = this.outfitReply(outfit, unknown);
+    else {
+      reply = this.reply(out, ["SEARCH", "FILTER", "MODIFY", "TRY_ON"].includes(out.kind) ? wanted : null);
+      if (unknown.length && !["NOT_IN_CATALOG", "CLARIFY"].includes(out.kind)) reply = `I don't have ${this.join(unknown)} in the catalogue. ` + reply;
+    }
+    const cur = this.state();
+    const active = cur.active_item ? this.dm.byId.get(cur.active_item) || null : null;
+    return { nlu, action: { kind: out.kind, items: [...out.items], extra: [...out.extra] }, reply,
+      items: out.items.filter((i) => this.dm.byId.has(i)).map((i) => this.dm.byId.get(i)), state: cur, active_item: active,
+      notice: ["TRY_ON", "MODIFY"].includes(out.kind) ? TRY_ON_NOTICE : null };
+  }
+  splitItems(p, text) {
+    const groups = [], shared = [];
+    let pending = [], current = null;
+    for (const s of [...p.spans].sort((a, b) => a.start - b.start)) {
+      if (s.label === "CATEGORY") {
+        current = [s, ...pending]; pending = [];
+        if (s.value !== null) groups.push(current);
+      } else if (ITEM_ATTRS.has(s.label)) {
+        if (current !== null && !JOIN_RE.test(text.slice(current[0].end, s.start))) current.push(s);
+        else pending.push(s);
+      } else shared.push(s);
+    }
+    if (pending.length && current !== null && current[0].value !== null) current.push(...pending);
+    return [groups, shared];
+  }
+  searchEach(p, text, out, nw) {
+    const [groups, shared] = this.splitItems(p, text);
+    const lists = groups.map((g) => this.dm.search(frameFrom("SEARCH_CLOTHING", text, [...g, ...shared]).constraints));
+    const merged = [];
+    for (let rank = 0; rank < N_RESULTS; rank++) {
+      for (const lst of lists) if (rank < lst.length && !merged.includes(lst[rank]) && merged.length < N_RESULTS) merged.push(lst[rank]);
+    }
+    if (!merged.length) return [out, nw];
+    return [outcome("SEARCH", merged), { ...nw, last_results: merged }];
+  }
+  tryOutfit(p, text, st) {
+    const [groups, shared] = this.splitItems(p, text);
+    const items = [], done = [];
+    for (const g of groups) {
+      const frame = frameFrom("TRY_ON_ITEM", text, [...g, ...shared]);
+      const [out, nxt] = this.dm.step(frame, st);
+      if (out.kind === "TRY_ON" && out.items.length && !items.includes(out.items[0])) {
+        st = nxt; items.push(out.items[0]); done.push([out.items[0], { ...frame.constraints }]);
+      }
+    }
+    if (!items.length) return [outcome("UNRESOLVED", [], ["TRY_ON"]), st, []];
+    return [outcome("TRY_ON", items, [], items), st, done];
+  }
+  join(words) { return words.length === 1 ? words[0] : words.slice(0, -1).join(", ") + " or " + words[words.length - 1]; }
+  outfitReply(done, unknown) {
+    const parts = done.map(([id, wanted]) => {
+      const missing = this.unmet(id, wanted), cat = this.dm.byId.get(id).category;
+      return `the ${this.name(id)}` + (missing.length ? ` (I have no ${missing.join(" ")} ${cat}; this is the closest)` : "");
+    });
+    const names = parts.length === 1 ? parts[0] : parts.slice(0, -1).join(", ") + " and " + parts[parts.length - 1];
+    const lead = unknown.length ? `I don't have ${this.join(unknown)} in the catalogue. ` : "";
+    return `${lead}Showing ${names} on your preview. ${TRY_ON_NOTICE}`;
+  }
+  undo() {
+    if (this.stack.length > 1) this.stack.pop();
+    return { state: this.state(), reply: "Okay, I undid the last step." };
+  }
+  reset() { this.stack = [initialState()]; }
+  name(id) {
+    const it = this.dm.byId.get(id);
+    if (!it) return id;
+    const pattern = it.pattern === "plain" ? "" : `${it.pattern} `;
+    return `${it.color} ${it.style} ${it.material} ${pattern}${it.category} (${Math.round(it.price)} EGP)`;
+  }
+  unmet(id, wanted) {
+    const it = this.dm.byId.get(id), missing = [];
+    for (const key of SOFT_ATTRS) {
+      const val = wanted[key];
+      if (!it || val === undefined || val === null) continue;
+      const vals = asList(val);
+      if (vals.some((v) => v === "darker" || v === "lighter")) continue;
+      if (!vals.includes(it[key])) missing.push(vals.map(String).join(" or "));
+    }
+    return missing;
+  }
+  reply(out, wanted) {
+    const k = out.kind, items = out.items;
+    wanted = wanted || {};
+    if (k === "SEARCH" || k === "FILTER") {
+      if (!items.length) return "I couldn't find anything matching that. Want to try a different color or price?";
+      const listing = items.map((i, n) => `${n + 1}. ${this.name(i)}`).join("; ");
+      const exact = items.filter((i) => !this.unmet(i, wanted).length).length;
+      if (exact === items.length) return `Here ${k === "SEARCH" ? "is what I found" : "are the updated results"}: ${listing}.`;
+      if (exact === 0) return `I couldn't find an exact match, so here are the closest items: ${listing}.`;
+      return `${exact} of these match${exact === 1 ? "es" : ""} exactly; the rest are similar items: ${listing}.`;
+    }
+    if (k === "TRY_ON") {
+      const missing = this.unmet(items[0], wanted);
+      if (missing.length) {
+        const cat = this.dm.byId.get(items[0]).category;
+        return `I don't have a ${missing.join(" ")} ${cat}, so here is the closest: the ${this.name(items[0])}. ${TRY_ON_NOTICE}`;
+      }
+      return `Showing the ${this.name(items[0])} on your preview. ${TRY_ON_NOTICE}`;
+    }
+    if (k === "NOT_IN_CATALOG") {
+      const cats = [...new Set(this.dm.items.map((it) => it.category))].sort();
+      return `Sorry, I don't have ${this.join(out.extra)} in the catalogue. I have: ${cats.join(", ")}.`;
+    }
+    if (k === "SELECT") return `Selected the ${this.name(items[0])}. Would you like to try it on?`;
+    if (k === "MODIFY") {
+      const size = out.extra.length && wanted.size !== undefined && wanted.size !== null ? ` in size ${out.extra[0]}` : "";
+      const missing = this.unmet(items[0], wanted);
+      if (missing.length) {
+        const cur = this.dm.byId.get(items[0]);
+        const alts = this.dm.items.filter((it) => it.category === cur.category && !this.unmet(it.id, wanted).length)
+          .map((it, n) => [it, n]).sort((a, b) => Math.abs(a[0].price - cur.price) - Math.abs(b[0].price - cur.price) || a[1] - b[1]).map((x) => x[0]);
+        const ask = missing.join(", ");
+        if (alts.length) {
+          return `This ${cur.category} isn't available in ${ask}, so I kept the ${this.name(items[0])}${size}. I do have a ${this.name(alts[0].id)}: say 'show me ${ask} ${cur.category}s' to see the options.`;
+        }
+        return `Sorry, I don't have any ${cur.category} in ${ask}. The closest I have is the ${this.name(items[0])}${size}.`;
+      }
+      return `Here is the ${this.name(items[0])}${size}.`;
+    }
+    if (k === "COMPARE") return "Comparing: " + items.map((i) => this.name(i)).join(" vs. ") + ".";
+    if (k === "RECOMMEND") {
+      return items.length ? "These would go well together: " + items.map((i) => this.name(i)).join("; ") + "."
+        : "I couldn't put together a matching outfit from the current catalog.";
+    }
+    if (k === "CLARIFY") return "Sorry, I'm not sure what you meant. Could you rephrase, or tap an item on the screen?";
+    if (k === "UNRESOLVED") {
+      return { TRY_ON: "Which item would you like to try on? You can say 'the second one'.", SELECT: "Which item do you mean?",
+        MODIFY: "Which item should I change, and how?", COMPARE: "Which two items should I compare?", FILTER: "Cheaper than which item?",
+        RECOMMEND: "What should the outfit go with?" }[out.extra.length ? out.extra[0] : ""] || "Could you tell me which item you mean?";
+    }
+    return "Hi! I can search clothes, filter by price, show you items on your preview, change colors or sizes, " +
+      "compare items and suggest outfits. Try: 'show me black shirts under 800 pounds'.";
+  }
+}
+
+globalThis.FashionEngine = { FashionAssistant, RuleBasedNLU, DialogueManager, CATALOG, ONT, normalizeText, tokenize, frameFrom };
+})();
+</script>
+
+<!-- ======================================================================================================
+     GARMENT PICTURES: procedural flat-lay drawings of catalogue items (a port of visual/garments.py).
+     Schematic drawings, not photos of real products.
+     ====================================================================================================== -->
+<script>
+"use strict";
+(function () {
+const W = 768, H = 1024, OUT_W = 288, OUT_H = 384;
+const COLOR_RGB = { orange: [230, 126, 34], purple: [142, 68, 173], navy: [31, 45, 90], brown: [121, 85, 61], white: [243, 243, 238],
+  pink: [236, 135, 170], green: [46, 139, 87], grey: [128, 128, 128], black: [34, 34, 36], beige: [222, 203, 164], blue: [52, 120, 200],
+  red: [200, 40, 45], yellow: [240, 200, 40] };
+const MULTI = [[200, 40, 45], [240, 200, 40], [52, 120, 200], [46, 139, 87], [142, 68, 173]];
+const TOPS = ["t-shirt", "shirt", "polo", "blouse", "sweater", "hoodie", "sweatshirt"], OUTER = ["jacket", "coat", "blazer"];
+const SHOES = ["sneakers", "shoes", "boots", "sandals"], LONG_SLEEVE_TOPS = ["shirt", "blouse", "sweater", "hoodie", "sweatshirt"];
+const baseRgb = (c) => COLOR_RGB[c] || MULTI[0];
+const shade = (rgb, f) => (f <= 1 ? rgb.map((c) => Math.floor(c * f)) : rgb.map((c) => Math.floor(c + (255 - c) * (f - 1))));
+const contrast = (rgb) => (0.299 * rgb[0] + 0.587 * rgb[1] + 0.114 * rgb[2] < 140 ? [245, 245, 240] : [40, 40, 44]);
+const css = (rgb) => `rgb(${rgb[0]},${rgb[1]},${rgb[2]})`;
+function rngFor(str) { // deterministic per item id (mulberry32 seeded by FNV-1a)
+  let h = 2166136261;
+  for (const ch of str) h = Math.imul(h ^ ch.charCodeAt(0), 16777619);
+  return () => { h |= 0; h = (h + 0x6d2b79f5) | 0; let t = Math.imul(h ^ (h >>> 15), 1 | h); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+}
+const rint = (rnd, a, b) => a + Math.floor(rnd() * (b - a));
+function sample(rnd, arr, k) { const a = arr.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a.slice(0, k); }
+
+function fill(x, item, rnd) {
+  let base = baseRgb(item.color);
+  x.fillStyle = css(base); x.fillRect(0, 0, W, H);
+  if (item.color === "multicolor") {
+    const cols = sample(rnd, MULTI, 4);
+    cols.forEach((c, k) => { x.fillStyle = css(c); x.fillRect(0, k * H / 4, W, H / 4); });
+    base = cols[0];
+  }
+  const alt = contrast(base), p = item.pattern;
+  const dot = (cx, cy, r) => { x.beginPath(); x.ellipse(cx, cy, r, r, 0, 0, Math.PI * 2); x.fill(); };
+  if (p === "striped") {
+    x.fillStyle = css(alt.map((a, i) => Math.floor((a + 2 * base[i]) / 3)));
+    for (let y = 0; y < H; y += 44) x.fillRect(0, y, W, 6);
+  } else if (p === "checked") {
+    x.fillStyle = css(shade(base, 0.62));
+    for (let k = 0; k < W; k += 64) x.fillRect(k, 0, 23, H);
+    for (let k = 0; k < H; k += 64) x.fillRect(0, k, W, 23);
+    x.fillStyle = css(shade(base, 0.4));
+    for (let i = 0; i < W; i += 64) for (let j = 0; j < H; j += 64) x.fillRect(i, j, 23, 23);
+  } else if (p === "polka-dot") {
+    x.fillStyle = css(alt);
+    for (let j = 0, y = 20; y < H; j++, y += 56) for (let k = 20 + (j % 2 ? 28 : 0); k < W; k += 56) dot(k, y, 11);
+  } else if (p === "floral") {
+    const petals = [alt, [236, 135, 170], [240, 200, 40]];
+    for (let n = 0; n < 170; n++) {
+      const cx = rint(rnd, 0, W), cy = rint(rnd, 0, H), s = rint(rnd, 9, 16);
+      x.fillStyle = css(petals[Math.floor(rnd() * 3)]);
+      for (const [ox, oy] of [[0, -s], [s, 0], [0, s], [-s, 0]]) dot(cx + ox, cy + oy, s);
+      x.fillStyle = "rgb(250,220,90)"; dot(cx, cy, s / 2);
+    }
+  } else if (p === "printed") {
+    for (let n = 0; n < 26; n++) {
+      const cx = rint(rnd, 0, W), cy = rint(rnd, 0, H), s = rint(rnd, 30, 70);
+      const c = css([alt, shade(base, 0.6), shade(base, 1.5)][Math.floor(rnd() * 3)]);
+      if (rnd() < 0.5) { x.fillStyle = c; x.beginPath(); x.moveTo(cx, cy - s); x.lineTo(cx + s, cy + s); x.lineTo(cx - s, cy + s); x.fill(); }
+      else { x.strokeStyle = c; x.lineWidth = 8; x.beginPath(); x.ellipse(cx, cy, s, s, 0, 0, Math.PI * 2); x.stroke(); }
+    }
+  }
+}
+
+const map = (pts, [x0, y0, x1, y1]) => pts.map(([u, v]) => [x0 + (x1 - x0) * u, y0 + (y1 - y0) * v]);
+function topPolygon(longSleeve, hem) {
+  const sl = longSleeve ? [[0.03, 0.60], [0.14, 0.63], [0.25, 0.30]] : [[0.08, 0.34], [0.19, 0.40], [0.26, 0.28]];
+  const left = [[0.40, 0.10], [0.24, 0.14], ...sl, [0.26, hem]];
+  const right = left.slice().reverse().map(([u, v]) => [1 - u, v]);
+  return [...left, ...right, [0.5, 0.17]];
+}
+const trousersPolygon = (hem) => [[0.28, 0.08], [0.72, 0.08], [0.76, hem], [0.54, hem], [0.5, 0.36], [0.46, hem], [0.24, hem]];
+function shapes(item) {
+  const c = item.category, s = item.style, full = [0, 0, W, H];
+  if (TOPS.includes(c)) {
+    const longSleeve = (LONG_SLEEVE_TOPS.includes(c) || s === "long-sleeve") && s !== "short-sleeve";
+    const out = [[map(topPolygon(longSleeve, s === "cropped" ? 0.62 : 0.82), full), "garment"]];
+    if (c === "hoodie") out.unshift([map([[0.36, 0.13], [0.38, 0.03], [0.5, 0.0], [0.62, 0.03], [0.64, 0.13]], full), "garment"]);
+    return out;
+  }
+  if (OUTER.includes(c)) {
+    const hem = { coat: 0.95, blazer: 0.80 }[c] || 0.84;
+    return [[map(topPolygon(true, hem), full), "garment"], [map([[0.42, 0.11], [0.58, 0.11], [0.5, 0.45]], full), "inner"]];
+  }
+  if (c === "jeans" || c === "trousers") return [[map(trousersPolygon(0.95), full), "garment"]];
+  if (c === "shorts") return [[map(trousersPolygon(0.55), [0, 0.1 * H, W, H]), "garment"]];
+  if (c === "skirt") return [[map([[0.32, 0.12], [0.68, 0.12], [0.84, 0.72], [0.16, 0.72]], [0, 0.05 * H, W, H]), "garment"]];
+  if (c === "dress") return [[map([[0.38, 0.08], [0.44, 0.08], [0.5, 0.15], [0.56, 0.08], [0.62, 0.08], [0.66, 0.40], [0.86, 0.95], [0.14, 0.95], [0.34, 0.40]], full), "garment"]];
+  if (c === "suit") {
+    const jacket = [0.08 * W, 0, 0.92 * W, 0.56 * H], legs = [0.12 * W, 0.50 * H, 0.88 * W, H];
+    return [[map(trousersPolygon(0.97), legs), "garment"], [map(topPolygon(true, 0.95), jacket), "garment"],
+      [map([[0.42, 0.11], [0.58, 0.11], [0.5, 0.5]], jacket), "inner"]];
+  }
+  if (SHOES.includes(c)) {
+    const top = c === "boots" ? 0.0 : 0.35;
+    const shoe = [[0.10, top], [0.42, top], [0.48, 0.55], [0.82, 0.66], [0.90, 1.0], [0.10, 1.0]];
+    return [[map(shoe, [0.05 * W, 0.08 * H, 0.95 * W, 0.45 * H]), "garment"], [map(shoe, [0.05 * W, 0.55 * H, 0.95 * W, 0.92 * H]), "garment"]];
+  }
+  if (c === "bag") return [[map([[0.2, 0.35], [0.8, 0.35], [0.86, 0.85], [0.14, 0.85]], full), "garment"]];
+  if (c === "belt") return [[map([[0.05, 0.46], [0.95, 0.46], [0.95, 0.54], [0.05, 0.54]], full), "garment"]];
+  if (c === "scarf") return [[map([[0.30, 0.05], [0.70, 0.05], [0.62, 0.95], [0.38, 0.95]], full), "garment"]];
+  if (c === "hat") return [[map([[0.30, 0.30], [0.70, 0.30], [0.74, 0.55], [0.90, 0.60], [0.10, 0.60], [0.26, 0.55]], full), "garment"]];
+  return [[map([[0.2, 0.2], [0.8, 0.2], [0.8, 0.8], [0.2, 0.8]], full), "garment"]];
+}
+function path(polys) { const p = new Path2D(); for (const poly of polys) { poly.forEach(([px, py], i) => (i ? p.lineTo(px, py) : p.moveTo(px, py))); p.closePath(); } return p; }
+function details(x, item, line) {
+  const c = item.category;
+  x.strokeStyle = x.fillStyle = css(line);
+  const poly = (pts, w) => { x.lineWidth = w; x.beginPath(); pts.forEach(([a, b], i) => (i ? x.lineTo(a, b) : x.moveTo(a, b))); x.closePath(); x.stroke(); };
+  const ring = (cx, cy, r, w, filled) => { x.beginPath(); x.ellipse(cx, cy, r, r, 0, 0, Math.PI * 2); if (filled) x.fill(); else { x.lineWidth = w; x.stroke(); } };
+  const seg = (a, b, w) => { x.lineWidth = w; x.beginPath(); x.moveTo(...a); x.lineTo(...b); x.stroke(); };
+  if (["shirt", "blouse", "polo"].includes(c)) {
+    poly([[0.40 * W, 0.10 * H], [0.5 * W, 0.17 * H], [0.44 * W, 0.21 * H]], 4);
+    poly([[0.60 * W, 0.10 * H], [0.5 * W, 0.17 * H], [0.56 * W, 0.21 * H]], 4);
+    for (let k = 0; k < (c === "polo" ? 3 : 6); k++) ring(0.5 * W, (0.22 + 0.09 * k) * H, 6, 3, false);
+  }
+  if (["sweater", "sweatshirt", "hoodie"].includes(c)) seg([0.26 * W, 0.78 * H], [0.74 * W, 0.78 * H], 5);
+  if (c === "hoodie") { x.lineWidth = 4; x.strokeRect(0.36 * W, 0.56 * H, 0.28 * W, 0.16 * H); }
+  if (OUTER.includes(c) || c === "suit") {
+    const [y0, y1, first, gap] = c === "suit" ? [0.28, 0.52, 0.32, 0.06] : [0.45, 0.80, 0.50, 0.10];
+    seg([0.5 * W, y0 * H], [0.5 * W, y1 * H], 4);
+    for (let k = 0; k < 3; k++) ring(0.5 * W, (first + gap * k) * H, 8, 0, true);
+  }
+  if (c === "jeans" || c === "trousers") {
+    seg([0.28 * W, 0.14 * H], [0.72 * W, 0.14 * H], 5);
+    if (c === "jeans") {
+      x.strokeStyle = "rgb(230,190,90)"; x.lineWidth = 4;
+      x.beginPath(); x.ellipse(0.36 * W, 0.17 * H, 0.06 * W, 0.07 * H, 0, 0, Math.PI / 2); x.stroke();
+      x.beginPath(); x.ellipse(0.64 * W, 0.17 * H, 0.06 * W, 0.07 * H, 0, Math.PI / 2, Math.PI); x.stroke();
+    }
+  }
+}
+const cache = new Map();
+function garmentImage(item) {
+  if (cache.has(item.id)) return cache.get(item.id);
+  const cv = document.createElement("canvas"); cv.width = OUT_W; cv.height = OUT_H;
+  const x = cv.getContext("2d");
+  x.fillStyle = "#fff"; x.fillRect(0, 0, OUT_W, OUT_H);
+  x.scale(OUT_W / W, OUT_H / H);
+  const sh = shapes(item), garment = path(sh.filter((s) => s[1] === "garment").map((s) => s[0]));
+  const inner = sh.filter((s) => s[1] === "inner").map((s) => s[0]);
+  x.save(); x.clip(garment);
+  fill(x, item, rngFor(item.id));
+  if (inner.length) { x.fillStyle = "rgb(248,248,246)"; x.fill(path(inner)); }
+  x.shadowColor = "rgba(0,0,0,.45)"; x.shadowBlur = 40; x.lineWidth = 10; x.strokeStyle = "rgba(0,0,0,.3)"; x.stroke(garment); // soft edge shading
+  x.restore();
+  const line = shade(item.color !== "multicolor" ? baseRgb(item.color) : [90, 90, 90], 0.55);
+  x.strokeStyle = css(line); x.lineWidth = 4; x.lineJoin = "round";
+  for (const [poly] of sh) x.stroke(path([poly]));
+  details(x, item, line);
+  const url = cv.toDataURL("image/png");
+  cache.set(item.id, url);
+  return url;
+}
+globalThis.garmentImage = garmentImage;
+})();
+</script>
+
+<!-- ======================================================================================================
+     APP: chat, voice, hologram avatar (Three.js from a CDN; a port of static/avatar.js) and mirror camera.
+     ====================================================================================================== -->
+<script type="module">
+const THREE_URL = "https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.min.js";
+const { FashionAssistant, CATALOG, ONT } = globalThis.FashionEngine;
+const $ = (id) => document.getElementById(id);
+const assistant = new FashionAssistant();
+const byId = new Map(CATALOG.map((i) => [i.id, i]));
+const ORD = ["first", "second", "third", "fourth", "fifth"];
+const EXAMPLES = ["show me black shirts under 800 pounds", "try the second one", "in red", "a size up", "something cheaper",
+  "what goes with it?", "compare the first and the second", "try on black jeans and a white shirt", "I need a dress for a wedding"];
+$("ontVersion").textContent = ONT.version;
+
+// ------------------------------------------------------------------ hologram avatar
+const COLORS = { orange: "#e67e22", purple: "#8e44ad", navy: "#1f2d5a", brown: "#79553d", white: "#f3f3ee", pink: "#ec87aa",
+  green: "#2e8b57", grey: "#808080", black: "#222224", beige: "#decba4", blue: "#3478c8", red: "#c8282d", yellow: "#f0c828", multicolor: "#c8282d" };
+const MULTI = ["#c8282d", "#f0c828", "#3478c8", "#2e8b57", "#8e44ad"];
+const GROUPS = { top: ["t-shirt", "shirt", "polo", "blouse", "sweater", "hoodie", "sweatshirt"], outer: ["jacket", "coat", "blazer"],
+  bottom: ["jeans", "trousers", "shorts", "skirt"], full: ["suit", "dress"], shoes: ["sneakers", "shoes", "boots", "sandals"],
+  hat: ["hat"], scarf: ["scarf"], bag: ["bag"], belt: ["belt"] };
+function slotOf(category) { for (const [slot, cats] of Object.entries(GROUPS)) if (cats.includes(category)) return slot; return null; }
+
+function createAvatar(THREE, canvas) {
+  const SHOULDER = { x: 0.19, y: 1.42 }, HIP = { x: 0.085, y: 0.84 }, DEPTH = 0.66;
+  const TORSO = [[0.78, 0.10], [0.84, 0.150], [0.92, 0.160], [0.98, 0.136], [1.05, 0.128], [1.18, 0.142], [1.32, 0.170], [1.40, 0.180], [1.46, 0.160], [1.50, 0.07]];
+  const torsoR = (y) => {
+    if (y <= TORSO[0][0]) return TORSO[0][1];
+    for (let i = 1; i < TORSO.length; i++) { const [y1, r1] = TORSO[i - 1], [y2, r2] = TORSO[i]; if (y <= y2) return r1 + (r2 - r1) * (y - y1) / (y2 - y1); }
+    return TORSO[TORSO.length - 1][1];
+  };
+  function shell(y0, y1, extra, flare = 0, steps = 28) {
+    const pts = [];
+    for (let k = 0; k <= steps; k++) {
+      const y = y0 + (y1 - y0) * k / steps, r = (y < 0.84 ? 0.155 + (0.84 - y) * flare : torsoR(y)) + extra;
+      pts.push(new THREE.Vector2(Math.max(r, 0.01), y));
+    }
+    const g = new THREE.LatheGeometry(pts, 48); g.scale(1, 1, DEPTH); return g;
+  }
+  function tube(rTop, rBottom, length, yTop) { const g = new THREE.CylinderGeometry(rTop, rBottom, length, 28, 1, true); g.translate(0, yTop - length / 2, 0); return g; }
+  function hologramMaterial(color = "#5ef2ff") {
+    return new THREE.ShaderMaterial({
+      uniforms: { uTime: { value: 0 }, uColor: { value: new THREE.Color(color) } },
+      vertexShader: `varying vec3 vN; varying vec3 vV; varying float vY;
+        void main(){ vec4 wp = modelMatrix * vec4(position,1.0); vY = wp.y;
+          vN = normalize(normalMatrix * normal); vec4 mv = viewMatrix * wp; vV = normalize(-mv.xyz);
+          gl_Position = projectionMatrix * mv; }`,
+      fragmentShader: `uniform float uTime; uniform vec3 uColor; varying vec3 vN; varying vec3 vV; varying float vY;
+        void main(){ float f = pow(1.0 - abs(dot(normalize(vN), normalize(vV))), 2.2);
+          float scan = smoothstep(0.6, 1.0, sin(vY * 140.0 - uTime * 5.0));
+          float a = 0.10 + 0.80 * f + 0.10 * scan;
+          gl_FragColor = vec4(uColor * (0.55 + 0.9 * f), a); }`,
+      transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
+    });
+  }
+  function patternTexture(color, pattern, seed) {
+    const c = document.createElement("canvas"); c.width = c.height = 256;
+    const x = c.getContext("2d");
+    let rnd = seed || 7;
+    const rand = () => ((rnd = (rnd * 16807) % 2147483647) / 2147483647);
+    const base = COLORS[color] || "#999";
+    x.fillStyle = base; x.fillRect(0, 0, 256, 256);
+    if (color === "multicolor") MULTI.slice(0, 4).forEach((m, i) => { x.fillStyle = m; x.fillRect(0, i * 64, 256, 64); });
+    const lum = parseInt(base.slice(1, 3), 16) * 0.3 + parseInt(base.slice(3, 5), 16) * 0.59 + parseInt(base.slice(5, 7), 16) * 0.11;
+    const alt = lum < 140 ? "#f5f5f0" : "#28282c";
+    x.fillStyle = alt;
+    if (pattern === "striped") for (let y = 0; y < 256; y += 32) x.fillRect(0, y, 256, 11);
+    if (pattern === "checked") { x.globalAlpha = 0.45; x.fillStyle = "#000"; for (let k = 0; k < 256; k += 48) { x.fillRect(k, 0, 18, 256); x.fillRect(0, k, 256, 18); } x.globalAlpha = 1; }
+    if (pattern === "polka-dot") for (let y = 12; y < 256; y += 32) for (let k = (y / 32) % 2 ? 28 : 12; k < 256; k += 32) { x.beginPath(); x.arc(k, y, 6, 0, 7); x.fill(); }
+    if (pattern === "floral") for (let n = 0; n < 40; n++) {
+      const px = rand() * 256, py = rand() * 256; x.fillStyle = [alt, "#ec87aa", "#f0c828"][n % 3];
+      for (const [ox, oy] of [[0, -6], [6, 0], [0, 6], [-6, 0]]) { x.beginPath(); x.arc(px + ox, py + oy, 5, 0, 7); x.fill(); }
+    }
+    if (pattern === "printed") for (let n = 0; n < 10; n++) { x.strokeStyle = alt; x.lineWidth = 5; x.beginPath(); x.arc(rand() * 256, rand() * 256, 10 + rand() * 25, 0, 7); x.stroke(); }
+    const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(3, 2); t.colorSpace = THREE.SRGBColorSpace;
+    return t;
+  }
+
+  const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+  renderer.localClippingEnabled = true;
+  const scene = new THREE.Scene();
+  const camera = new THREE.PerspectiveCamera(32, 1, 0.1, 50);
+  camera.position.set(0, 1.05, 3.6); camera.lookAt(0, 0.92, 0);
+  scene.add(new THREE.HemisphereLight("#bfe9ff", "#20103a", 1.6));
+  const key = new THREE.DirectionalLight("#ffffff", 2.2); key.position.set(1.5, 2.5, 2.5); scene.add(key);
+  const rim = new THREE.DirectionalLight("#5ef2ff", 2.0); rim.position.set(-2, 1.5, -2.5); scene.add(rim);
+  const holo = [];
+  const ringMat = new THREE.MeshBasicMaterial({ color: "#5ef2ff", transparent: true, opacity: 0.9, blending: THREE.AdditiveBlending });
+  for (const [r, w] of [[0.55, 0.012], [0.42, 0.006], [0.66, 0.004]]) { const ring = new THREE.Mesh(new THREE.TorusGeometry(r, w, 8, 96), ringMat); ring.rotation.x = Math.PI / 2; scene.add(ring); }
+  const cone = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.62, 2.0, 48, 1, true),
+    new THREE.MeshBasicMaterial({ color: "#5ef2ff", transparent: true, opacity: 0.05, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, depthWrite: false }));
+  cone.position.y = 1.0; scene.add(cone);
+  const root = new THREE.Group(); scene.add(root);
+  const bodyMat = hologramMaterial(); holo.push(bodyMat);
+  const add = (geo, mat, parent = root) => { const m = new THREE.Mesh(geo, mat); parent.add(m); return m; };
+  add(shell(0.78, 1.50, 0), bodyMat);
+  add(new THREE.CylinderGeometry(0.045, 0.05, 0.09, 20), bodyMat).position.y = 1.53;
+  const head = add(new THREE.SphereGeometry(0.105, 32, 24), bodyMat); head.position.y = 1.66; head.scale.set(0.92, 1.1, 1);
+  const limbs = {};
+  for (const side of [-1, 1]) {
+    const arm = new THREE.Group(); arm.position.set(side * SHOULDER.x, SHOULDER.y, 0); arm.rotation.z = side * 0.2; root.add(arm);
+    add(new THREE.SphereGeometry(0.05, 16, 12), bodyMat, arm);
+    add(tube(0.045, 0.038, 0.28, 0), bodyMat, arm);
+    add(tube(0.037, 0.03, 0.27, -0.29), bodyMat, arm);
+    add(new THREE.SphereGeometry(0.038, 16, 12), bodyMat, arm).position.y = -0.6;
+    const leg = new THREE.Group(); leg.position.set(side * HIP.x, HIP.y, 0); root.add(leg);
+    add(tube(0.07, 0.052, 0.42, 0), bodyMat, leg);
+    add(tube(0.05, 0.036, 0.38, -0.42), bodyMat, leg);
+    const foot = add(new THREE.BoxGeometry(0.08, 0.05, 0.22), bodyMat, leg); foot.position.set(0, -0.815, 0.05);
+    limbs[side] = { arm, leg };
+  }
+  const scanRing = new THREE.Mesh(new THREE.TorusGeometry(0.36, 0.006, 8, 96), ringMat);
+  scanRing.rotation.x = Math.PI / 2; scanRing.visible = false; scene.add(scanRing);
+
+  const slots = {};
+  function garmentMaterial(item, plane) {
+    return new THREE.MeshStandardMaterial({
+      color: "#ffffff", map: patternTexture(item.color, item.pattern, parseInt(item.id.replace(/\D/g, ""), 10) || 7),
+      roughness: item.material === "leather" ? 0.35 : item.material === "silk" ? 0.3 : 0.75,
+      metalness: 0.0, emissive: new THREE.Color(COLORS[item.color] || "#999").multiplyScalar(0.22),
+      side: THREE.DoubleSide, clippingPlanes: [plane], transparent: true, opacity: 0.96,
+    });
+  }
+  function build(item) {
+    const g = new THREE.Group(), plane = new THREE.Plane(new THREE.Vector3(0, -1, 0), 0);
+    const mat = garmentMaterial(item, plane), put = (geo, parent = g) => add(geo, mat, parent);
+    const cat = item.category, style = item.style;
+    const sleeves = (len, r = 0.056) => {
+      for (const side of [-1, 1]) {
+        const arm = new THREE.Group(); arm.position.copy(limbs[side].arm.position); arm.rotation.copy(limbs[side].arm.rotation); g.add(arm);
+        put(tube(r, r - 0.006, Math.min(len, 0.29), 0.02), arm);
+        if (len > 0.29) put(tube(r - 0.008, r - 0.014, len - 0.29, -0.27), arm);
+      }
+    };
+    const legs = (len, r = 0.082) => {
+      for (const side of [-1, 1]) {
+        const leg = new THREE.Group(); leg.position.copy(limbs[side].leg.position); g.add(leg);
+        put(tube(r, r - 0.018, Math.min(len, 0.43), 0.02), leg);
+        if (len > 0.43) put(tube(r - 0.022, r - 0.03, len - 0.43, -0.41), leg);
+      }
+    };
+    const slot = slotOf(cat);
+    if (slot === "top" || slot === "outer" || cat === "suit" || cat === "dress") {
+      const outer = slot === "outer" || cat === "suit";
+      const longSleeve = (["shirt", "blouse", "sweater", "hoodie", "sweatshirt"].includes(cat) || outer || style === "long-sleeve") && style !== "short-sleeve";
+      const hem = cat === "coat" ? 0.42 : outer ? 0.80 : cat === "dress" ? 0.98 : style === "cropped" ? 1.10 : 0.86;
+      put(shell(hem, 1.49, outer ? 0.03 : 0.014, cat === "coat" ? 0.35 : 0));
+      if (cat !== "dress") sleeves(longSleeve ? 0.58 : 0.14, outer ? 0.064 : 0.056);
+      if (cat === "hoodie") { const hood = put(new THREE.SphereGeometry(0.12, 24, 16, 0, Math.PI * 2, 0, Math.PI / 2)); hood.position.set(0, 1.5, -0.07); hood.rotation.x = -0.5; }
+      if (["shirt", "polo", "blouse"].includes(cat) || outer) { const col = put(new THREE.TorusGeometry(0.06, 0.016, 8, 32)); col.position.y = 1.5; col.rotation.x = Math.PI / 2; }
+      if (cat === "dress") { const sk = put(new THREE.CylinderGeometry(0.15, 0.34, 0.6, 48, 1, true)); sk.position.y = 0.70; sk.scale.z = 0.8; }
+      if (cat === "suit") { put(shell(0.78, 0.98, 0.016)); legs(0.80); }
+    } else if (slot === "bottom") {
+      if (cat === "skirt") { const sk = put(new THREE.CylinderGeometry(0.168, 0.29, 0.40, 48, 1, true)); sk.position.y = 0.79; sk.scale.z = 0.78; }
+      else { put(shell(0.78, 0.99, 0.018)); legs(cat === "shorts" ? 0.28 : 0.80); }
+    } else if (slot === "shoes") {
+      for (const side of [-1, 1]) {
+        const leg = new THREE.Group(); leg.position.copy(limbs[side].leg.position); g.add(leg);
+        const shoe = put(new THREE.BoxGeometry(0.095, cat === "sandals" ? 0.03 : 0.07, 0.25), leg); shoe.position.set(0, cat === "sandals" ? -0.825 : -0.81, 0.05);
+        if (cat === "boots") put(tube(0.05, 0.046, 0.26, -0.52), leg);
+      }
+    } else if (slot === "hat") {
+      put(new THREE.CylinderGeometry(0.095, 0.11, 0.11, 32)).position.y = 1.79;
+      put(new THREE.CylinderGeometry(0.18, 0.18, 0.01, 40)).position.y = 1.74;
+    } else if (slot === "scarf") {
+      const s = put(new THREE.TorusGeometry(0.075, 0.03, 12, 32)); s.position.y = 1.49; s.rotation.x = Math.PI / 2; s.scale.y = 0.8;
+      put(new THREE.BoxGeometry(0.07, 0.30, 0.025)).position.set(0.05, 1.32, 0.13);
+    } else if (slot === "bag") {
+      put(new THREE.BoxGeometry(0.24, 0.18, 0.08)).position.set(0.32, 0.86, 0.02);
+      const strap = put(new THREE.TorusGeometry(0.30, 0.008, 6, 48, Math.PI)); strap.position.set(0.16, 1.0, 0.02); strap.rotation.z = 0.9;
+    } else if (slot === "belt") {
+      const b = put(new THREE.TorusGeometry(0.152, 0.014, 8, 48)); b.position.y = 0.95; b.rotation.x = Math.PI / 2; b.scale.y = DEPTH;
+    }
+    return { group: g, plane, slot };
+  }
+  let anims = [];
+  function wear(item) {
+    const slot = slotOf(item.category);
+    if (!slot) return;
+    const clear = slot === "full" ? ["full", "top", "bottom", "outer"] : slot === "top" || slot === "bottom" ? [slot, "full"] : [slot];
+    for (const s of clear) if (slots[s]) { root.remove(slots[s].group); delete slots[s]; }
+    const built = build(item); slots[slot] = built; root.add(built.group);
+    anims.push({ plane: built.plane, t0: performance.now() + 250 * anims.length });
+  }
+  function reset() { anims = []; scanRing.visible = false; for (const s of Object.keys(slots)) { root.remove(slots[s].group); delete slots[s]; } }
+  let dragging = false, lastX = 0;
+  canvas.addEventListener("pointerdown", (e) => { dragging = true; lastX = e.clientX; canvas.setPointerCapture(e.pointerId); });
+  canvas.addEventListener("pointermove", (e) => { if (dragging) { root.rotation.y += (e.clientX - lastX) * 0.01; lastX = e.clientX; } });
+  canvas.addEventListener("pointerup", () => { dragging = false; });
+  function resize() {
+    const w = canvas.clientWidth, h = canvas.clientHeight;
+    if (w && h && (canvas.width !== Math.floor(w * renderer.getPixelRatio()) || canvas.height !== Math.floor(h * renderer.getPixelRatio()))) {
+      renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix();
+    }
+  }
+  const start = performance.now();
+  renderer.setAnimationLoop(() => {
+    resize();
+    const now = performance.now(), t = (now - start) / 1000;
+    for (const m of holo) m.uniforms.uTime.value = t;
+    if (!dragging) root.rotation.y += 0.0035;
+    root.position.y = Math.sin(t * 1.4) * 0.008;
+    cone.material.opacity = 0.04 + 0.02 * Math.sin(t * 3);
+    scanRing.visible = false;
+    anims = anims.filter((a) => {
+      const p = Math.max(0, Math.min(1, (now - a.t0) / 1400)), y = -0.05 + p * 1.95;
+      a.plane.constant = p >= 1 ? 10 : y;
+      if (p > 0 && p < 1) { scanRing.visible = true; scanRing.position.y = y; }
+      return p < 1;
+    });
+    renderer.render(scene, camera);
+  });
+  return { wear, reset };
+}
+
+// Until Three.js has loaded (or if it cannot load: offline, no WebGL) the stage shows the flat garment picture.
+// `worn` remembers what is on, so garments chosen while Three.js is still loading appear once it is ready.
+const worn = [];
+let avatar = { wear() {}, reset() {} };
+$("stage").classList.add("no3d");
+chip("chipHolo", "Hologram: loading…", "");
+import(THREE_URL).then((THREE) => {
+  avatar = createAvatar(THREE, $("avatar"));
+  worn.forEach((it) => avatar.wear(it));
+  $("stage").classList.remove("no3d");
+  chip("chipHolo", "Hologram: 3D", "ok");
+}).catch((e) => {
+  console.warn("3D hologram unavailable:", e);
+  $("avatar").style.display = "none"; $("stageTag").textContent = "Garment preview (3D hologram unavailable)";
+  chip("chipHolo", "Hologram: off (no WebGL/CDN)", "warn");
+});
+const wear = (it) => { worn.push(it); avatar.wear(it); };
+const undress = () => { worn.length = 0; avatar.reset(); };
+
+// ------------------------------------------------------------------ chat log
+const describe = (it) => `${it.color} ${it.style} ${it.material} ${it.pattern && it.pattern !== "plain" ? it.pattern + " " : ""}${it.category} (${Math.round(it.price)} EGP)`;
+function add(cls, text, meta, cards) {
+  const d = document.createElement("div"); d.className = "msg " + cls;
+  const s = document.createElement("span"); s.textContent = text; d.appendChild(s);
+  if (meta) { const m = document.createElement("div"); m.className = "meta"; m.textContent = meta; d.appendChild(m); }
+  if (cards && cards.items.length) {
+    const c = document.createElement("div"); c.className = "cards";
+    cards.items.forEach((it, i) => {
+      const k = document.createElement("div"); k.className = "card"; k.title = describe(it);
+      const img = document.createElement("img"); img.alt = ""; img.src = garmentImage(it); k.appendChild(img);
+      const cap = document.createElement("div"); cap.textContent = `${i + 1}. ${it.color} ${it.category} · ${Math.round(it.price)}`; k.appendChild(cap);
+      if (cards.clickable) k.onclick = () => sendText(`try the ${ORD[i]} one`); else k.style.cursor = "default";
+      c.appendChild(k);
+    });
+    d.appendChild(c);
+  }
+  $("log").appendChild(d); $("log").scrollTop = $("log").scrollHeight;
+  return d;
+}
+function fmtValue(v, text) {
+  if (v === null || v === undefined) return text;
+  if (typeof v === "object") return "amount" in v ? `${v.amount} ${v.currency ?? ""}`.trim() : JSON.stringify(v);
+  return String(v);
+}
+function showItem(items, note) {
+  const list = [].concat(items), it = list[0];
+  $("labelImg").src = garmentImage(it); $("labelImg").style.display = "";
+  $("flat").src = garmentImage(it); $("flat").classList.add("has");
+  $("labelTitle").textContent = list.map(describe).join(" + ");
+  $("labelNote").textContent = note;
+}
+function clearItem(note) {
+  $("labelImg").style.display = "none"; $("flat").classList.remove("has");
+  $("labelTitle").textContent = "Nothing selected yet"; $("labelNote").textContent = note;
+}
+
+// ------------------------------------------------------------------ one dialogue turn
+function sendText(text, voice) {
+  text = (text || "").trim();
+  if (!text) return;
+  add("user", (voice ? "🎤 " : "") + text, voice ? "voice · browser speech recognition" : null);
+  let r;
+  try { r = assistant.turn(text); }
+  catch (err) { console.error(err); add("bot", "Sorry, something went wrong. Please try again."); return; }
+  const slots = r.nlu.slots.map((s) => `${s.label}=${fmtValue(s.value, s.text)}`).join(", ");
+  const k = r.action.kind;
+  const cards = ["SEARCH", "FILTER", "RECOMMEND", "COMPARE"].includes(k) || (k === "TRY_ON" && r.items.length > 1)
+    ? { items: r.items, clickable: k === "SEARCH" || k === "FILTER" } : null;
+  add("bot", r.reply, `intent ${r.nlu.intent}${slots ? " · " + slots : ""} · action ${k}`, cards);
+  react(r);
+}
+function react(r) {
+  const k = r.action.kind, it = r.items[0];
+  const run = () => {
+    if ((k === "TRY_ON" || k === "MODIFY" || k === "SELECT") && it) {
+      const items = k === "TRY_ON" ? r.items : [it];
+      items.forEach(wear);
+      showItem(items, k === "SELECT" ? "Selected. Say \"try it on\" to see it." : "Virtual preview only. It does not show your size or fit.");
+    } else if (k === "RECOMMEND" && r.items.length) {
+      if (r.active_item) wear(r.active_item);
+      const used = new Set(r.active_item ? [slotOf(r.active_item.category)] : []);
+      r.items.forEach((x) => { const s = slotOf(x.category); if (s && !used.has(s)) { used.add(s); wear(x); } });
+      showItem(r.active_item || it, "Suggested outfit shown on the hologram.");
+    }
+  };
+  run();
+}
+$("f").addEventListener("submit", (e) => { e.preventDefault(); const t = $("t"); const v = t.value; t.value = ""; sendText(v); t.focus(); });
+$("undo").onclick = () => {
+  const r = assistant.undo();
+  add("bot", r.reply);
+  undress();
+  const id = r.state.active_item;
+  if (id) { const it = byId.get(id); wear(it); showItem(it, "Back to the previous item."); }
+  else clearItem("Say or type what you are looking for.");
+};
+$("reset").onclick = () => {
+  assistant.reset();
+  $("log").innerHTML = ""; undress(); clearItem("Say or type what you are looking for.");
+  greet();
+};
+for (const ex of EXAMPLES) {
+  const b = document.createElement("button"); b.type = "button"; b.textContent = ex;
+  b.onclick = () => sendText(ex); $("examples").appendChild(b);
+}
+
+// ------------------------------------------------------------------ hands-free voice (Web Speech API)
+const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+let voiceConsent = false, rec = null, listening = false;
+function micState(state) {
+  const m = $("mic");
+  m.classList.toggle("on", state === "listening"); m.classList.toggle("rec", state === "hearing");
+  const text = { off: "Voice: ready", listening: "Voice: listening…", hearing: "Voice: hearing you…" }[state];
+  if (text) chip("chipVoice", text, state === "off" ? "ok" : "");
+}
+if (!SR) { $("mic").disabled = true; $("mic").title = "Voice input is not supported in this browser"; chip("chipVoice", "Voice: not supported here", "warn"); }
+else micState("off");
+$("mic").onclick = () => {
+  if (listening) { stopListening(); return; }
+  if (!voiceConsent) { $("consentVoice").showModal(); return; }
+  startListening();
+};
+$("voiceYes").onclick = () => { voiceConsent = true; $("consentVoice").close(); startListening(); };
+$("voiceNo").onclick = () => $("consentVoice").close();
+function startListening() {
+  rec = new SR(); rec.lang = "en-US"; rec.continuous = true; rec.interimResults = true;
+  rec.onspeechstart = () => micState("hearing");
+  rec.onresult = (e) => {
+    let interim = "";
+    for (let i = e.resultIndex; i < e.results.length; i++) {
+      const res = e.results[i];
+      if (res.isFinal) { $("t").value = ""; micState("listening"); sendText(res[0].transcript, true); }
+      else interim += res[0].transcript;
+    }
+    if (interim) { $("t").value = interim; micState("hearing"); }
+  };
+  rec.onerror = (e) => {
+    if (["not-allowed", "service-not-allowed", "audio-capture"].includes(e.error)) {
+      add("bot", `I could not use the microphone (${e.error}). You can type instead.`); stopListening();
+    }
+  };
+  rec.onend = () => { if (listening) { try { rec.start(); } catch { /* restarts on the next end */ } } };
+  try { rec.start(); listening = true; micState("listening"); }
+  catch (e) { add("bot", `Voice input could not start (${e.message || e}). You can type instead.`); }
+}
+function stopListening() { listening = false; if (rec) { rec.onend = null; rec.abort(); } rec = null; micState("off"); }
+
+// ------------------------------------------------------------------ mirror camera (this device's camera)
+let cameraConsent = false, stream = null;
+function camHelp(name) {
+  return { NotFoundError: "No camera was found on this device.",
+    NotAllowedError: "Camera access is blocked. Allow the camera for this page (address bar) and in your system privacy settings.",
+    NotReadableError: "The camera could not start: another app may be using it." }[name] || `The camera could not be opened (${name}).`;
+}
+$("cameraBtn").onclick = () => { if (stream) cameraOff(); else if (cameraConsent) cameraOn(); else $("consentCamera").showModal(); };
+$("camYes").onclick = () => { cameraConsent = true; $("consentCamera").close(); cameraOn(); };
+$("camNo").onclick = () => $("consentCamera").close();
+async function cameraOn() {
+  if (!navigator.mediaDevices?.getUserMedia) { add("bot", "This browser cannot open the camera (it needs HTTPS)."); return; }
+  try { stream = await navigator.mediaDevices.getUserMedia({ video: { width: { ideal: 1280 }, height: { ideal: 960 } } }); }
+  catch (e) { add("bot", camHelp(e.name)); return; }
+  $("liveVideo").srcObject = stream; $("stage").classList.add("live"); $("cameraBtn").textContent = "Camera off";
+  chip("chipCam", "Camera: live", "ok");
+}
+function cameraOff() {
+  if (stream) stream.getTracks().forEach((t) => t.stop());
+  stream = null; $("liveVideo").srcObject = null; $("stage").classList.remove("live"); $("cameraBtn").textContent = "Mirror camera";
+  chip("chipCam", "Camera: off", "");
+}
+
+// ------------------------------------------------------------------ misc
+function chip(id, text, cls) { const c = $(id); c.textContent = text; c.className = "chip " + (cls || ""); }
+chip("chipNlu", `NLU: rules (in browser)`, "ok");
+$("aboutBtn").onclick = () => $("about").showModal();
+$("aboutClose").onclick = () => $("about").close();
+function greet() {
+  add("bot", "Hi! Ask me for clothes by voice (🎤) or by typing, then say things like 'try the second one', 'in red', " +
+    "'something cheaper' or 'what goes with it?'. The catalogue is synthetic and everything runs in this page.");
+}
+greet();
+$("t").focus();
+</script>
+</body>
+</html>
